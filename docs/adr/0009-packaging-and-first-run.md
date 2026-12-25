@@ -939,8 +939,10 @@ no IBM service called.
   the environment was created (23:05 EST) or at 23:11 EST, `python -v` skipped no `.pth`
   file, and the editable install imported `qivot` from `src` without `PYTHONPATH`. Consistent
   with iCloud as the suspected source in the former checkout; not a confirmation.
-- **Build.** A fresh `git clone` of `chore/r1c-clean-install` at `8a7323d`, into a temporary
-  directory outside the checkout; `git status --ignored` clean before and after. Build
+- **Build (superseded).** The two files and hashes below are superseded by the third
+  rehearsal build (next subsection), made after `src/qivot/compare/footprint.py` changed;
+  they must not be uploaded. A fresh `git clone` of `chore/r1c-clean-install` at `8a7323d`,
+  into a temporary directory outside the checkout; `git status --ignored` clean before and after. Build
   environment from Homebrew Python 3.13.18 under `env -i` with an empty `HOME`, exactly as in
   section 8: `python3.13 -m venv build-env`;
   `build-env/bin/python -m pip install build==1.6.1 hatchling==1.33.0` (which also installed
@@ -969,6 +971,44 @@ no IBM service called.
   same as in the first rehearsal in every session. No environment held a `.pth` file; with
   the `hidden` flag set on all 136 entries of `site-packages`, `qivot runs` exited 0 and
   `python -v` skipped nothing.
+
+### R1c part 1 third rehearsal (2026-12-24)
+
+By user decision (2026-12-24), the `mypy` error above was fixed in `src/` without changing
+the `openqasm3[parser]>=1.0.1,<2` constraint: a measurement that is not a
+`QuantumMeasurement` is reported as `unavailable` (ADR 0004, Findings). No policy, engine or
+method version changed and no golden file changed. `src/` is packaged, so the files were built
+again and the whole clean-machine test repeated. Same machine, interpreters and session setup
+as the second rehearsal; nothing uploaded, no IBM service called.
+
+- **Gates** on the checkout's `.venv` (openqasm3 1.0.2, the versions above): all clean,
+  771 tests green. Without the fix, the new test
+  `test_measurement_written_as_a_defcal_call_is_unavailable` raised
+  `AttributeError: 'QuantumCallExpression' object has no attribute 'qubit'` on 1.0.2. In a
+  separate temporary environment with openqasm3 1.0.1: `tests/test_footprint.py` and
+  `tests/test_footprint_parity.py` (16 tests) green and `mypy --strict src tests scripts`
+  clean; there both test lines are `unavailable` from the parse step, whose 1.0.1 error
+  message is empty (reason `OpenQASM 3 parse failed: `).
+- **Build.** A fresh `git clone` of `chore/r1c-clean-install` at `e51d6a0`, in a new build
+  environment made exactly as in section 8 (the same package versions as the second
+  rehearsal); `git status --ignored` clean before and after. Once:
+  - `qivot-0.1.0-py3-none-any.whl`, 130378 bytes, SHA-256
+    `015b27a0caf709b9be9460182e5601f9f68c91e44ea565a66b938fde06847cf8`
+  - `qivot-0.1.0.tar.gz`, 101666 bytes, SHA-256
+    `643db890fee036497ce93a982c9315482f22402c40204a590d1596b47fe728a6`
+- **Archive test** over those exact files: 9 tests, all green. `twine check --strict`: exit 0
+  for both, no warnings.
+- **Clean-machine test, steps 1 to 3,** repeated in full: Homebrew 3.12.16 and 3.13.18, wheel
+  and sdist each, and Anaconda 3.13.9 from the wheel. The results match the second
+  rehearsal's in every point: in all five sessions, 37 steps, all exit 0 except the core-only
+  `qivot run`, which exited 2 with the extra message and left the store's SHA-256 unchanged;
+  `qivot where` under the temporary `HOME`; `qivot doctor` exit 0 with the account as a
+  `note`; the core-only environment read the store; `qivot` imported from `site-packages`
+  with no checkout path on `sys.path`; no skipped `.pth` file with the `hidden` flag set; the
+  same counts. `direct_url.json` recorded the wheel hash above in the wheel environments and
+  the sdist hash in the sdist environments. In the sdist sessions, the wheel pip built from
+  the sdist (with its own isolated build backend) had SHA-256 `015b27a0…06847cf8`, identical to
+  the wheel above.
 
 ## Consequences
 
