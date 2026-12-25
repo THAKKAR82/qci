@@ -13,6 +13,7 @@ from qivot.domain.comparison import (
     SetComparison,
     ValueComparison,
 )
+from qivot.domain.metric import Metric
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,12 @@ class CompareRow:
     candidate: str
     changed: bool = False
     section: bool = False
+    note: bool = False
+    """A full-width note: ``label`` is the text; both columns are unused."""
+
+
+LONG_LIST = 10
+"""Sets with more entries are summarized: a count when unchanged, only the differences when not."""
 
 
 def _display(value: object) -> str:
@@ -37,6 +44,14 @@ def _display(value: object) -> str:
             or "(empty)"
         )
     return str(value)
+
+
+def _metric(metric: Metric, spec: str) -> str:
+    return f"{metric.value:{spec}} ({metric.kind.value})"
+
+
+def _entry(value: object) -> str:
+    return f"[{_display(value)}]" if isinstance(value, list | tuple) else _display(value)
 
 
 def comparison_rows(comparison: Comparison) -> list[CompareRow]:
@@ -62,7 +77,28 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
             value(name.replace("_", " "), getattr(owner, name))
 
     def sets(name: str, item: SetComparison | None) -> None:
-        if item is not None:
+        if item is None:
+            return
+        size = max(
+            len(item.common) + len(item.baseline_only), len(item.common) + len(item.candidate_only)
+        )
+        if size > LONG_LIST:
+            common = f"{len(item.common)} common"
+            if item.status != "changed":
+                count = f"{len(item.common)} entries"
+                rows.append(CompareRow(name, count, count))
+                return
+            only_baseline = ", ".join(_entry(value) for value in item.baseline_only) or "none"
+            only_candidate = ", ".join(_entry(value) for value in item.candidate_only) or "none"
+            rows.append(
+                CompareRow(
+                    name,
+                    f"only in baseline: {only_baseline}; {common}",
+                    f"only in candidate: {only_candidate}; {common}",
+                    True,
+                )
+            )
+        else:
             rows.append(
                 CompareRow(
                     name,
@@ -252,12 +288,13 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
     )
     for metric in (distribution.tvd, distribution.hellinger_distance):
         if metric is not None:
-            rows.append(CompareRow(metric.name, "", f"{metric.value:.6g} ({metric.kind.value})"))
+            rows.append(CompareRow(metric.name, "", _metric(metric, ".6g")))
     if distribution.sampling_floor is not None:
         floor = distribution.sampling_floor
-        rows.append(CompareRow("TVD sampling floor p50", "", f"{floor.null_p50.value:.6g}"))
-        rows.append(CompareRow("TVD sampling floor p95", "", f"{floor.null_p95.value:.6g}"))
-        rows.append(CompareRow("Monte Carlo p", "", f"{floor.p_value.value:.6g}"))
+        rows.append(CompareRow("TVD sampling floor p50", "", _metric(floor.null_p50, ".6g")))
+        rows.append(CompareRow("TVD sampling floor p95", "", _metric(floor.null_p95, ".6g")))
+        rows.append(CompareRow("TVD sampling floor p99", "", _metric(floor.null_p99, ".6g")))
+        rows.append(CompareRow("Monte Carlo p", "", _metric(floor.p_value, ".6g")))
     if distribution.sampling_floor_unavailable_reason:
         rows.append(
             CompareRow(
@@ -281,36 +318,55 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
     for observable in comparison.observables:
         section(f"Observable · {observable.spec.name}", observable.status.value)
         if observable.baseline is not None and observable.candidate is not None:
-            baseline_estimate = observable.baseline.estimate.value
-            candidate_estimate = observable.candidate.estimate.value
+            base, cand = observable.baseline, observable.candidate
             rows.append(
                 CompareRow(
                     "observed estimate",
-                    f"{observable.baseline.k}/{observable.baseline.n} = {baseline_estimate:.4f}",
-                    f"{observable.candidate.k}/{observable.candidate.n} = {candidate_estimate:.4f}",
+                    f"{base.k}/{base.n} = {_metric(base.estimate, '.4f')}",
+                    f"{cand.k}/{cand.n} = {_metric(cand.estimate, '.4f')}",
                     observable.status.value == "changed",
                 )
             )
             rows.append(
                 CompareRow(
                     "Wilson 95% interval",
-                    f"{observable.baseline.wilson_lower.value:.4f} to "
-                    f"{observable.baseline.wilson_upper.value:.4f}",
-                    f"{observable.candidate.wilson_lower.value:.4f} to "
-                    f"{observable.candidate.wilson_upper.value:.4f}",
+                    f"{_metric(base.wilson_lower, '.4f')} to {_metric(base.wilson_upper, '.4f')}",
+                    f"{_metric(cand.wilson_lower, '.4f')} to {_metric(cand.wilson_upper, '.4f')}",
                 )
             )
-        if observable.difference is not None:
+        difference = observable.difference
+        if difference is not None:
             rows.append(
                 CompareRow(
                     "estimate delta (candidate - baseline)",
                     "",
-                    f"{observable.difference.delta.value:+.4f}",
+                    _metric(difference.delta, "+.4f"),
                 )
             )
+            if difference.newcombe_lower is not None and difference.newcombe_upper is not None:
+                rows.append(
+                    CompareRow(
+                        "Newcombe 95% interval of the delta",
+                        "",
+                        f"{_metric(difference.newcombe_lower, '+.4f')} to "
+                        f"{_metric(difference.newcombe_upper, '+.4f')}",
+                    )
+                )
+        if observable.difference_unavailable_reason:
+            rows.append(CompareRow(observable.difference_unavailable_reason, "", "", note=True))
         for reason in observable.reasons:
             rows.append(CompareRow("note", reason, reason))
+
+    section("Limitations", len(comparison.limitations))
+    for limitation in comparison.limitations:
+        rows.append(CompareRow(limitation, "", "", note=True))
     return rows
+
+
+def _note_lines(text: str, width: int) -> list[str]:
+    return textwrap.wrap(
+        text, width, initial_indent="  - ", subsequent_indent="    ", break_on_hyphens=False
+    ) or [""]
 
 
 def format_rows(
@@ -327,6 +383,11 @@ def format_rows(
     ]
     marks = [False, False]
     for row in rows:
+        if row.note:
+            parts = _note_lines(row.label, content_width)
+            result.extend(parts)
+            marks.extend([False] * len(parts))
+            continue
         if row.section:
             result.append(f"  {row.label}")
             marks.append(False)
@@ -365,6 +426,11 @@ def difference_spans(
     ]
     spans: list[list[tuple[int, int, str]]] = [[], []]
     for row in rows:
+        if row.note:
+            for part in _note_lines(row.label, content_width):
+                lines.append(part)
+                spans.append([])
+            continue
         if row.section:
             lines.append(f"  {row.label}")
             spans.append([])
