@@ -240,6 +240,7 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
 | `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot (`--as-of TIME`, `--verbose`, `--json`). Unreleased, on `main`. | no |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
+| `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Unreleased, on `main`. | no |
 | `qivot where` | Print the path of the store file in use. | no |
 | `qivot doctor` | Check the installation, the saved account and the store. | no |
 
@@ -250,6 +251,21 @@ capture or lookup request returned an error, the store is damaged, or a `qivot d
 reports a problem; 2 for a usage error, a workload that cannot be loaded, a missing `ibm`
 extra, or a backend that `capture` or `backfill` does not accept (a fake, a simulator, or a
 lookup beyond the device's verified depth).
+
+### Interactive terminal
+
+Run `qivot` without arguments or use `qivot browse` to open the command hub. Use the arrow
+keys and Enter to run a workload, browse saved runs and snapshots, compare runs, or capture a
+snapshot. Choose a saved record to view details, see its JSON, or open related actions. The hub
+asks for confirmation before executing a workload, capturing calibration, or exporting a fixture.
+
+In a terminal, `qivot compare` without arguments opens the run picker. The comparison shows
+the baseline and candidate side by side and marks differing fields with `*`; changed text is
+also shown in blue (baseline) and magenta (candidate). It lists every limitation of the
+comparison and the evidence kind of every metric, and a set of more than 10 entries, such as
+coupling edges, shows its count, or only its differences when it changed. Use Up/Down or
+Page Up/Page Down to scroll, `f` to toggle full-screen view, and Backspace to return. Ctrl-C
+leaves the hub with the terminal restored.
 
 ### Selecting runs and snapshots
 

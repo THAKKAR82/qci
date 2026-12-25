@@ -6,8 +6,9 @@ only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below)
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
 amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
 --footprint-run`, built on the same branch by user decision; live check by the user passed
-2026-12-25, ADR 0011 Findings). Next: PR #10 (interactive terminal, an addition approved by
-the user), then M1.6c (stored intervals).** Release 0.1.0 is frozen
+2026-12-25, ADR 0011 Findings). PR #10 (interactive terminal, an addition approved by the
+user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). Next: M1.6c
+(stored intervals).** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1154,6 +1155,36 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings.
 - [ ] `PLAN.md` marks R1 done.
+
+## PR #10: Interactive terminal (user-approved addition, DONE)
+
+**Goal:** a keyboard-driven command hub over the existing commands, without changing them.
+Approved by the user outside the milestone order (2026-12-25); built by dhruvhptl on branch
+`feat/cli-interactive-browser` and finished on the same branch. `qivot` without arguments and
+`qivot browse` open the hub in a terminal; `qivot compare` without selectors opens the run
+picker. The hub calls the existing command functions; no comparison rule, record, store or
+network behavior changes.
+
+### PR #10 acceptance criteria (approved 2026-12-25)
+
+- [x] On POSIX, keys are read as bytes from the terminal's file descriptor: Up and Down in
+      both `ESC [` and `ESC O` forms, Page Up and Page Down, unknown sequences ignored, UTF-8
+      decoded, closed input ending the session. The terminal mode is set once per session
+      without flushing pending input and restored on exit. The Windows path is unchanged.
+- [x] Pseudo-terminal tests with real bytes, skipped on Windows: Down moves the selection, two
+      quick Downs both register, Esc exits, pasted text arrives complete, terminal settings
+      are restored, Ctrl-C exits without a traceback. The arrow test fails on the original
+      code.
+- [x] The comparison screen shows every entry of `comparison.limitations` and the evidence
+      kind of every metric, including the TVD sampling floor and the Monte Carlo p.
+- [x] Changed text uses two neutral colors (blue baseline, magenta candidate), never red and
+      green; the `*` marker stays, so color is never the only signal.
+- [x] A set with more than 10 entries shows its count when unchanged, and only its
+      differences with the common count when changed.
+- [x] Ctrl-C exits with the cursor, the main screen and the terminal settings restored and no
+      traceback. Backspace leaves a submenu.
+- [x] Direct command output, JSON, goldens and comparison IDs are unchanged; all gates pass.
+- [x] `CHANGELOG.md` (Unreleased), `CLAUDE.md` commands and `README.md` describe the hub.
 
 ## M1.6: Footprint staleness and pre-flight
 

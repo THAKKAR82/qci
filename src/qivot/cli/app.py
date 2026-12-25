@@ -1,8 +1,11 @@
 """Qivot command-line interface: run, runs, show, compare, and calibration snapshots."""
 
+import sys
 from collections.abc import Callable
+from contextlib import redirect_stderr
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from io import StringIO
 from pathlib import Path
 from typing import Annotated
 
@@ -11,6 +14,7 @@ from pydantic import ValidationError
 
 from qivot.adapters.qiskit_ibm import live as ibm_live
 from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, missing_sdk_modules
+from qivot.cli.interactive import InteractiveUI
 from qivot.core.errors import (
     BackfillRejectedError,
     CaptureRejectedError,
@@ -34,7 +38,7 @@ from qivot.core.selectors import (
     resolve,
 )
 from qivot.domain.circuit import CircuitSummary, CompileConfig
-from qivot.domain.comparison import ObservableSpec
+from qivot.domain.comparison import Comparison, ObservableSpec
 from qivot.domain.execution import ExecutionConfig
 from qivot.domain.run import Run, RunStatus
 from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
@@ -321,6 +325,19 @@ def runs(
         )
 
 
+@app.command()
+def browse() -> None:
+    """Open the keyboard-driven command hub."""
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        typer.echo(
+            "The Qivot command hub needs an interactive terminal. Use `qivot --help` to see "
+            "the direct commands."
+        )
+        raise typer.Exit(code=1)
+
+    interactive_hub()
+
+
 def _circuit_lines(label: str, summary: CircuitSummary) -> list[str]:
     ops = ", ".join(f"{name}={count}" for name, count in summary.op_counts.items())
     lines = [
@@ -430,11 +447,13 @@ def render_run(r: Run) -> str:
 
 @app.command()
 def compare(
-    baseline: Annotated[str, typer.Argument(help=f"Baseline run (the reference): {RUN_SELECTOR}.")],
+    baseline: Annotated[
+        str | None, typer.Argument(help=f"Baseline run (the reference): {RUN_SELECTOR}.")
+    ] = None,
     candidate: Annotated[
-        str,
+        str | None,
         typer.Argument(help="Candidate run (compared against baseline), selected the same way."),
-    ],
+    ] = None,
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the full comparison as JSON.")
     ] = False,
@@ -451,14 +470,41 @@ def compare(
 ) -> None:
     """Report what changed from BASELINE to CANDIDATE. Deltas are candidate minus baseline.
 
+    In a terminal, omit both selectors to choose saved runs interactively.
+
     Makes no better/worse, regression or causal claims.
     """
-    specs = _parse_observables(observable or [])
+    if (
+        baseline is None
+        and candidate is None
+        and not as_json
+        and not observable
+        and not verbose
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+    ):
+        interactive_hub(start_action="Compare runs")
+        return
+    if baseline is None or candidate is None:
+        raise typer.BadParameter("provide both baseline and candidate run selectors")
+
+    from qivot.cli.render_compare import render_comparison
+    from qivot.cli.render_summary import render_comparison_summary
+
+    result = _comparison_result(baseline, candidate, _parse_observables(observable or []))
+    typer.echo(
+        result.model_dump_json(indent=2)
+        if as_json
+        else _comparison_text(
+            render_comparison_summary(result), lambda: render_comparison(result), verbose
+        )
+    )
+
+
+def _comparison_result(baseline: str, candidate: str, specs: list[ObservableSpec]) -> Comparison:
     # Qiskit-free: the calibration reader parses stored JSON only.
     from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
     from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-    from qivot.cli.render_compare import render_comparison
-    from qivot.cli.render_summary import render_comparison_summary
     from qivot.services.compare_service import CompareService
 
     repository = _repository(read_only=True)
@@ -476,13 +522,7 @@ def compare(
         raise typer.Exit(code=2) from exc
     finally:
         repository.close()
-    typer.echo(
-        result.model_dump_json(indent=2)
-        if as_json
-        else _comparison_text(
-            render_comparison_summary(result), lambda: render_comparison(result), verbose
-        )
-    )
+    return result
 
 
 @app.command()
@@ -1080,8 +1120,384 @@ def doctor() -> None:
         raise typer.Exit(code=1)
 
 
+def _interactive_int(
+    ui: InteractiveUI,
+    label: str,
+    *,
+    default: int | None = None,
+    minimum: int | None = None,
+    maximum: int | None = None,
+) -> tuple[bool, int | None]:
+    raw = ui.prompt(label, str(default) if default is not None else None)
+    if raw is None or not raw.strip():
+        return True, default
+    try:
+        value = int(raw)
+    except ValueError:
+        ui.show_output("Invalid number", f"Enter a whole number for {label}.")
+        return False, None
+    if minimum is not None and value < minimum:
+        ui.show_output("Invalid number", f"{label} must be at least {minimum}.")
+        return False, None
+    if maximum is not None and value > maximum:
+        ui.show_output("Invalid number", f"{label} must be at most {maximum}.")
+        return False, None
+    return True, value
+
+
+def _interactive_observables(ui: InteractiveUI) -> list[str] | None:
+    raw = ui.prompt("Observables NAME=BITS[,BITS...] separated by semicolons (optional)")
+    return [value.strip() for value in raw.split(";") if value.strip()] if raw else None
+
+
+def interactive_hub(*, start_action: str | None = None) -> None:
+    """Launch Qivot workflows in one keyboard-driven terminal panel."""
+    from qivot.cli.interactive import Action, run_interactive
+
+    def pick_run(ui: InteractiveUI, title: str, *, exclude: str | None = None) -> str | None:
+        repository = _repository(read_only=True)
+        try:
+            items = repository.list_runs()
+        finally:
+            repository.close()
+        choices = [
+            (
+                item.run_id,
+                f"{item.run_id[:12]}  {item.workload_name[:16]:<16}  "
+                f"{item.created_at.strftime('%Y-%m-%d %H:%M')}",
+                f"{item.status.value} on {item.backend_name or 'unknown backend'}",
+            )
+            for item in items
+            if item.run_id != exclude
+        ]
+        if not choices:
+            if title == "Browse runs":
+                ui.show_output(title, "No runs recorded yet.")
+                return None
+            return ui.prompt("Run ID")
+        choices.append(("__enter_id__", "Enter a run ID", "Type a run ID manually"))
+        chosen = ui.pick(title, choices)
+        return ui.prompt("Run ID") if chosen == "__enter_id__" else chosen
+
+    def pick_snapshot(
+        ui: InteractiveUI,
+        title: str,
+        *,
+        backend_name: str | None = None,
+        exclude: str | None = None,
+    ) -> str | None:
+        repository = _snapshot_repository(read_only=True)
+        try:
+            items = repository.list_snapshots(backend_name=backend_name)
+        finally:
+            repository.close()
+        choices = [
+            (
+                item.snapshot_id,
+                f"{item.snapshot_id[:12]}  {item.backend_name[:18]:<18}  "
+                f"{item.first_captured_at.strftime('%Y-%m-%d %H:%M')}",
+                f"{item.capture_count} capture(s); calibrated "
+                f"{item.calibrated_at.strftime('%Y-%m-%d') if item.calibrated_at else 'unknown'}",
+            )
+            for item in items
+            if item.snapshot_id != exclude
+        ]
+        if not choices and backend_name is not None:
+            reason = (
+                "No other standalone calibration snapshot is stored for"
+                if exclude
+                else "No standalone calibration snapshots are stored for"
+            )
+            ui.show_output(
+                title,
+                f"{reason} {backend_name}. "
+                "The run's own backend snapshot is available in its run menu.",
+            )
+            return None
+        if not choices:
+            return ui.prompt("Snapshot ID")
+        choices.append(("__enter_id__", "Enter a snapshot ID", "Type a snapshot ID"))
+        chosen = ui.pick(title, choices)
+        return ui.prompt("Snapshot ID") if chosen == "__enter_id__" else chosen
+
+    def compare_selected(ui: InteractiveUI, baseline: str | None = None) -> None:
+        baseline = baseline or pick_run(ui, "Baseline run")
+        candidate = pick_run(ui, "Candidate run", exclude=baseline) if baseline else None
+        if not baseline or not candidate:
+            return
+        observables = _interactive_observables(ui)
+        messages = StringIO()
+        try:
+            with redirect_stderr(messages):
+                result = _comparison_result(
+                    baseline, candidate, _parse_observables(observables or [])
+                )
+        except typer.Exit:
+            ui.show_output("Run comparison", messages.getvalue())
+            return
+        except (RunNotFoundError, InvalidObservableError) as exc:
+            ui.show_output("Run comparison", f"error: {exc}")
+            return
+        ui.show_comparison(result)
+
+    def open_run(ui: InteractiveUI, run_id: str) -> None:
+        messages = StringIO()
+        try:
+            with redirect_stderr(messages):
+                repository = _repository(read_only=True)
+                try:
+                    record = repository.get(_select_run(repository, run_id, "run"))
+                finally:
+                    repository.close()
+        except typer.Exit:
+            ui.show_output("Run record", messages.getvalue())
+            return
+        except RunNotFoundError as exc:
+            ui.show_output("Run record", f"error: {exc}")
+            return
+
+        def show_backend_snapshot(view: InteractiveUI) -> None:
+            snapshot = record.backend_snapshot
+            if snapshot is None:
+                view.show_output("Run backend snapshot", "This run has no backend snapshot.")
+                return
+            calibrated = snapshot.calibrated_at.isoformat() if snapshot.calibrated_at else "unknown"
+            view.show_output(
+                "Run backend snapshot",
+                "\n".join(
+                    [
+                        f"Run: {record.run_id}",
+                        f"Source: {snapshot.source.value}",
+                        f"Captured: {snapshot.captured_at.isoformat()}",
+                        f"Calibrated: {calibrated}",
+                        f"Basis gates: {', '.join(snapshot.basis_gates) or 'none'}",
+                        f"Coupling edges: {len(snapshot.coupling_edges)}",
+                        "This snapshot was recorded as part of the run.",
+                    ]
+                ),
+            )
+
+        def find_snapshots(view: InteractiveUI) -> None:
+            if record.backend is None:
+                view.show_output("Stored snapshots", "This run has no backend identity.")
+                return
+            snapshot_id = pick_snapshot(view, "Stored snapshots", backend_name=record.backend.name)
+            if snapshot_id:
+                view.execute("Snapshot record", lambda: snapshot_show(snapshot_id, False))
+
+        def compare_run_snapshots(view: InteractiveUI) -> None:
+            if record.backend is None:
+                view.show_output("Snapshot comparison", "This run has no backend identity.")
+                return
+            backend_name = record.backend.name
+            baseline = pick_snapshot(view, "Baseline snapshot", backend_name=backend_name)
+            candidate = (
+                pick_snapshot(
+                    view, "Candidate snapshot", backend_name=backend_name, exclude=baseline
+                )
+                if baseline
+                else None
+            )
+            if not baseline or not candidate:
+                return
+            as_json = view.confirm("Show JSON output?")
+            view.execute(
+                "Snapshot comparison",
+                lambda: snapshot_compare(baseline, candidate, record.run_id, False, as_json),
+            )
+
+        ui.menu(
+            f"Run {record.run_id[:12]}",
+            [
+                Action(
+                    "View record",
+                    "Open the complete saved run",
+                    lambda view: view.show_output("Run record", render_run(record)),
+                ),
+                Action(
+                    "Run backend snapshot",
+                    "Calibration captured with this run",
+                    show_backend_snapshot,
+                ),
+                Action(
+                    "Stored snapshots", "Browse saved captures for this backend", find_snapshots
+                ),
+                Action(
+                    "Compare snapshots",
+                    "Use this run's footprint",
+                    compare_run_snapshots,
+                ),
+                Action(
+                    "Compare with run",
+                    "Choose a candidate run",
+                    lambda view: compare_selected(view, record.run_id),
+                ),
+                Action(
+                    "View JSON",
+                    "Open the full run as JSON",
+                    lambda view: view.execute("Run JSON", lambda: show(record.run_id, True)),
+                ),
+            ],
+        )
+
+    def launch_run(ui: InteractiveUI) -> None:
+        workload = ui.prompt("Workload Python file")
+        if not workload:
+            return
+        backend = ui.prompt("Backend", "fake_sherbrooke")
+        if not backend:
+            return
+        ok, seed = _interactive_int(ui, "Seed for transpiler and simulator (optional)")
+        if not ok:
+            return
+        ok, seed_transpiler = _interactive_int(ui, "Transpiler seed override (optional)")
+        if not ok:
+            return
+        ok, seed_simulator = _interactive_int(ui, "Simulator seed override (optional)")
+        if not ok:
+            return
+        ok, shots = _interactive_int(ui, "Shots", default=1000, minimum=1)
+        if not ok or shots is None:
+            return
+        ok, optimization = _interactive_int(
+            ui, "Optimization level", default=2, minimum=0, maximum=3
+        )
+        if not ok or optimization is None:
+            return
+        entrypoint = ui.prompt("Workload entrypoint", "build") or "build"
+        tags_text = ui.prompt("Tags key=value separated by semicolons (optional)") or ""
+        tags = [item.strip() for item in tags_text.split(";") if item.strip()]
+        if not ui.confirm("This will execute the workload and record a run. Continue?"):
+            return
+        ui.execute(
+            "Run result",
+            lambda: run(
+                Path(workload),
+                backend,
+                seed,
+                seed_transpiler,
+                seed_simulator,
+                shots,
+                optimization,
+                entrypoint,
+                tags,
+            ),
+        )
+
+    def browse_runs_action(ui: InteractiveUI) -> None:
+        run_id = pick_run(ui, "Browse runs")
+        if run_id:
+            open_run(ui, run_id)
+
+    def compare_runs_action(ui: InteractiveUI) -> None:
+        compare_selected(ui)
+
+    def capture_snapshot_action(ui: InteractiveUI) -> None:
+        backend = ui.prompt("Live IBM backend name")
+        if not backend:
+            return
+        account = ui.prompt("Saved IBM account name", ibm_live.DEFAULT_ACCOUNT)
+        if not account:
+            return
+        if not ui.confirm("This reads live hardware calibration and records a snapshot. Continue?"):
+            return
+        ui.execute("Snapshot capture", lambda: snapshot_capture(backend, account))
+
+    def export_snapshot_action(ui: InteractiveUI, snapshot_id: str | None = None) -> None:
+        snapshot_id = snapshot_id or pick_snapshot(ui, "Export snapshot")
+        fixture = ui.prompt("Fixture output path") if snapshot_id else None
+        if not snapshot_id or not fixture:
+            return
+        account = ui.prompt("Saved IBM account name", ibm_live.DEFAULT_ACCOUNT)
+        if not account:
+            return
+        if not ui.confirm("This writes a sanitized fixture file. Continue?"):
+            return
+        ui.execute(
+            "Snapshot export",
+            lambda: snapshot_export(snapshot_id, Path(fixture), account),
+        )
+
+    def compare_snapshots_action(ui: InteractiveUI, baseline: str | None = None) -> None:
+        baseline = baseline or pick_snapshot(ui, "Baseline snapshot")
+        candidate = pick_snapshot(ui, "Candidate snapshot", exclude=baseline) if baseline else None
+        footprint = pick_run(ui, "Footprint run") if candidate else None
+        if not baseline or not candidate or not footprint:
+            return
+        allow_mismatch = ui.confirm("Allow footprint run from another backend?")
+        as_json = ui.confirm("Show JSON output?")
+        ui.execute(
+            "Snapshot comparison",
+            lambda: snapshot_compare(baseline, candidate, footprint, allow_mismatch, as_json),
+        )
+
+    def compare_snapshot_with_run(ui: InteractiveUI, snapshot_id: str) -> None:
+        run_id = pick_run(ui, "Run for snapshot comparison")
+        if run_id:
+            as_json = ui.confirm("Show JSON output?")
+            ui.execute(
+                "Run and snapshot comparison",
+                lambda: snapshot_compare_run(run_id, snapshot_id, as_json),
+            )
+
+    def browse_snapshots_action(ui: InteractiveUI) -> None:
+        snapshot_id = pick_snapshot(ui, "Browse snapshots")
+        if not snapshot_id:
+            return
+        ui.menu(
+            f"Snapshot {snapshot_id[:12]}",
+            [
+                Action(
+                    "View record",
+                    "Open the saved snapshot",
+                    lambda view: view.execute(
+                        "Snapshot record", lambda: snapshot_show(snapshot_id, False)
+                    ),
+                ),
+                Action(
+                    "View JSON",
+                    "Open the full snapshot as JSON",
+                    lambda view: view.execute(
+                        "Snapshot JSON", lambda: snapshot_show(snapshot_id, True)
+                    ),
+                ),
+                Action(
+                    "Export fixture",
+                    "Write a sanitized fixture",
+                    lambda view: export_snapshot_action(view, snapshot_id),
+                ),
+                Action(
+                    "Compare with snapshot",
+                    "Compare two captures using a run footprint",
+                    lambda view: compare_snapshots_action(view, snapshot_id),
+                ),
+                Action(
+                    "Compare with run",
+                    "Compare a run's recorded calibration with this capture",
+                    lambda view: compare_snapshot_with_run(view, snapshot_id),
+                ),
+            ],
+        )
+
+    actions = [
+        Action("Run workload", "Execute and record a workload", launch_run),
+        Action("Runs", "Browse saved runs and their related records", browse_runs_action),
+        Action("Compare runs", "Compare two run records", compare_runs_action),
+        Action("Snapshots", "Browse, export, and compare saved captures", browse_snapshots_action),
+        Action("Capture snapshot", "Read and record live IBM calibration", capture_snapshot_action),
+    ]
+    if start_action is None:
+        run_interactive(actions)
+    else:
+        run_interactive(actions, start_action=start_action)
+
+
 def main() -> None:
     try:
+        if len(sys.argv) == 1 and sys.stdin.isatty() and sys.stdout.isatty():
+            _legacy_store_note()
+            interactive_hub()
+            return
         app()
     except QivotError as exc:
         typer.echo(f"error: {exc}", err=True)
