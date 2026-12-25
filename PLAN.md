@@ -1,7 +1,8 @@
 # PLAN
 
 **Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1d
-(PyPI release, by the user), gated on D29 being resolved for a public release.** R1c is done
+(PyPI release, by the user), gated on D29(a), publishing the package on PyPI, and waiting
+only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below).** R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
 check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
 afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
@@ -56,6 +57,10 @@ M1.1v-addendum, M1.2, M1.3a, M1.3b, M1.3c, M1.4a, M1.4b, M1.4c, M1.5a (design), 
 M1.5 sub-steps its ADR defines, then R1 (R1a, R1b, R1c, R1d), then M1.6. Do not build a
 later step, or anything in the deferred backlog, while an earlier one is open. Each step
 follows the step workflow in `CLAUDE.md`.
+
+**Exception (user decision, 2026-12-25):** while R1d waits only on IBM's written answer to
+D29(a), M1.6 may proceed. If R1d becomes ready while an M1.6 sub-step is open, that sub-step
+is finished or paused before R1d continues. The exception covers M1.6 only.
 
 ---
 
@@ -924,8 +929,8 @@ Sub-steps, each reviewed separately:
   TestPyPI, gated on the two license agreements (met 2026-10-20, PR #5). D29 does not gate
   TestPyPI: the archive test checks that the packages hold no IBM data. Includes the PyPI
   name checks. Recorded in ADR 0009 Findings.
-- **R1d: PyPI release,** by the user. Gated on D29 being resolved for a public release (the
-  repository stays private until then). The licensing gate is met (PR #5, 2026-10-20).
+- **R1d: PyPI release,** by the user. Gated on D29(a), publishing the package on PyPI (split
+  2026-12-25; the repository stays private until D29(c) is resolved). The licensing gate is met (PR #5, 2026-10-20).
   Uploads the exact files R1c tested (hashes checked) and repeats the offline quickstart from
   PyPI.
 
@@ -1075,9 +1080,11 @@ Part 1, local clean-machine test (no gate):
 - [ ] Immediately before the first upload (part 2): the name `qivot` is unclaimed on PyPI and
       TestPyPI, and a search of PyPI for distributions shipping a top-level `qivot` package is
       recorded. (`qivot` returned 404 on PyPI on 2026-12-24, as checked by the user: no project
-      existed then. ADR 0010.) Not met: no check was recorded immediately before the TestPyPI
-      upload. After it, at about 23:50 EST on 2026-12-24, PyPI returned 404 for `qivot`; no
-      top-level-package search was made (ADR 0009 Findings, R1c part 2).
+      existed then. ADR 0010.) Not met: shortly before the TestPyPI upload, at about 23:30 EST
+      on 2026-12-24, PyPI returned 404 for `qivot` (checked by the user), but TestPyPI and the
+      top-level-package search were not checked then. After the upload, at about 23:50 EST,
+      PyPI still returned 404 (ADR 0009 Findings, R1c part 2). The full check is an R1d
+      precondition, immediately before the PyPI upload (user decision, 2026-12-25).
 - [x] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
@@ -1119,7 +1126,12 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 
 ### R1d acceptance criteria (approved 2026-10-20; ADR 0009 section 10; run by the user)
 
-- [ ] D29 is resolved for a public release, with the date and the outcome in `PLAN.md`.
+- [ ] D29(a), publishing the package on PyPI, is resolved, with the date and the outcome in
+      `PLAN.md` (D29 split into five questions on 2026-12-25; only (a) gates R1d).
+- [ ] Immediately before the PyPI upload: the name `qivot` is unclaimed on PyPI, the TestPyPI
+      project `qivot` is the user's own upload, and a search of PyPI for distributions shipping
+      a top-level `qivot` package is recorded, with the time of each check (precondition added
+      2026-12-25 by user decision, as R1c's name check was not complete).
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
@@ -1157,6 +1169,11 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   under exact comparison nearly every re-measured continuous value counts as changed
   (M1.4c, 2026-10-16). Now scheduled in R1b (ADR 0009 section 6).
 - A Hellinger sampling floor.
+- qivot-pqc (added 2026-12-25): a separate add-on, not part of the `qivot` package, that
+  records which key exchange a server actually negotiates with several client profiles,
+  compares two such records, and reports a silent fallback from a post-quantum to a
+  classical key exchange. Only for servers the user owns or is authorized to test. Before any
+  design: evidence of demand from security teams, then its own ADR.
 - With openqasm3 1.0.1, a parse error can carry an empty message, so the footprint reason
   reads `OpenQASM 3 parse failed: ` with nothing after it (found in R1c, 2026-12-24; left
   as is by user decision).
@@ -1257,4 +1274,9 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D26 | Show units in the text renderer (T1 and T2 in microseconds, lengths in nanoseconds). | Open. Checked on 2026-10-10: the JSON carries `unit` on every `hardware.shared_resource_parameters` entry (`us`, `ns`, or null for dimensionless values and unit mismatches). `unchanged_values` and `error_values_at_one` entries have no unit field. The text renderer shows the unit only on changed lines. `qivot snapshot compare-run` (M1.4b, ADR 0007) shows the unit on every value line. |
 | D27 | Research: estimate the noise in provider calibration estimates by tracking the same parameter across many recalibrations. | Partially addressed by M1.5d (2026-10-19, [results](docs/experiments/2026-10-calibration-history.md#results)). IBM publishes no uncertainty for these estimates: each parameter carries only `name`, `value`, `unit` and `date`. A `changed` value means only that the reported value changed. The spread across re-measurements is now quantified on 15 footprint qubits over one week (P1: median `T1` CV 0.19 to 0.27; `readout_error` CV and `d / m` larger on every device). Physical change and estimation noise are not separated. |
 | D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qivot snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |
-| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. The PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)) is a public release and is gated on this review. The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); whether a public repository may keep the committed `ibm_fez` fixture is part of the review. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |
+| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. Split into five questions on 2026-12-25 (user decision), D29(a) to D29(e) below; only D29(a) gates the PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)). The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); since 2026-12-25, until D29(c) is resolved. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |
+| D29(a) | May the `qivot` package be published on PyPI? It holds no IBM data (archive test). | Open, awaiting IBM's written answer (2026-12-25). Gates R1d. |
+| D29(b) | May users use Qivot commercially with their own IBM Quantum accounts? | Open, awaiting IBM's written answer (2026-12-25). |
+| D29(c) | May a public repository hold the committed `ibm_fez` calibration fixture? | Open, awaiting IBM's written answer (2026-12-25). The repository stays private until it is resolved. |
+| D29(d) | May aggregate statistics derived from IBM calibration data be published? | Open, awaiting IBM's written answer (2026-12-25). |
+| D29(e) | May Qivot be offered as a hosted service that reads IBM calibration data? | Open, awaiting IBM's written answer (2026-12-25). |
