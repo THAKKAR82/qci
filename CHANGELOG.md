@@ -9,6 +9,8 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 Release 1 (R1, ADR 0009): packaging and first-run usability. Comparison rules, record schemas
 and JSON output are unchanged.
 
