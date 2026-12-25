@@ -927,7 +927,13 @@ no IBM service called.
   1.3.0; sympy requires `<1.4`) and python-dateutil 4.0.0 (installed 3.0.0; ibm-cloud-sdk-core
   3.28.3, a qiskit-ibm-runtime dependency, requires `<3.1.0`). The full suite on these
   versions: 770 tests, all green, and `git status` clean afterwards, so no golden file
-  differed.
+  differed. `mypy --strict src tests scripts` reported one error on these versions, not
+  changed here (user decision pending): openqasm3 1.0.2 (1.0.1 before) types
+  `QuantumMeasurementStatement.measure` as `QuantumMeasurement | QuantumCallExpression`, and
+  `src/qivot/compare/footprint.py:87` reads `.measure.qubit` without narrowing
+  (`[union-attr]`). Qiskit's exporter writes a plain `measure`, so no test or rehearsal session
+  reached the other branch; a measurement written as a defcal call (`measure_iq q;`) would
+  raise `AttributeError` there instead of reporting the footprint as unavailable.
 - **Hidden flag in the new checkout.** In `~/dev/qivot/.venv` (not iCloud-synced: `~/dev` has
   no file-provider attribute), no entry of `site-packages` had the `hidden` flag shortly after
   the environment was created (23:05 EST) or at 23:11 EST, `python -v` skipped no `.pth`
