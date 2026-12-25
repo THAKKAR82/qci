@@ -1,5 +1,7 @@
 # Experiment: calibration history on three IBM devices (M1.5d)
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here, in the linked results file and in the data manifest use the former names (ADR 0010).
+
 Date: 2026-10-18 (design). Branch: `docs/m1.5d-experiment-design`. Milestone: M1.5d in
 `PLAN.md`. Predictions: P1-P4, frozen in [ADR 0008](../adr/0008-historical-backfill.md)
 section 8 on 2026-10-16.

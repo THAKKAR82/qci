@@ -1,6 +1,6 @@
-# CLAUDE.md — working agreement for QCI
+# CLAUDE.md — working agreement for Qivot
 
-QCI is a vendor-neutral reliability and execution-intelligence layer for quantum computing.
+Qivot is a vendor-neutral reliability and execution-intelligence layer for quantum computing.
 V1 is "Quantum CI": instrument quantum runs, persist immutable records, and compare them.
 Read `PLAN.md` for the current milestone and `docs/architecture.md` before changing structure.
 
@@ -15,19 +15,19 @@ python3.13 -m venv .venv && .venv/bin/pip install -e '.[ibm,dev]'
 .venv/bin/mypy --strict src tests scripts
 MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv/bin/mypy --strict experiments
 .venv/bin/pytest -q
-.venv/bin/qci run examples/bell.py --backend fake_sherbrooke --seed 7
-.venv/bin/qci runs
-.venv/bin/qci show <RUN> [--json]
-.venv/bin/qci compare <BASELINE_RUN> <CANDIDATE_RUN> [--json] [--verbose] [--observable NAME=BITS,...]
-.venv/bin/qci where
-.venv/bin/qci doctor
-.venv/bin/qci snapshot capture --backend ibm_fez [--account NAME]
-.venv/bin/qci snapshot backfill --backend ibm_fez --days N [--step-hours H] [--max-requests M] [--pause S] [--account NAME]
-.venv/bin/qci snapshots [--backend NAME] [--limit N]
-.venv/bin/qci snapshot show <SNAPSHOT> [--json]
-.venv/bin/qci snapshot export <SNAPSHOT> --fixture PATH [--account NAME]
-.venv/bin/qci snapshot compare <BASELINE_SNAPSHOT> <CANDIDATE_SNAPSHOT> --footprint-run <RUN> [--allow-footprint-backend-mismatch] [--json] [--verbose]
-.venv/bin/qci snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
+.venv/bin/qivot run examples/bell.py --backend fake_sherbrooke --seed 7
+.venv/bin/qivot runs
+.venv/bin/qivot show <RUN> [--json]
+.venv/bin/qivot compare <BASELINE_RUN> <CANDIDATE_RUN> [--json] [--verbose] [--observable NAME=BITS,...]
+.venv/bin/qivot where
+.venv/bin/qivot doctor
+.venv/bin/qivot snapshot capture --backend ibm_fez [--account NAME]
+.venv/bin/qivot snapshot backfill --backend ibm_fez --days N [--step-hours H] [--max-requests M] [--pause S] [--account NAME]
+.venv/bin/qivot snapshots [--backend NAME] [--limit N]
+.venv/bin/qivot snapshot show <SNAPSHOT> [--json]
+.venv/bin/qivot snapshot export <SNAPSHOT> --fixture PATH [--account NAME]
+.venv/bin/qivot snapshot compare <BASELINE_SNAPSHOT> <CANDIDATE_SNAPSHOT> --footprint-run <RUN> [--allow-footprint-backend-mismatch] [--json] [--verbose]
+.venv/bin/qivot snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
 ```
 
 `<RUN>` and `<SNAPSHOT>` are selectors (ADR 0009, section 5): a full ID, a unique ID prefix of
@@ -36,19 +36,21 @@ are ordered by `calibrated_at`). The three comparison commands print a summary; 
 adds the full text. `run`, `snapshot capture`, `snapshot backfill` and `snapshot export` need
 the `ibm` extra.
 
-The store is per user (`~/Library/Application Support/qci/qci.db` on macOS; see ADR 0009,
-section 3, for other platforms); `QCI_HOME` overrides it, and `qci where` prints the path in
-use. A `./.qci/qci.db` from before R1 is never moved: commands print a note with the
-`QCI_HOME` setting that keeps using it. Snapshots live in the same file. `qci snapshot capture` and `qci snapshot backfill` are the only commands that use the
+The store is per user (`~/Library/Application Support/qivot/qci.db` on macOS; see ADR 0009,
+section 3, for other platforms); `QIVOT_HOME` overrides it (`QCI_HOME` too, when `QIVOT_HOME`
+is unset; ADR 0010), and `qivot where` prints the path in use. Stores from earlier versions
+(`./.qci/qci.db` before R1, the R1b per-user `qci/qci.db`) are never moved: commands print a
+note with the `QIVOT_HOME` setting that keeps using them. Snapshots live in the same file.
+`qivot snapshot capture` and `qivot snapshot backfill` are the only commands that use the
 network. Backfilled history is documents by provider stamp time, not what a user would have
 seen at a given time. Backfilled data stays in the local store and is never committed,
 exported as a fixture or redistributed (ADR 0008, D29).
 
 ## Non-negotiable rules
 
-1. **Provider-neutral domain.** `qci.domain` and `qci.core` must never import `qiskit`,
+1. **Provider-neutral domain.** `qivot.domain` and `qivot.core` must never import `qiskit`,
    `qiskit_ibm_runtime`, `qiskit_aer`, or any other provider SDK. `tests/test_architecture.py`
-   enforces this. Provider code lives only under `qci/adapters/<provider>/`.
+   enforces this. Provider code lives only under `qivot/adapters/<provider>/`.
 2. **Immutable runs.** Runs are inserted once and never updated or deleted. No update/delete
    methods on repositories. A schema change is a new `schema_version` plus an explicit upcast.
 3. **Keep raw data.** Never drop provider-specific information just because the normalized
@@ -129,10 +131,10 @@ Never start the next step without explicit approval.
 - Pydantic v2 domain models: `frozen=True`, `extra="forbid"`.
 - Commands that only read (list, show, compare, export) open the store read-only (SQLite
   mode=ro) and never create or modify it.
-- Ports are `typing.Protocol`s in `qci/core/ports.py`; native SDK objects cross the service
+- Ports are `typing.Protocol`s in `qivot/core/ports.py`; native SDK objects cross the service
   layer only as opaque `object` handles owned by the adapter.
 - `openqasm3` is the vendor-neutral OpenQASM parser, not a provider SDK. It may be used outside
-  adapters, but its AST handling must stay inside `qci/compare/footprint.py` (ADR 0004).
+  adapters, but its AST handling must stay inside `qivot/compare/footprint.py` (ADR 0004).
 - Changing comparison rules means bumping `ComparisonPolicy.version` (`qci.compare.v3`).
 - Circuit/workload identity is **provisional** (see `docs/data-model.md`). Do not introduce a
   "canonical circuit ID" without an ADR.
@@ -145,9 +147,9 @@ Never start the next step without explicit approval.
 
 ## Troubleshooting
 
-- **`ModuleNotFoundError: No module named 'qci'` from `.venv/bin/qci`.** On this macOS setup,
+- **`ModuleNotFoundError: No module named 'qivot'` from `.venv/bin/qivot`.** On this macOS setup,
   something sets the `hidden` file flag on files inside `.venv`. Python 3.13 skips hidden
   `.pth` files, so the editable install disappears. Tests are unaffected because pytest sets
-  `pythonpath = ["src"]`. For the CLI, run `PYTHONPATH=src .venv/bin/qci ...`, or clear the
-  flag with `chflags nohidden .venv/lib/python3.13/site-packages/_editable_impl_bloq_qci.pth`. The
+  `pythonpath = ["src"]`. For the CLI, run `PYTHONPATH=src .venv/bin/qivot ...`, or clear the
+  flag with `chflags nohidden .venv/lib/python3.13/site-packages/_editable_impl_qivot.pth`. The
   flag can come back.

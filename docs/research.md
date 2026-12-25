@@ -1,6 +1,6 @@
 # Research
 
-QCI is built in parallel with research on predicting quantum execution quality. The software's
+Qivot is built in parallel with research on predicting quantum execution quality. The software's
 job is to make **collecting trustworthy datasets easy**. It must not encode conclusions before
 the research supports them.
 
@@ -12,7 +12,7 @@ possibly lightweight live probes?
 
 ## Hypotheses
 
-| ID | Hypothesis | Data QCI must capture |
+| ID | Hypothesis | Data Qivot must capture |
 |---|---|---|
 | H1 | Workload-aware features predict quality better than backend-average calibration metrics. | Circuit structure, the transpiled circuit, the per-qubit and per-gate calibration actually used, and quality metrics |
 | H2 | Historical execution behavior adds information beyond current calibration data. | Repeated runs over time with snapshot timestamps |
@@ -21,7 +21,7 @@ possibly lightweight live probes?
 | H5 | Different compilations of one workload mainly change where the error outcomes land, not the workload's figure of merit (for GHZ, the GHZ population). | Replicated runs per compilation (several simulator seeds or repeated executions each), workload observables (M1.2), and the full counts |
 | H6 | Output differences between compilations concentrate in pairs whose physical footprints differ. | Replicated runs per compilation, physical footprints, and the full counts |
 
-These are hypotheses, not facts. QCI must not hard-code which variables matter.
+These are hypotheses, not facts. Qivot must not hard-code which variables matter.
 
 **H2 and D27, calibration history (M1.5d).** The calibration side of H2, and D27 (the spread
 of provider calibration estimates across re-measurements, `PLAN.md` open decisions), are

@@ -1,5 +1,7 @@
 # ADR 0005: Live calibration snapshots
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 - **Status:** Accepted (2026-10-09), with four amendments: unit mismatch in snapshot
   comparison (section 7, D20), fixture format (section 5), cross-backend footprints
   (section 7), and a manual check of historical capture (Findings, M1.3b).

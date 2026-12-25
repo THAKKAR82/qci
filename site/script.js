@@ -239,8 +239,8 @@ const sphereHint = document.querySelector(".sphere-hint");
 const sphereVisual = document.querySelector(".bloch-visual");
 let hintSeen = false;
 try {
-  hintSeen = sessionStorage.getItem("bloq-sphere-hint") === "1";
-  sessionStorage.setItem("bloq-sphere-hint", "1");
+  hintSeen = sessionStorage.getItem("qivot-sphere-hint") === "1";
+  sessionStorage.setItem("qivot-sphere-hint", "1");
 } catch {
   // Storage can be unavailable; the hint then shows on every load.
 }
