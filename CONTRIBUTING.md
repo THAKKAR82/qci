@@ -100,16 +100,17 @@ checks that they hold exactly the allow-listed files and no IBM data.
 
 ## Running the CLI from a checkout
 
-`.venv/bin/qivot` runs the editable install. On some macOS setups, something sets the `hidden`
-file flag on files inside `.venv`, possibly iCloud Drive syncing the folder that holds the
-checkout (such as `~/Documents`; unconfirmed). Python 3.12 and 3.13 skip hidden `.pth` files,
-so the editable install disappears and `qivot` stops with
-`ModuleNotFoundError: No module named 'qivot'`. `python -v -c pass 2>&1 | grep 'Skipping hidden'`
-shows whether this is happening. Use `PYTHONPATH=src .venv/bin/qivot ...`. Clearing the flag
-with `chflags nohidden` is not a reliable fix: the flag can be set again, and on one machine
-the import still did not work afterwards. Keeping the checkout and its `.venv` outside a
-synced folder may avoid the flag. Tests are unaffected: pytest puts `src` on the path. A
-non-editable install has no `.pth` file for Qivot and is not affected.
+`.venv/bin/qivot` runs the editable install. Keep the checkout and its `.venv` outside
+iCloud-synced folders (on macOS, `~/Documents` and `~/Desktop` when "Desktop & Documents
+Folders" is on in iCloud Drive). In a checkout under `~/Documents`, something set the
+`hidden` file flag on files inside `.venv`; iCloud Drive is the suspected cause, not a
+confirmed one. Python 3.12 and 3.13 skip hidden `.pth` files, so the editable install
+disappears and `qivot` stops with `ModuleNotFoundError: No module named 'qivot'`.
+`python -v -c pass 2>&1 | grep 'Skipping hidden'` shows whether this is happening. Use
+`PYTHONPATH=src .venv/bin/qivot ...`. Clearing the flag with `chflags nohidden` is not a
+reliable fix: the flag can be set again, and on one machine the import still did not work
+afterwards. Tests are unaffected: pytest puts `src` on the path. A non-editable install has no
+`.pth` file for Qivot and is not affected.
 
 Set `QIVOT_HOME` to a scratch directory while developing, so your experiments stay out of your
 per-user store. `qivot where` shows which store a command will use.
