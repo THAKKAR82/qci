@@ -69,6 +69,17 @@ def test_unrecognized_or_modified_statements_fail_closed() -> None:
         assert fp.status is FootprintStatus.UNAVAILABLE, body
 
 
+def test_measurement_written_as_a_defcal_call_is_unavailable() -> None:
+    """openqasm3 1.0.2 parses these as a measurement whose value is a QuantumCallExpression;
+    1.0.1 rejects them at parse time. Either way the footprint is unavailable, never raised."""
+    for line in ("c[0] = measure_iq $0;\n", "c[0] = measure_iq(1) $0;\n"):
+        fp = extract_footprint(HEADER + "bit[1] c;\n" + line, None)
+        assert fp.status is FootprintStatus.UNAVAILABLE, line
+        assert fp.operations == [] and fp.qubits == [], line
+        if not (fp.reason or "").startswith("OpenQASM 3 parse failed"):
+            assert fp.reason == "measurement of type QuantumCallExpression is not supported", line
+
+
 def test_missing_or_unparseable_qasm_is_unavailable() -> None:
     assert extract_footprint(None, None, missing_reason="export failed").reason == "export failed"
     fp = extract_footprint("this is not qasm", None)
