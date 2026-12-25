@@ -543,7 +543,7 @@ compilation chose; a later compilation can pick others.
 The suggested order put pre-flight right after M1.6b. This ADR places the history context
 first: it is offline and pure, reuses M1.6b's model, and lets pre-flight add only a new
 footprint source to a finished report. Pre-flight brings the `ibm` extra, target building and
-a decoder, which are better reviewed on their own. The order is an open question.
+a decoder, which deserve a review of their own. The order is an open question.
 
 Acceptance criteria for M1.6b to M1.6e are in `PLAN.md`.
 
