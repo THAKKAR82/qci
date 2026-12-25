@@ -738,7 +738,8 @@ Part 1, local clean-machine test (no gate):
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
       SHA-256 hashes are recorded. (2026-12-24: a branch rehearsal may come first; its
-      results carry over when the `main` build's hashes equal its own; section 8.)
+      results carry over when the `main` build's hashes equal its own; every build uses the
+      pinned build environment of section 8.)
 - [ ] The clean-machine test of section 8, steps 1 to 3, on Python 3.12 and on 3.13, outside
       the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit
@@ -828,10 +829,14 @@ again from `main` after the merge, and these results carry over only if the hash
 
 - **Machine.** macOS 26.7.3, arm64. Interpreters: Homebrew Python 3.12.16 and 3.13.18 (the
   two tested versions), and Anaconda Python 3.13.9 as an extra check.
-- **Build.** A fresh `git clone` of branch `chore/r1c-clean-install` at `37f4764` (the dated
+- **Build (superseded).** The two files and hashes below are superseded by the second
+  rehearsal build (next subsection), made after README and `pyproject.toml` changed; they must
+  not be uploaded. A fresh `git clone` of branch `chore/r1c-clean-install` at `37f4764` (the dated
   `0.1.0` changelog entry), into a temporary directory outside the repository and outside
   `~/Documents`; `git status` clean before and after. `python -m build` once, with `build`
   1.6.1 in a Homebrew 3.13 virtual environment; build isolation installed `hatchling` 1.33.0.
+  A second build from a fresh clone of the docs-only commit `6d75c2c`, the same way, gave
+  identical hashes.
   - `qivot-0.1.0-py3-none-any.whl`, 130152 bytes, SHA-256
     `1431be78d6a99dd7c7e819e16a16e24e52f46f0c0bb0710ecd563170f69fa551`
   - `qivot-0.1.0.tar.gz`, 101450 bytes, SHA-256
@@ -900,6 +905,64 @@ again from `main` after the merge, and these results carry over only if the hash
     p95 0.047, p = 0.849). By design: the resampling seed is derived from the comparison ID,
     which includes the observables. The output does not say so.
   - pip prints a notice that a newer pip exists; harmless.
+
+### R1c part 1 second rehearsal (2026-12-24)
+
+The user's decisions on the first rehearsal's findings (2026-12-24): the README gains a Python
+version check before the environment is created (section 7) and two sentences on the
+sampling-floor seed; an sdist install needing network access is normal; the `pyproject.toml`
+comment on hidden `.pth` files is corrected; builds use hatchling pinned without isolation
+(section 8); and the checkout moved from `~/Documents/qci` (iCloud Drive) to `~/dev/qivot`.
+README and `pyproject.toml` are packaged, so the files were built again and the whole
+clean-machine test repeated on them. Same machine and interpreters as above; nothing uploaded,
+no IBM service called.
+
+- **Development environment.** The checkout's new `.venv` (Homebrew 3.13.18) was upgraded
+  with `pip install -U --upgrade-strategy eager -e '.[ibm,dev]'` to the newest versions the
+  constraints allow: qiskit 2.6.3, qiskit-ibm-runtime 0.50.1, qiskit-aer 0.18.4, numpy 2.5.5,
+  scipy 1.18.1, pydantic 2.14.4, typer 0.29.5, SQLAlchemy 2.1.10, openqasm3 1.0.2, pytest
+  9.2.0, ruff 0.17.8, mypy 2.5.0, build 1.6.1, hatchling 1.33.0. `pip check` found no broken
+  requirement. Newer releases exist only where a constraint holds them back:
+  qiskit-ibm-runtime 0.53.0 (installed 0.50.1, the `<0.51` cap), mpmath 1.4.1 (installed
+  1.3.0; sympy requires `<1.4`) and python-dateutil 4.0.0 (installed 3.0.0; ibm-cloud-sdk-core
+  3.28.3, a qiskit-ibm-runtime dependency, requires `<3.1.0`). The full suite on these
+  versions: 770 tests, all green, and `git status` clean afterwards, so no golden file
+  differed.
+- **Hidden flag in the new checkout.** In `~/dev/qivot/.venv` (not iCloud-synced: `~/dev` has
+  no file-provider attribute), no entry of `site-packages` had the `hidden` flag shortly after
+  the environment was created (23:05 EST) or at 23:11 EST, `python -v` skipped no `.pth`
+  file, and the editable install imported `qivot` from `src` without `PYTHONPATH`. Consistent
+  with iCloud as the suspected source in the former checkout; not a confirmation.
+- **Build.** A fresh `git clone` of `chore/r1c-clean-install` at `8a7323d`, into a temporary
+  directory outside the checkout; `git status --ignored` clean before and after. Build
+  environment from Homebrew Python 3.13.18 under `env -i` with an empty `HOME`, exactly as in
+  section 8: `python3.13 -m venv build-env`;
+  `build-env/bin/python -m pip install build==1.6.1 hatchling==1.33.0` (which also installed
+  packaging 26.4, pathspec 1.1.1, pluggy 1.7.0, pyproject_hooks 1.3.3, trove-classifiers
+  2026.9.21.13; pip 26.2.2); then, in the clone,
+  `<build-env>/bin/python -m build --no-isolation --outdir <dist> .`. Once:
+  - `qivot-0.1.0-py3-none-any.whl`, 130341 bytes, SHA-256
+    `1e6a062d2cf15673f0ac8a6c0ce7f5ce574db76802309736d7b566df89ec41bb`
+  - `qivot-0.1.0.tar.gz`, 101627 bytes, SHA-256
+    `c89d9d422d135f67ae45d6c8e039ace815cf3466c6aefcb547b02da404252f80`
+- **Archive test** over those exact files (`QIVOT_DIST_DIR`): 9 tests, all green.
+  `twine check --strict` (twine 7.0.0): exit 0 for both, no warnings.
+- **Clean-machine test, steps 1 to 3,** repeated in full as in the first rehearsal: Homebrew
+  3.12.16 and 3.13.18, each from the wheel and from the sdist, and Anaconda 3.13.9 from the
+  wheel. The quickstart now begins with `python3 --version`, which printed the interpreter
+  under test. In all five sessions, every one of the 37 recorded steps exited 0 except
+  `qivot run bell.py --backend fake_fez` in the core-only environment, which exited 2 with
+  `error: this command needs the ibm extra: pip install 'qivot[ibm]'`, the store's SHA-256
+  the same before and after. `qivot where` named
+  `<HOME>/Library/Application Support/qivot/qci.db`; `qivot doctor` exited 0 with the saved
+  account as a `note`; the core-only `qivot doctor` reported the store as `healthy, schema
+  version 1, 2 runs`, and `qivot runs` and `qivot compare 'latest~1' latest` read it. `qivot`
+  was imported from each environment's `site-packages`, no checkout path was on `sys.path`,
+  and `direct_url.json` recorded the hash of the file installed (the wheel hash above in the
+  eight wheel environments, the sdist hash in the four sdist environments). Counts were the
+  same as in the first rehearsal in every session. No environment held a `.pth` file; with
+  the `hidden` flag set on all 136 entries of `site-packages`, `qivot runs` exited 0 and
+  `python -v` skipped nothing.
 
 ## Consequences
 
