@@ -1,7 +1,8 @@
 # ADR 0011: Footprint calibration ages and pre-flight
 
-- **Status:** Proposed (2026-12-25)
-- **Date:** 2026-12-25 (proposed)
+- **Status:** Accepted (2026-12-25, with the user's answers and amendments a to d; see
+  "Decisions of 2026-12-25" at the end)
+- **Date:** 2026-12-25 (proposed and accepted)
 - **Milestone:** M1.6 (`PLAN.md`). This ADR is M1.6a, design only. It resolves D25 and the
   adapter list of D24, and sets the order of the later M1.6 sub-steps.
 
@@ -116,8 +117,8 @@ Alternatives considered:
   hides which question is answered. Rejected.
 - **Age at the document stamp** (`calibrated_at` minus `measured_at`) as a third age. It is
   always available, also for lookups, but the stamp is the provider's own time, not a time
-  anyone read the document, and a third number adds reading cost. Rejected for M1.6;
-  listed as an open question.
+  anyone read the document, and a third number adds reading cost. Rejected for M1.6
+  (user decision, 2026-12-25).
 - **Using the snapshot's `captured_at` directly.** Wrong for lookups (request time) and, after
   deduplication, it is the first capture of any method. Rejected in favor of the earliest
   live capture.
@@ -170,6 +171,14 @@ this only from the user's own stored snapshots, never from a built-in cadence.
   last date, and the minimum, median and maximum interval between consecutive dates, each a
   calculated `Metric` in seconds. Per parameter group: how many series have enough history,
   and the range of their median intervals.
+- **Upper bounds, never a cadence (amendment a, 2026-12-25).** An interval is the gap
+  between two consecutive distinct measurement dates seen in the user's stored snapshots. A
+  re-measurement between two captures can be missed, so each interval is labeled, in text and
+  JSON, as an upper bound on the provider's interval (`bound: "upper"` beside every interval
+  `Metric`, and "stored interval, upper bound" in text). Beside it the report shows the
+  number of distinct dates of the series and the spacing of the stored snapshots it was read
+  from (their count and the largest and median gap between consecutive `calibrated_at`
+  values). The report never calls an interval the provider's cadence or schedule.
 - **Coverage of the store.** Per device: the number of stored snapshots read, the earliest and
   latest `calibrated_at` among them, the largest gap between consecutive `calibrated_at`
   values, and `history_snapshot_set`, the SHA-256 of the sorted snapshot IDs read. Documents
@@ -227,7 +236,8 @@ Alternative considered: an allow-list of measured parameters, with anything unli
 as "unclassified". It errs the other way: a new measured parameter would be hidden until the
 list is updated. The deny-list follows D24's wording and ERROR_PARAMETERS' style. The risk it
 leaves (an unlisted configured setting gets an age) is reduced by printing the parameter
-names of every group, so an unfamiliar name is visible. Listed as an open question.
+names of every group, so an unfamiliar name is visible. The explicit exclusion list, with
+parameter names always shown, was confirmed by the user on 2026-12-25.
 
 ### 5. Edge cases
 
@@ -242,9 +252,9 @@ names of every group, so an unfamiliar name is visible. Listed as an open questi
 | Footprint resource with no calibration entry at all (`available=false`) | Listed in `unavailable_resources` with the reader's note. |
 | Footprint unavailable (no transpiled QASM 3, a parse problem) | `status="unavailable"`, the footprint reason, no entries. |
 | Footprint dynamic (control flow) | `status="unavailable"`, reason naming `unsupported_dynamic`, no entries. |
-| Run's backend differs from the snapshot's (section 6) | `status="not_applicable"`, a reason naming both, no entries, unless the run's backend is a fake mapped to that device or `--allow-footprint-backend-mismatch` is given. |
-| Footprint resource absent from the snapshot's configuration | Presence is checked whenever the run's backend name differs from the snapshot's (mapped fakes and the flag). Any missing resource gives `status="not_applicable"` listing each one, and no entries. |
-| Snapshot with no configuration (historical lookup, D28) | Presence cannot be checked. The report says so, and resources the properties payload lacks appear in `unavailable_resources`. Not an exit, as a single snapshot is read and no two devices are compared. |
+| Run's backend differs from the snapshot's (section 6) | `status="not_applicable"`, a reason naming both, no entries, unless the run's backend is a fake mapped to that device in the adapter's explicit list (amendment b: there is no override flag). |
+| Footprint resource absent from the snapshot's configuration | Presence is checked whenever the run's backend name differs from the snapshot's (mapped fakes). Any missing resource gives `status="not_applicable"`, with every missing qubit and gate named in `missing_resources` and in the reason, and no entries. A missing resource is never dropped silently. |
+| Snapshot with no configuration (historical lookup, D28) | Presence cannot be checked. The report says so in a note ("presence could not be checked: this snapshot has no configuration"), `presence_checked` is false, and resources the properties payload lacks appear in `unavailable_resources`. Not an exit, as a single snapshot is read and no two devices are compared. |
 | Run on a fake backend | Always a note: "This footprint was chosen when compiling for FAKE, whose layout stage read the fake's frozen calibration (calibrated DATE). A compilation for DEVICE now can choose other qubits. The ages describe these qubits only." |
 | Snapshot has several live captures | The earliest one is used for `age_at_capture`. All capture counts by method are shown. |
 
@@ -266,8 +276,7 @@ own report-level reason.
 footprint as a selector**, mirroring `qivot snapshot compare ... --footprint-run RUN`:
 
 ```text
-qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME]
-                    [--allow-footprint-backend-mismatch] [--json] [--verbose]
+qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json] [--verbose]
 qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N]
                     [--seed-transpiler N] [--optimization-level L] [--as-of TIME]
                     [--json] [--verbose]                                        (M1.6d)
@@ -280,11 +289,15 @@ qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N]
   `--workload`.
 - Read-only: both repositories open with SQLite `mode=ro`, nothing is written, and the report
   is never stored. Only `--workload` needs the `ibm` extra; no form uses the network.
-- **Device check for `--footprint-run`:** the run's backend name equals the snapshot's; or the
-  run's backend is a fake whose `FakeDeviceIndex.device_for` entry is the snapshot's device
-  and whose recorded properties `backend_name` is that device (ADR 0007 section 2), with the
-  mapping shown; or `--allow-footprint-backend-mismatch` is given, with a note naming both
-  backends. In the last two cases the presence check runs.
+- **Device check for `--footprint-run`:** the run's provider equals the snapshot's, and
+  either the run's backend name equals the snapshot's, or the run's backend is a fake whose
+  `FakeDeviceIndex.device_for` entry is the snapshot's device and whose recorded properties
+  `backend_name` is that device (the same explicit mapping and check as `qivot snapshot
+  compare-run`, ADR 0007 section 2). A mapped pair is accepted automatically, with the mapping
+  shown and a note that the footprint came from the fake's layout, and the presence check
+  runs. Any other mismatch is refused: the report has `status="not_applicable"`, a reason
+  naming both backends and no entries. There is no `--allow-footprint-backend-mismatch` flag
+  on this command (amendment b, 2026-12-25).
 
 **Exit codes:** 0 when a report is printed, whatever its status; 1 when a selector matches
 nothing or several entries, a store cannot be read, or the pre-flight compilation raises;
@@ -306,7 +319,7 @@ note: This footprint was chosen when compiling for fake_example, whose layout st
   choose other qubits. The ages describe these qubits only.
 status: complete   footprint: qubits 0, 1, 2; cz(0,1), cz(1,2), measure, rz, sx
 
-group               n  oldest at capture  oldest as of  held by     median at capture  median as of  stored intervals (median)
+group               n  oldest at capture  oldest as of  held by     median at capture  median as of  stored interval, upper bound (median)
 qubit T1            3  22.0 h             46.0 h        qubit 0     21.0 h             45.0 h        24.0 h to 24.5 h (3 of 3 series)
 qubit readout_error 3   1.5 h             25.5 h        qubit 2      1.0 h             25.0 h         1.5 h to 2.0 h (3 of 3 series)
 cz gate_error       2  48.0 h             72.0 h        cz(1,2)     36.0 h             60.0 h        not enough stored history (2 of 2 series)
@@ -315,12 +328,15 @@ sx gate_error       3  23.0 h             47.0 h        sx(0), sx(1), sx(2)  23.
 oldest overall: cz(1,2) gate_error, dated 2027-01-08 06:30:00Z: 48.0 h at capture, 72.0 h as of
 excluded (not physical measurements): 3 rz (all parameters), 5 gate_length, 3 readout_length
   [qiskit_ibm NON_MEASUREMENT_PARAMETERS]; 3 measure (readout under the measured qubit)
-stored history: 12 snapshots of ibm_example, calibrated 2027-01-05 to 2027-01-10, largest gap 9.5 h
+stored history: 12 snapshots of ibm_example, calibrated 2027-01-05 to 2027-01-10, largest gap 9.5 h,
+  median gap 8.0 h; a re-measurement between two stored snapshots is not seen
 An age says when the provider dated a value. It does not say how close the value is to the
 device's present behavior: an old value can still describe the device, and a recent one may not.
 ```
 
-Ages are printed in hours with one decimal in the summary; JSON keeps seconds.
+Ages are printed in hours with one decimal in the summary; JSON keeps seconds. The "stored
+interval" column and the "stored history" line belong to M1.6c (section 3); M1.6b prints
+neither. `--verbose` prints, beside each series, its number of distinct dates.
 
 **JSON shape** (`FootprintAgeReport` in a new `qivot/domain/ages.py`, frozen,
 `extra="forbid"`), abridged:
@@ -329,7 +345,7 @@ Ages are printed in hours with one decimal in the summary; JSON keeps seconds.
 {
   "schema_version": 1,
   "age_report_id": "<sha256>",          // method version, snapshot ID, footprint source,
-                                        // as_of, mismatch flag; not the store's history
+                                        // as_of; not the store's history
   "method_version": "qivot.footprint_ages.1",
   "status": "complete",
   "reason": null,
@@ -343,8 +359,9 @@ Ages are printed in hours with one decimal in the summary; JSON keeps seconds.
   "footprint_source": {"kind": "run", "run_id": "...", "backend_name": "fake_example",
                        "snapshot_source": "static_fake", "calibrated_at": "2026-03-01T00:00:00Z",
                        "device_mapping": {"fake": "fake_example", "device": "ibm_example",
-                                          "source": "qiskit_ibm FAKE_DEVICE_SOURCES"},
-                       "allow_footprint_backend_mismatch": false},
+                                          "source": "qiskit_ibm FAKE_DEVICE_SOURCES"}},
+  "presence_checked": true,
+  "missing_resources": [],
   "footprint": { ... PhysicalFootprint ... },
   "capture_to_as_of": {"name": "capture_to_as_of", "value": 86400.0, "unit": "s",
                        "kind": "calculated", "method": "as_of minus first live captured_at",
@@ -393,7 +410,7 @@ Alternatives considered:
   and a footprint, which are not part of the record. Rejected.
 - **A top-level `qivot ages` or `qivot preflight`.** Workable, but it separates the run form
   from the workload form, or puts a snapshot report outside the `snapshot` group. Rejected in
-  favor of one command with two footprint sources; the name is an open question.
+  favor of one command with two footprint sources, named `qivot snapshot ages` (2026-12-25).
 
 ### 7. Pre-flight for a circuit that has not been run (M1.6d)
 
@@ -420,18 +437,26 @@ Requirements and rules for B:
   `to_jsonable`, tested by round trip on the fixture) and calls the installed
   `convert_to_target`. Its options (`include_fractional_gates`, `filter_faulty`,
   `include_control_flow`) are fixed in the adapter, recorded in the report, and part of the
-  method version. M1.6d verifies their behavior in the installed version before relying on
-  them.
+  method version: `include_fractional_gates=False` (matching a default runtime backend) and
+  `filter_faulty=True` (the converter's default), decided by the user on 2026-12-25. M1.6d
+  checks their behavior in the installed version before relying on them.
 - Compile options mirror `qivot run` (`--seed`, `--seed-transpiler`, `--optimization-level`,
-  `--entrypoint`). The report's `footprint_source` records `kind: "compilation"`, the
-  workload's source hash, the compile configuration, the transpiled QASM 3 hash, the `qiskit`
-  and `qiskit-ibm-runtime` versions, and the target-building options.
+  `--entrypoint`), with the same defaults and the same transpiler call as `qivot run`
+  (optimization level 2, entrypoint `build`), except that the target replaces the backend
+  (amendment c, 2026-12-25). The report's `footprint_source` records `kind: "compilation"`,
+  the workload's source hash, the compile configuration, the transpiled QASM 3 hash, the
+  `qiskit` and `qiskit-ibm-runtime` versions, and the target-building options.
+- **Seed (amendment c, 2026-12-25).** If no transpiler seed is given (neither
+  `--seed-transpiler` nor `--seed`), Qivot chooses one, uses it, prints it, and records it in
+  `footprint_source` with `seed_transpiler_source: "chosen"` (`"given"` otherwise). Every
+  pre-flight compilation is therefore seeded and can be repeated with the printed seed.
 - **Not implying the same qubits later.** The report always carries this note: "These qubits
   were chosen by one offline compilation against this snapshot's configuration and error
   rates, with transpiler seed S and optimization level L, using qiskit V. A later compilation,
   by Qivot or by the provider's service, with other seeds, settings, software versions or
-  calibration, can choose other qubits. Nothing was executed." An unseeded compilation adds:
-  "The compilation was unseeded, so repeating it can choose other qubits."
+  calibration, can choose other qubits. Nothing was executed." When Qivot chose the seed it
+  adds: "No transpiler seed was given, so Qivot chose S. Pass --seed-transpiler S to repeat
+  this compilation."
 - Nothing is persisted: a compilation that was not executed is not a run (ADR 0003), and
   storing it would need a new record type. The JSON report holds everything needed to repeat
   it.
@@ -543,7 +568,9 @@ compilation chose; a later compilation can pick others.
 The suggested order put pre-flight right after M1.6b. This ADR places the history context
 first: it is offline and pure, reuses M1.6b's model, and lets pre-flight add only a new
 footprint source to a finished report. Pre-flight brings the `ibm` extra, target building and
-a decoder, which deserve a review of their own. The order is an open question.
+a decoder, which deserve a review of their own. The user confirmed this order on 2026-12-25.
+Each implementation step ends with a live check that the user runs on their own store, inside
+the step.
 
 Acceptance criteria for M1.6b to M1.6e are in `PLAN.md`.
 
@@ -562,34 +589,57 @@ Acceptance criteria for M1.6b to M1.6e are in `PLAN.md`.
 - **Revisit when:** another provider is added (its own exclusion list), IBM adds or renames
   parameters, or M2 introduces a meaningfulness policy that might use ages.
 
-## Open questions for the user
+## Decisions of 2026-12-25
 
-Each has a recommendation; the ADR follows the recommendation until answered.
+The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the
+proposal. The decision sections above are amended in place; this section records the answers.
 
-1. **Sub-step order.** History context (M1.6c) before pre-flight (M1.6d), or the suggested
-   order? Recommendation: context first, for the reasons under Sub-steps.
-2. **Command name and shape.** `qivot snapshot ages <SNAPSHOT> --footprint-run <RUN>`, or
-   `qivot snapshot age-run <RUN> <SNAPSHOT>` beside `compare-run`, or a top-level
-   `qivot preflight`? Recommendation: `qivot snapshot ages`, as in section 6.
-3. **Deny-list or allow-list** for non-measurements (section 4). Recommendation: the
-   deny-list, as D24 is worded, with parameter names always shown.
-4. **`readout_length` and every `gate_length` excluded.** Their dates follow error
-   measurements in the fixture, but the values are configured. Recommendation: exclude both.
-5. **Minimum history of 4 distinct dates.** Recommendation: 4 (3 intervals), fixed per method
-   version, not a user option.
-6. **History scope.** Every stored snapshot of the device, live and lookup, up to `as_of`.
-   Recommendation: yes, with the coverage figures and set hash shown.
-7. **Age at the document stamp** as a third age. Recommendation: not in M1.6.
-8. **Snapshot argument required.** Should `<SNAPSHOT>` default to `DEVICE:latest` for the
-   run's device? Recommendation: required, as elsewhere; `DEVICE:latest` is short to type.
-9. **Mismatch flag.** Offer `--allow-footprint-backend-mismatch` here, as in `snapshot
-   compare`? Recommendation: yes, with the presence check and a note.
-10. **Pre-flight seed.** Require a transpiler seed for pre-flight? Recommendation: optional,
-    with the unseeded note.
-11. **Target options.** `include_fractional_gates=False` (matching a default runtime backend)
-    and `filter_faulty=True` (the converter's default) for pre-flight targets. Recommendation:
-    yes, verified against the installed version in M1.6d.
-12. **New identifier prefix.** `qivot.` for new method identifiers while existing `qci.` ones
-    stay. Recommendation: `qivot.`.
-13. **Live check.** Each implementation step ends with a manual check by the user on their own
-    store, as M1.4c did. Recommendation: yes, inside each step rather than as separate steps.
+| # | Question | Answer |
+|---|---|---|
+| 1 | Sub-step order | Intervals (M1.6c) before pre-flight (M1.6d); the success estimate is M1.6e. |
+| 2 | Command name | `qivot snapshot ages`. |
+| 3 | Deny-list or allow-list | An explicit exclusion list (deny-list), with parameter names always shown. |
+| 4 | Exclude `readout_length` and every `gate_length` | Yes. |
+| 5 | Minimum history | 4 distinct dates, fixed for the method version, not a user option. |
+| 6 | History scope | Every stored snapshot of the device, live and lookup, up to `as_of`, with the coverage and the set hash shown. |
+| 7 | Age at the document stamp | No. |
+| 8 | Snapshot argument | Required. |
+| 9 | Mismatch flag | No flag; amendment b. |
+| 10 | Pre-flight seed | Amendment c. |
+| 11 | Pre-flight target options | `include_fractional_gates=False` and `filter_faulty=True`, checked against the installed version in M1.6d. |
+| 12 | New identifier prefix | `qivot.` for new identifiers; every existing `qci.` identifier stays. |
+| 13 | Live check | Yes, run by the user inside each implementation step. |
+
+Amendments:
+
+- **a. Intervals are upper bounds (M1.6c, section 3).** Intervals are gaps between distinct
+  measurement dates seen in the user's stored snapshots. Re-measurements between captures can
+  be missed, so each interval is labeled as an upper bound on the provider's interval, and the
+  number of dates and the spacing of the stored snapshots are shown beside it. An interval is
+  never presented as the provider's cadence.
+- **b. No mismatch flag (sections 5 and 6).** `--allow-footprint-backend-mismatch` is not
+  offered. A fake-to-device pair is accepted automatically when it is in the adapter's
+  explicit mapping used by `qivot snapshot compare-run` (`FAKE_DEVICE_SOURCES`, with the
+  recorded-device check), with a note that the footprint came from the fake's layout. Any
+  other mismatch is refused. Mapped pairs keep the presence check: every footprint qubit and
+  gate must exist in the device snapshot's configuration; any missing one is named and
+  reported as missing, never dropped silently. If the snapshot has no configuration (a
+  historical lookup), the report says that presence could not be checked.
+- **c. Pre-flight seed and defaults (section 7).** Without a transpiler seed, Qivot chooses
+  one, uses it and prints it. Pre-flight uses the same default transpiler settings as
+  `qivot run`.
+- **d. Release 0.1.0 is frozen.** Its release content is commit `d7fe531` and the two files
+  recorded in `~/qivot-release/0.1.0/`. R1d uploads those exact files and tags `d7fe531`,
+  whatever `main` contains by then (`PLAN.md` R1d and ADR 0009 section 8, dated
+  clarification). The version on `main` is `0.2.0.dev0`, and `CHANGELOG.md` keeps an
+  Unreleased section.
+
+Interpretations made when accepting, stated so they can be corrected:
+
+- "Refused" means a printed report with `status="not_applicable"`, a reason naming both
+  backends and no entries, exit 0, as the exit-code rule of section 6 gives 0 for any
+  printed report.
+- A missing resource on a mapped pair keeps the rule of section 5: `not_applicable`, every
+  missing resource listed, no ages for the others.
+- A run whose backend name equals the snapshot's needs no presence check, as its footprint
+  was compiled for that device.
