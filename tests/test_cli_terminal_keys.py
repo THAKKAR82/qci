@@ -22,6 +22,12 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX pseudo-te
 SRC = Path(__file__).resolve().parents[1] / "src"
 
 CHILD = r"""
+import signal
+
+# A suite started in the background (``pytest &``) runs with SIGINT ignored, and a child
+# inherits that, so Ctrl-C would do nothing. Restore Python's default SIGINT handling first.
+signal.signal(signal.SIGINT, signal.default_int_handler)
+
 import fcntl
 import json
 import sys
