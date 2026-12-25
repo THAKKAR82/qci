@@ -244,6 +244,17 @@ reports a problem; 2 for a usage error, a workload that cannot be loaded, a miss
 extra, or a backend that `capture` or `backfill` does not accept (a fake, a simulator, or a
 lookup beyond the device's verified depth).
 
+### Interactive terminal
+
+Run `qivot` without arguments or use `qivot browse` to open the command hub. Use the arrow
+keys and Enter to run a workload, browse saved runs and snapshots, compare runs, or capture a
+snapshot. Choose a saved record to view details, see its JSON, or open related actions. The hub
+asks for confirmation before executing a workload, capturing calibration, or exporting a fixture.
+
+In a terminal, `qivot compare` without arguments opens the run picker. The comparison shows
+the baseline and candidate side by side and marks differing fields with `*`. Use Up/Down or
+Page Up/Page Down to scroll, `f` to toggle full-screen view, and Backspace to return.
+
 ### Selecting runs and snapshots
 
 Every argument that names a run or a snapshot accepts:

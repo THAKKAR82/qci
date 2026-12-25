@@ -1,0 +1,279 @@
+"""Inline keyboard menu shared by the interactive Qivot commands."""
+
+import sys
+import textwrap
+from collections.abc import Callable, Sequence
+from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import dataclass
+from io import StringIO
+from shutil import get_terminal_size
+from typing import TextIO
+
+import typer
+
+from qivot.cli.browser import InlinePanel, KeyReader, ScreenWriter, panel_body_rows, read_key
+from qivot.cli.compare_view import comparison_rows, difference_spans
+from qivot.domain.comparison import Comparison
+
+ActionHandler = Callable[["InteractiveUI"], None]
+
+
+@dataclass(frozen=True)
+class Action:
+    label: str
+    description: str
+    handler: ActionHandler
+
+
+class InteractiveUI:
+    """Menu, prompt, and in-place output views for terminal command workflows."""
+
+    def __init__(
+        self,
+        *,
+        key_reader: KeyReader = read_key,
+        writer: ScreenWriter | None = None,
+        height: int | None = None,
+        width: int | None = None,
+    ) -> None:
+        self.key_reader = key_reader
+        terminal = sys.stdout
+        self.writer = writer or (lambda value: self._write_terminal(terminal, value))
+        terminal_size = get_terminal_size((80, 24))
+        self.height = height or terminal_size.lines
+        self.width = width or terminal_size.columns
+        self.panel = InlinePanel(self.writer, height=self.height, width=self.width)
+
+    @staticmethod
+    def _write_terminal(stream: TextIO, value: str) -> None:
+        stream.write(value)
+        stream.flush()
+
+    def _draw(self, title: str, lines: Sequence[str], footer: str) -> None:
+        self.panel.draw(title, lines, footer)
+
+    def prompt(self, label: str, default: str | None = None) -> str | None:
+        """Read one editable line, returning the default when Enter is pressed on an empty line."""
+        value = ""
+        while True:
+            default_hint = f" [{default}]" if default is not None else ""
+            shown_value = value[-max(1, self.width - 8) :]
+            if len(shown_value) < len(value):
+                shown_value = "…" + shown_value[1:]
+            self._draw(
+                "Qivot input",
+                [f"{label}{default_hint}", f"> {shown_value}_"],
+                "Enter accepts • Backspace edits",
+            )
+            key = self.key_reader()
+            if key == "ENTER":
+                return value if value else default
+            if key == "ESC":
+                return None
+            if key == "BACKSPACE":
+                value = value[:-1]
+            elif len(key) == 1 and key.isprintable():
+                value += key
+
+    def confirm(self, message: str) -> bool:
+        answer = self.prompt(f"{message} (y to confirm)", "n")
+        return (answer or "").strip().lower() in {"y", "yes"}
+
+    def show_output(self, title: str, output: str) -> None:
+        raw_lines = output.splitlines() or ["(No output)"]
+        lines = [
+            part
+            for line in raw_lines
+            for part in (
+                textwrap.wrap(
+                    line,
+                    width=max(10, min(84, self.width - 6)),
+                    drop_whitespace=False,
+                    replace_whitespace=False,
+                )
+                or [""]
+            )
+        ]
+        page_size = max(1, panel_body_rows(self.height))
+        offset = 0
+        while True:
+            visible = lines[offset : offset + page_size]
+            footer = (
+                f"{offset + 1}-{min(offset + page_size, len(lines))}/{len(lines)}  "
+                "↑/↓ PgUp/PgDn scroll • Backspace returns"
+            )
+            self._draw(title, visible, footer)
+            key = self.key_reader()
+            if key in ("BACKSPACE", "q", "Q", "ESC"):
+                return
+            delta = {
+                "UP": -1,
+                "DOWN": 1,
+                "PGUP": -page_size,
+                "PGDN": page_size,
+            }.get(key)
+            if delta is not None:
+                offset = min(max(0, offset + delta), max(0, len(lines) - page_size))
+
+    def show_comparison(self, comparison: Comparison) -> None:
+        """Browse semantic comparison rows in compact or alternate-screen mode."""
+        rows = comparison_rows(comparison)
+        expanded = False
+        offset = 0
+        full_panel = InlinePanel(
+            self.writer,
+            height=max(5, self.height - 1),
+            width=self.width,
+            max_width=max(8, self.width - 2),
+            fill_height=True,
+        )
+        try:
+            while True:
+                panel = full_panel if expanded else self.panel
+                panel_width = min(max(8, self.width - 2), panel.max_width)
+                lines, spans = difference_spans(
+                    rows,
+                    panel_width - 4,
+                    comparison.baseline_run_id,
+                    comparison.candidate_run_id,
+                )
+                footer_help = (
+                    "red/green blocks: changed text  ↑/↓ PgUp/PgDn  "
+                    "f expand/shrink  Backspace return"
+                )
+                footer_rows = len(textwrap.wrap(f"9999-9999/9999  {footer_help}", panel_width - 4))
+                page_size = (
+                    max(1, full_panel.height - footer_rows - 3)
+                    if expanded
+                    else max(1, panel_body_rows(self.height))
+                )
+                offset = min(offset, max(0, len(lines) - page_size))
+                footer = (
+                    f"{offset + 1}-{min(offset + page_size, len(lines))}/{len(lines)}  "
+                    f"{footer_help}"
+                )
+                panel.draw(
+                    "Run comparison · baseline → candidate",
+                    lines[offset : offset + page_size],
+                    footer,
+                    highlight_spans=spans[offset : offset + page_size],
+                )
+                key = self.key_reader()
+                if key in ("BACKSPACE", "q", "Q", "ESC"):
+                    return
+                if key in ("f", "F"):
+                    expanded = not expanded
+                    self.writer("\x1b[?1049h\x1b[H" if expanded else "\x1b[?1049l")
+                    full_panel.rows = 0
+                    continue
+                delta = {"UP": -1, "DOWN": 1, "PGUP": -page_size, "PGDN": page_size}.get(key)
+                if delta is not None:
+                    offset = min(max(0, offset + delta), max(0, len(lines) - page_size))
+        finally:
+            if expanded:
+                self.writer("\x1b[?1049l")
+
+    def execute(self, title: str, callback: Callable[[], None]) -> None:
+        """Capture a direct CLI command's output and display it inside the inline UI."""
+        captured = StringIO()
+        self._draw(title, ["Working…"], "Please wait")
+        try:
+            with redirect_stdout(captured), redirect_stderr(captured):
+                callback()
+        except typer.Exit as exc:
+            if not captured.getvalue():
+                captured.write(f"Command exited with status {exc.exit_code}.\n")
+        except Exception as exc:
+            captured.write(f"error: {type(exc).__name__}: {exc}\n")
+        self.show_output(title, captured.getvalue())
+
+    def menu(self, title: str, actions: Sequence[Action]) -> None:
+        if not actions:
+            return
+        selected = 0
+        offset = 0
+        page_size = max(1, panel_body_rows(self.height) - 2)
+        while True:
+            visible = actions[offset : offset + page_size]
+            lines: list[str] = []
+            for index, action in enumerate(visible, start=offset):
+                marker = ">" if index == selected else " "
+                lines.append(f"{marker} {action.label}")
+            selected_action = actions[selected]
+            footer = (
+                f"{selected + 1}/{len(actions)}  {selected_action.description}  "
+                "Up/Down select | Enter open | q exit"
+            )
+            self._draw(title, lines, footer)
+
+            key = self.key_reader()
+            if key in ("q", "Q", "ESC"):
+                return
+            if key in ("UP", "DOWN", "PGUP", "PGDN"):
+                delta = {"UP": -1, "DOWN": 1, "PGUP": -page_size, "PGDN": page_size}[key]
+                selected = min(max(0, selected + delta), len(actions) - 1)
+                if selected < offset:
+                    offset = selected
+                elif selected >= offset + page_size:
+                    offset = selected - page_size + 1
+            elif key == "ENTER":
+                try:
+                    actions[selected].handler(self)
+                except Exception as exc:
+                    self.show_output("Command error", f"error: {type(exc).__name__}: {exc}")
+
+    def pick(self, title: str, choices: Sequence[tuple[str, str, str]]) -> str | None:
+        """Select a stored record; each choice is (ID, label, description)."""
+        if not choices:
+            self.show_output(title, "No records are available.")
+            return None
+        selected = 0
+        offset = 0
+        page_size = max(1, panel_body_rows(self.height) - 1)
+        while True:
+            visible = choices[offset : offset + page_size]
+            lines = [
+                f"{'>' if offset + index == selected else ' '} {label}"
+                for index, (_, label, _) in enumerate(visible)
+            ]
+            self._draw(
+                title,
+                lines,
+                f"{selected + 1}/{len(choices)}  {choices[selected][2]}  "
+                "Up/Down select | Enter open | Backspace returns",
+            )
+            key = self.key_reader()
+            if key in ("BACKSPACE", "q", "Q", "ESC"):
+                return None
+            if key == "ENTER":
+                return choices[selected][0]
+            if key in ("UP", "DOWN", "PGUP", "PGDN"):
+                delta = {"UP": -1, "DOWN": 1, "PGUP": -page_size, "PGDN": page_size}[key]
+                selected = min(max(0, selected + delta), len(choices) - 1)
+                if selected < offset:
+                    offset = selected
+                elif selected >= offset + page_size:
+                    offset = selected - page_size + 1
+
+
+def run_interactive(
+    actions: Sequence[Action],
+    *,
+    start_action: str | None = None,
+    key_reader: KeyReader = read_key,
+    writer: ScreenWriter | None = None,
+    height: int | None = None,
+) -> None:
+    """Run the command hub below the shell output, redrawing one panel in place."""
+    ui = InteractiveUI(key_reader=key_reader, writer=writer, height=height)
+    ui.writer("\x1b[?25l\n")
+    try:
+        if start_action is None:
+            ui.menu("Qivot command hub", actions)
+        else:
+            action = next((item for item in actions if item.label == start_action), None)
+            if action is None:
+                raise ValueError(f"unknown interactive action: {start_action}")
+            action.handler(ui)
+    finally:
+        ui.writer("\x1b[?25h\n")
