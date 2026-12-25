@@ -8,7 +8,7 @@ ignore becomes unused, and the mypy gate fails. The test body is the runtime hal
 import pytest
 from pydantic import ValidationError
 
-from qci.domain.comparison import ComparisonPolicy
+from qivot.domain.comparison import ComparisonPolicy
 
 
 def test_old_comparison_policy_version_is_a_type_error_and_rejected_at_runtime() -> None:

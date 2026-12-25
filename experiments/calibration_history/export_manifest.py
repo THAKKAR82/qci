@@ -34,8 +34,8 @@ from pathlib import Path
 from history_analysis import FOOTPRINTS, dense_grid, sparse_grid
 from run_analysis import git_state, sha256_file
 
-from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 METHOD_VERSION = "qci.m15d.manifest.1"
 COLUMNS = (

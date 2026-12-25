@@ -8,15 +8,15 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import make_run
-from qci.cli.app import app
-from qci.storage.location import (
+from qivot.cli.app import app
+from qivot.storage.location import (
     StoreLocation,
     legacy_note,
     legacy_store,
     store_location,
     user_data_directory,
 )
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.storage.sqlite import SqliteRunRepository
 
 HOME = Path("/home/someone")
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,7 +87,7 @@ def test_read_only_commands_on_a_missing_per_user_store_create_nothing(
     args: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("qci.adapters.qiskit_ibm.live.saved_account_names", lambda: None)
+    monkeypatch.setattr("qivot.adapters.qiskit_ibm.live.saved_account_names", lambda: None)
     home = Path(os.environ["HOME"])
     result = CliRunner().invoke(app, args)
     assert result.exit_code in (0, 1), result.output
@@ -187,7 +187,7 @@ def legacy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     repository = SqliteRunRepository(work / ".qci" / "qci.db")
     repository.save(make_run(RUN_ID))
     repository.close()
-    monkeypatch.setattr("qci.adapters.qiskit_ibm.live.saved_account_names", lambda: None)
+    monkeypatch.setattr("qivot.adapters.qiskit_ibm.live.saved_account_names", lambda: None)
     return work
 
 

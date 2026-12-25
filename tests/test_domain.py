@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from conftest import make_run
-from qci.domain.run import Run, RunError, RunStage, RunStatus
+from qivot.domain.run import Run, RunError, RunStage, RunStatus
 
 
 def test_run_json_round_trip_is_lossless() -> None:

@@ -22,9 +22,9 @@ from pathlib import Path
 
 from history_analysis import analyze, render_markdown
 
-from qci.domain.provenance import GitProvenance
-from qci.provenance.git import collect_git
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.domain.provenance import GitProvenance
+from qivot.provenance.git import collect_git
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RESULTS_JSON = "results.json"

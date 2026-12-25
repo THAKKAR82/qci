@@ -8,11 +8,11 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from conftest import make_run
-from qci.core.errors import SchemaVersionError, SnapshotNotFoundError
-from qci.domain.snapshot import Measurement
-from qci.services.snapshot_service import SnapshotService
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import DB_SCHEMA_VERSION, SqliteRunRepository
+from qivot.core.errors import SchemaVersionError, SnapshotNotFoundError
+from qivot.domain.snapshot import Measurement
+from qivot.services.snapshot_service import SnapshotService
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import DB_SCHEMA_VERSION, SqliteRunRepository
 from snapshot_stubs import CALIBRATED, captured
 
 

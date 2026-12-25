@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from conftest import physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, SDK_MODULES, missing_sdk_modules
+from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, SDK_MODULES, missing_sdk_modules
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import fez
 
@@ -27,7 +27,7 @@ LAUNCH = (
     "import sys\n"
     "for name in {blocked!r}:\n"
     "    sys.modules[name] = None\n"
-    "from qci.cli.app import main\n"
+    "from qivot.cli.app import main\n"
     "sys.argv = ['qci', *sys.argv[1:]]\n"
     "main()\n"
 )

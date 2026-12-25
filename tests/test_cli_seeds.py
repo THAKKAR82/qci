@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import EffectiveSeeds, app, resolve_seeds
+from qivot.cli.app import EffectiveSeeds, app, resolve_seeds
 
 BELL = Path(__file__).resolve().parents[1] / "examples" / "bell.py"
 

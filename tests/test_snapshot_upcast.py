@@ -13,11 +13,11 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import app
-from qci.core.errors import DamagedStoreError, SchemaVersionError
-from qci.domain.snapshot import SnapshotCapture
-from qci.storage import snapshots as snapshot_storage
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.cli.app import app
+from qivot.core.errors import DamagedStoreError, SchemaVersionError
+from qivot.domain.snapshot import SnapshotCapture
+from qivot.storage import snapshots as snapshot_storage
+from qivot.storage.snapshots import SqliteSnapshotRepository
 from snapshot_store_v1 import V1_CAPTURES, V1_SNAPSHOTS, build_v1_store, dump
 from snapshot_stubs import captured
 

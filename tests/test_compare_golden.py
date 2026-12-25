@@ -20,11 +20,11 @@ from typing import Any
 import pytest
 
 from conftest import ibm_properties, make_run, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.domain.comparison import ObservableSpec
-from qci.domain.run import Run, RunError, RunStage, RunStatus
-from qci.services.compare_service import CompareService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.domain.comparison import ObservableSpec
+from qivot.domain.run import Run, RunError, RunStage, RunStatus
+from qivot.services.compare_service import CompareService
+from qivot.storage.sqlite import SqliteRunRepository
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "compare"
 READERS = {"qiskit_ibm": IbmPropertiesCalibrationReader()}

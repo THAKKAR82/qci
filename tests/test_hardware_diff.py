@@ -1,11 +1,11 @@
 """Footprint-scoped hardware comparison rules."""
 
 from conftest import ibm_properties, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.compare.footprint import footprint_for_run
-from qci.compare.hardware import compare_footprints, compare_hardware
-from qci.domain.comparison import ComparisonStatus, HardwareComparison
-from qci.domain.run import Run
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.compare.footprint import footprint_for_run
+from qivot.compare.hardware import compare_footprints, compare_hardware
+from qivot.domain.comparison import ComparisonStatus, HardwareComparison
+from qivot.domain.run import Run
 
 READERS = {"qiskit_ibm": IbmPropertiesCalibrationReader()}
 

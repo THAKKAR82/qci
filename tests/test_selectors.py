@@ -7,16 +7,16 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import make_run, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.core.selectors import (
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.core.selectors import (
     Entry,
     SelectorAmbiguousError,
     SelectorNotFoundError,
     SelectorUsageError,
     resolve,
 )
-from qci.domain.run import RunError, RunStage, RunStatus
+from qivot.domain.run import RunError, RunStage, RunStatus
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import _qubit, derive, fez
 

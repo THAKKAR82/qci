@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import app
-from qci.domain.comparison import Comparison
+from qivot.cli.app import app
+from qivot.domain.comparison import Comparison
 
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"

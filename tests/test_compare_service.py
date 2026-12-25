@@ -7,14 +7,14 @@ import pytest
 from pydantic import ValidationError
 
 from conftest import ibm_properties, make_run, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.compare.sampling import MIN_RESAMPLES, seed_from_comparison_id
-from qci.core.errors import RunNotFoundError
-from qci.core.hashing import hash_json
-from qci.domain.comparison import Comparison, ComparisonPolicy, ComparisonStatus
-from qci.domain.run import RunError, RunStage, RunStatus
-from qci.services.compare_service import ENGINE_VERSION, CompareService, comparison_id
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.compare.sampling import MIN_RESAMPLES, seed_from_comparison_id
+from qivot.core.errors import RunNotFoundError
+from qivot.core.hashing import hash_json
+from qivot.domain.comparison import Comparison, ComparisonPolicy, ComparisonStatus
+from qivot.domain.run import RunError, RunStage, RunStatus
+from qivot.services.compare_service import ENGINE_VERSION, CompareService, comparison_id
+from qivot.storage.sqlite import SqliteRunRepository
 
 READERS = {"qiskit_ibm": IbmPropertiesCalibrationReader()}
 

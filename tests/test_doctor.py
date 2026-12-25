@@ -8,19 +8,19 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import qci
+import qivot
 from conftest import REAL_ACCOUNT_LIST, make_run
-from qci.adapters.qiskit_ibm import live
-from qci.adapters.qiskit_ibm.extra import SDK_MODULES
-from qci.cli import doctor
-from qci.cli.app import app
-from qci.storage.location import StoreLocation
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import live
+from qivot.adapters.qiskit_ibm.extra import SDK_MODULES
+from qivot.cli import doctor
+from qivot.cli.app import app
+from qivot.storage.location import StoreLocation
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from test_store_read_only import _save_snapshot
 
 VERSIONS = {
-    "bloq-qci": qci.__version__,
+    "bloq-qci": qivot.__version__,
     "pydantic": "2.12.0",
     "typer": "0.20.0",
     "sqlalchemy": "2.0.0",
@@ -85,11 +85,11 @@ def test_python(version: tuple[int, int, int], outcome: str) -> None:
 
 def test_package() -> None:
     assert doctor.check_package(VERSIONS.get) == doctor.Check(
-        "ok", "package", f"bloq-qci {qci.__version__}"
+        "ok", "package", f"bloq-qci {qivot.__version__}"
     )
     stale = doctor.check_package({**VERSIONS, "bloq-qci": "0.0.9"}.get)
     assert stale.outcome == "problem"
-    assert "bloq-qci 0.0.9" in stale.detail and qci.__version__ in stale.detail
+    assert "bloq-qci 0.0.9" in stale.detail and qivot.__version__ in stale.detail
     absent = doctor.check_package(lambda name: None)
     assert absent.outcome == "problem" and "no bloq-qci distribution" in absent.detail
 

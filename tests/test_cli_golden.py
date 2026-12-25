@@ -34,12 +34,12 @@ from typer.testing import CliRunner
 
 import test_run_snapshot_compare as rsc
 import test_snapshot_compare as sc
-from qci.adapters.qiskit_ibm.calibration import extract_measurements
-from qci.cli.app import app
-from qci.domain.run import Run
-from qci.domain.snapshot import CalibrationSnapshot, SnapshotCapture
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.calibration import extract_measurements
+from qivot.cli.app import app
+from qivot.domain.run import Run
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from test_compare_golden import SCENARIOS
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "cli"

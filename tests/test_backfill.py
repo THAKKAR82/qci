@@ -10,19 +10,19 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner, Result
 
-from qci.adapters.qiskit_ibm import live
-from qci.adapters.qiskit_ibm.historical import (
+from qivot.adapters.qiskit_ibm import live
+from qivot.adapters.qiskit_ibm.historical import (
     VERIFIED_LOOKUP_DEPTH_DAYS,
     IbmHistoricalCalibrationSource,
     is_too_many_requests,
 )
-from qci.cli.app import app
-from qci.core.errors import TooManyRequestsError
-from qci.core.hashing import hash_json
-from qci.domain.backend import SnapshotSource
-from qci.services import backfill_service
-from qci.services.backfill_service import grid_times
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.cli.app import app
+from qivot.core.errors import TooManyRequestsError
+from qivot.core.hashing import hash_json
+from qivot.domain.backend import SnapshotSource
+from qivot.services import backfill_service
+from qivot.services.backfill_service import grid_times
+from qivot.storage.snapshots import SqliteSnapshotRepository
 from snapshot_stubs import (
     SENTINEL_ACCOUNT,
     SENTINELS,

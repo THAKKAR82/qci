@@ -4,24 +4,24 @@ import pytest
 from pydantic import ValidationError
 
 from conftest import make_run, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.cli.render_compare import render_comparison
-from qci.compare.observables import bitstring_set_counts, observables_hash
-from qci.compare.proportions import newcombe_difference, wilson_interval
-from qci.core.errors import InvalidObservableError
-from qci.core.hashing import hash_json
-from qci.domain.circuit import CircuitSummary
-from qci.domain.comparison import (
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.cli.render_compare import render_comparison
+from qivot.compare.observables import bitstring_set_counts, observables_hash
+from qivot.compare.proportions import newcombe_difference, wilson_interval
+from qivot.core.errors import InvalidObservableError
+from qivot.core.hashing import hash_json
+from qivot.domain.circuit import CircuitSummary
+from qivot.domain.comparison import (
     Comparison,
     ComparisonPolicy,
     ComparisonStatus,
     ObservableComparison,
     ObservableSpec,
 )
-from qci.domain.metric import EvidenceKind
-from qci.domain.run import Run, RunError, RunStage, RunStatus
-from qci.services.compare_service import CompareService, comparison_id
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.domain.metric import EvidenceKind
+from qivot.domain.run import Run, RunError, RunStage, RunStatus
+from qivot.services.compare_service import CompareService, comparison_id
+from qivot.storage.sqlite import SqliteRunRepository
 
 READERS = {"qiskit_ibm": IbmPropertiesCalibrationReader()}
 

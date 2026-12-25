@@ -29,8 +29,8 @@ from history_stats import (
     successive_spread,
 )
 
-from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 METHOD = "m15d_calibration_history"
 METHOD_VERSION = "qci.m15d.analysis.1"

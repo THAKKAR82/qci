@@ -53,15 +53,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from qci.adapters.qiskit_ibm.live import (
+from qivot.adapters.qiskit_ibm.live import (
     DEFAULT_ACCOUNT,
     build_captured_calibration,
     create_service,
     quiet_client_logs,
 )
-from qci.core.hashing import hash_json
-from qci.domain.backend import SnapshotSource
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.core.hashing import hash_json
+from qivot.domain.backend import SnapshotSource
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 PROTOCOL = "qci.d21.verify.3"
 DEVICES = ("ibm_fez", "ibm_kingston", "ibm_marrakesh")

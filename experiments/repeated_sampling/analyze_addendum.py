@@ -21,11 +21,11 @@ from typing import Any
 from analyze import Row, compare_pair, counts_of, deciles, f4, population, table
 from common import ADDENDUM_STORE, ADDENDUM_TRANSPILER_SEEDS, db_path, manifest_path, store_dir
 
-from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.domain.run import Run
-from qci.services.compare_service import CompareService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.domain.run import Run
+from qivot.services.compare_service import CompareService
+from qivot.storage.sqlite import SqliteRunRepository
 
 P6_MIN_PAIRS = 5
 P6_TAIL = 0.025

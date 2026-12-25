@@ -1,9 +1,9 @@
 """Footprint extraction from OpenQASM 3 text. No Qiskit."""
 
 from conftest import GATE_DEFS, physical_bell_qasm
-from qci.compare.footprint import extract_footprint
-from qci.domain.circuit import Layout
-from qci.domain.comparison import FootprintStatus, PhysicalFootprint
+from qivot.compare.footprint import extract_footprint
+from qivot.domain.circuit import Layout
+from qivot.domain.comparison import FootprintStatus, PhysicalFootprint
 
 HEADER = 'OPENQASM 3.0;\ninclude "stdgates.inc";\n'
 

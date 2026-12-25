@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.domain.snapshot import CalibrationSnapshot, SnapshotFixture
-from qci.services.snapshot_service import FIXTURE_SNAPSHOT_ID
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotFixture
+from qivot.services.snapshot_service import FIXTURE_SNAPSHOT_ID
 from snapshot_stubs import (
     SENTINEL_ACCOUNT,
     SENTINEL_CRN,

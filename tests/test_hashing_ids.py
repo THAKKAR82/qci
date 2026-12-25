@@ -3,9 +3,9 @@ import re
 
 import pytest
 
-from qci.core.hashing import canonical_json, hash_json
-from qci.core.ids import new_run_id
-from qci.domain.circuit import CompileConfig
+from qivot.core.hashing import canonical_json, hash_json
+from qivot.core.ids import new_run_id
+from qivot.domain.circuit import CompileConfig
 
 ULID_RE = re.compile(r"^[0-9A-HJKMNP-TV-Z]{26}$")
 

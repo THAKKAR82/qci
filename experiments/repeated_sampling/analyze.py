@@ -32,15 +32,15 @@ from common import (
     store_dir,
 )
 
-from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.compare.distribution import p_value_standard_error
-from qci.compare.divergence import hellinger_distance
-from qci.compare.sampling import tvd_sampling_floor
-from qci.core.hashing import sha256_hex
-from qci.domain.run import Run
-from qci.services.compare_service import CompareService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.compare.distribution import p_value_standard_error
+from qivot.compare.divergence import hellinger_distance
+from qivot.compare.sampling import tvd_sampling_floor
+from qivot.core.hashing import sha256_hex
+from qivot.domain.run import Run
+from qivot.services.compare_service import CompareService
+from qivot.storage.sqlite import SqliteRunRepository
 
 GHZ_OUTCOMES = ("00000", "11111")
 

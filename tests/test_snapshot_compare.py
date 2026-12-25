@@ -18,29 +18,29 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import ibm_properties, physical_run
-from qci.adapters.qiskit_ibm.calibration import (
+from qivot.adapters.qiskit_ibm.calibration import (
     ERROR_PARAMETERS,
     IbmPropertiesCalibrationReader,
     extract_measurements,
     missing_resources,
     snapshot_comparison_support,
 )
-from qci.cli.app import app
-from qci.compare.footprint import footprint_for_run
-from qci.compare.hardware import compare_calibration, compare_hardware
-from qci.compare.snapshots import compare_snapshots
-from qci.core.hashing import hash_json
-from qci.core.ports import SnapshotComparisonSupport
-from qci.domain.comparison import ComparisonStatus, ParameterComparison
-from qci.domain.run import Run
-from qci.domain.snapshot import (
+from qivot.cli.app import app
+from qivot.compare.footprint import footprint_for_run
+from qivot.compare.hardware import compare_calibration, compare_hardware
+from qivot.compare.snapshots import compare_snapshots
+from qivot.core.hashing import hash_json
+from qivot.core.ports import SnapshotComparisonSupport
+from qivot.domain.comparison import ComparisonStatus, ParameterComparison
+from qivot.domain.run import Run
+from qivot.domain.snapshot import (
     CalibrationSnapshot,
     SnapshotCapture,
     SnapshotComparison,
     SnapshotFixture,
 )
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "snapshots" / "ibm_fez.json"
 SUPPORT = {"qiskit_ibm": snapshot_comparison_support()}
@@ -332,7 +332,7 @@ def test_unchanged_values_distinguish_re_measured_from_not_re_measured() -> None
 
 
 def test_rendering_never_presents_not_re_measured_as_evidence_of_constancy() -> None:
-    from qci.cli.render_snapshot_compare import render_snapshot_comparison
+    from qivot.cli.render_snapshot_compare import render_snapshot_comparison
 
     text = render_snapshot_comparison(compare(fez("FEZ-A")))
     lines = text.splitlines()

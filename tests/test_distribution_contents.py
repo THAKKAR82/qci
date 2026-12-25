@@ -31,12 +31,12 @@ from pathlib import Path
 
 import pytest
 
-import qci
+import qivot
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 IBM_FEZ = FIXTURES / "snapshots" / "ibm_fez.json"
-VERSION = qci.__version__
+VERSION = qivot.__version__
 SDIST_PREFIX = f"bloq_qci-{VERSION}/"
 DIST_INFO = f"bloq_qci-{VERSION}.dist-info/"
 
@@ -102,8 +102,10 @@ def read_wheel(data: bytes) -> Archive:
 
 def allowed(kind: str, name: str) -> bool:
     if kind == "sdist":
-        return name in SDIST_FILES or name == "src/qci/py.typed" or _package_py(name, "src/qci/")
-    return name in WHEEL_FILES or name == "qci/py.typed" or _package_py(name, "qci/")
+        return (
+            name in SDIST_FILES or name == "src/qivot/py.typed" or _package_py(name, "src/qivot/")
+        )
+    return name in WHEEL_FILES or name == "qivot/py.typed" or _package_py(name, "qivot/")
 
 
 def _package_py(name: str, root: str) -> bool:
@@ -147,8 +149,8 @@ def findings(archive: Archive) -> list[str]:
 
 def expected_members(kind: str) -> set[str]:
     """Exactly the allow-listed members: every package module, plus the fixed files."""
-    modules = {str(p.relative_to(ROOT / "src")) for p in (ROOT / "src" / "qci").rglob("*.py")} | {
-        "qci/py.typed"
+    modules = {str(p.relative_to(ROOT / "src")) for p in (ROOT / "src" / "qivot").rglob("*.py")} | {
+        "qivot/py.typed"
     }
     if kind == "sdist":
         return {f"src/{m}" for m in modules} | SDIST_FILES
@@ -218,7 +220,7 @@ def test_archives_hold_exactly_the_allow_listed_members(built: Built, kind: str)
 
 
 def test_wheel_is_typed_and_licensed(built: Built) -> None:
-    assert built.wheel.members["qci/py.typed"] == b""
+    assert built.wheel.members["qivot/py.typed"] == b""
     assert built.wheel.members[f"{DIST_INFO}licenses/LICENSE"] == (ROOT / "LICENSE").read_bytes()
     assert built.wheel.members[f"{DIST_INFO}licenses/NOTICE"] == (ROOT / "NOTICE").read_bytes()
     metadata = built.wheel.members[f"{DIST_INFO}METADATA"].decode()
@@ -270,11 +272,11 @@ def test_scanner_reports_the_fixture_under_tests_fixtures() -> None:
 def test_scanner_reports_fixture_text_inside_a_python_file() -> None:
     text = IBM_FEZ.read_text(encoding="utf-8")
     source = f"PAYLOAD = {text!r}\n".encode()
-    reported = findings(read_wheel(_zip({"qci/leak.py": source, "qci/clean.py": b"X = 1\n"})))
+    reported = findings(read_wheel(_zip({"qivot/leak.py": source, "qivot/clean.py": b"X = 1\n"})))
     # In a repr the fixture's newlines are escaped (a backslash and an n), which check 4's
     # whitespace-tolerant patterns do not cross; check 5 reports it.
-    assert "wheel: qci/leak.py: contains the fixture's last_update_date" in reported
-    assert not [line for line in reported if line.startswith("wheel: qci/clean.py")]
+    assert "wheel: qivot/leak.py: contains the fixture's last_update_date" in reported
+    assert not [line for line in reported if line.startswith("wheel: qivot/clean.py")]
 
 
 def test_payload_markers_match_the_committed_fixture() -> None:
@@ -283,16 +285,16 @@ def test_payload_markers_match_the_committed_fixture() -> None:
     stamp, tagged, _ = PAYLOAD_MARKERS
     assert stamp.search(data) is not None
     assert len(tagged.findall(data)) > 100
-    archive = read_sdist(_tar({"src/qci/payload.py": data}))
+    archive = read_sdist(_tar({"src/qivot/payload.py": data}))
     reported = findings(archive)
-    assert [line for line in reported if line.startswith("sdist: src/qci/payload.py: matches")]
+    assert [line for line in reported if line.startswith("sdist: src/qivot/payload.py: matches")]
 
 
 def test_scanner_reports_a_store_and_a_tagged_date() -> None:
     members = {
-        "qci/store.py": b"SQLite format 3\x00...",
-        "qci/tagged.py": b'D = {"$datetime": "2025-01-01T00:00:00+00:00"}\n',
-        "qci/stamp.py": b'P = {"last_update_date": "2025-01-01T00:00:00Z"}\n',
+        "qivot/store.py": b"SQLite format 3\x00...",
+        "qivot/tagged.py": b'D = {"$datetime": "2025-01-01T00:00:00+00:00"}\n',
+        "qivot/stamp.py": b'P = {"last_update_date": "2025-01-01T00:00:00Z"}\n',
     }
     reported = findings(Archive("wheel", members))
     for name in members:

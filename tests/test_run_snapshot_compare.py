@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from qci.adapters.qiskit_ibm.calibration import (
+from qivot.adapters.qiskit_ibm.calibration import (
     ERROR_PARAMETERS,
     FAKE_DEVICE_SOURCES,
     IbmPropertiesCalibrationReader,
@@ -25,25 +25,25 @@ from qci.adapters.qiskit_ibm.calibration import (
     run_snapshot_comparison_support,
     snapshot_comparison_support,
 )
-from qci.cli.app import app
-from qci.cli.render_run_snapshot_compare import render_run_snapshot_comparison
-from qci.compare.footprint import footprint_for_run
-from qci.compare.hardware import SnapshotFields, compare_calibration
-from qci.compare.run_snapshot import LIMITATIONS, compare_run_to_snapshot
-from qci.core.hashing import hash_json
-from qci.core.ports import RunSnapshotComparisonSupport
-from qci.domain.backend import SnapshotSource
-from qci.domain.comparison import ComparisonStatus, ParameterComparison, ResourceKind
-from qci.domain.metric import EvidenceKind
-from qci.domain.run import Run, RunStatus
-from qci.domain.snapshot import (
+from qivot.cli.app import app
+from qivot.cli.render_run_snapshot_compare import render_run_snapshot_comparison
+from qivot.compare.footprint import footprint_for_run
+from qivot.compare.hardware import SnapshotFields, compare_calibration
+from qivot.compare.run_snapshot import LIMITATIONS, compare_run_to_snapshot
+from qivot.core.hashing import hash_json
+from qivot.core.ports import RunSnapshotComparisonSupport
+from qivot.domain.backend import SnapshotSource
+from qivot.domain.comparison import ComparisonStatus, ParameterComparison, ResourceKind
+from qivot.domain.metric import EvidenceKind
+from qivot.domain.run import Run, RunStatus
+from qivot.domain.snapshot import (
     CalibrationSnapshot,
     RunSnapshotComparison,
     SnapshotCapture,
     SnapshotFixture,
 )
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "snapshots" / "ibm_fez.json"
@@ -67,10 +67,10 @@ Edit = Callable[[dict[str, Any]], None]
 @cache
 def fake_fez_run() -> Run:
     """A seeded GHZ-star run on fake_fez, executed once and stored in a temporary store."""
-    from qci.adapters.qiskit_ibm import QiskitIbmAdapter
-    from qci.domain.circuit import CompileConfig
-    from qci.domain.execution import ExecutionConfig
-    from qci.services.run_service import RunRequest, RunService
+    from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+    from qivot.domain.circuit import CompileConfig
+    from qivot.domain.execution import ExecutionConfig
+    from qivot.services.run_service import RunRequest, RunService
 
     with tempfile.TemporaryDirectory() as tmp:
         repository = SqliteRunRepository(Path(tmp) / "qci.db")

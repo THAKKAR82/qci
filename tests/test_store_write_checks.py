@@ -16,11 +16,11 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import make_run
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.core.errors import DamagedStoreError, SchemaVersionError
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.core.errors import DamagedStoreError, SchemaVersionError
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from snapshot_stubs import HistoryBackend, StubFactory
 from test_store_read_only import DAMAGE, _damaged_store
 

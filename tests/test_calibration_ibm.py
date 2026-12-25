@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from pydantic import JsonValue
 
 from conftest import T0, ibm_properties
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.domain.backend import BackendSnapshot, SnapshotSource
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.domain.backend import BackendSnapshot, SnapshotSource
 
 
 def snapshot(properties: JsonValue) -> BackendSnapshot:
@@ -66,7 +66,7 @@ def test_snapshot_without_properties_is_unavailable() -> None:
 def test_reader_works_on_real_fake_sherbrooke_payload() -> None:
     from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
 
-    from qci.adapters.qiskit_ibm.jsonable import to_jsonable
+    from qivot.adapters.qiskit_ibm.jsonable import to_jsonable
 
     props = to_jsonable(FakeSherbrooke().properties().to_dict())
     cal = READER.select(snapshot(props), [103, 104], [("ecr", (104, 103)), ("ecr", (103, 104))])

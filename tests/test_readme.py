@@ -2,7 +2,7 @@
 
 The quickstart's offline commands are extracted from README.md and run in bash, in an empty
 working directory with a fresh HOME and no QCI_HOME, so the store is the per-user default
-inside that HOME. ``qci`` on PATH is a shim that runs this checkout's ``qci.cli.app``. The
+inside that HOME. ``qci`` on PATH is a shim that runs this checkout's ``qivot.cli.app``. The
 install lines (venv, activate, pip) are not run: tests never use the network.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import app
+from qivot.cli.app import app
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
@@ -139,7 +139,7 @@ def _shim(directory: Path) -> Path:
     """A ``qci`` command that runs this checkout's CLI with the test's interpreter."""
     directory.mkdir()
     shim = directory / "qci"
-    code = "import sys; from qci.cli.app import main; sys.argv[0] = 'qci'; main()"
+    code = "import sys; from qivot.cli.app import main; sys.argv[0] = 'qci'; main()"
     shim.write_text(
         "#!/bin/sh\n"
         f"PYTHONPATH={shlex.quote(str(ROOT / 'src'))} exec {shlex.quote(sys.executable)} "

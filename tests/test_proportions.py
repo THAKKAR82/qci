@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from qci.compare.proportions import WILSON_Z_95, newcombe_difference, wilson_interval
+from qivot.compare.proportions import WILSON_Z_95, newcombe_difference, wilson_interval
 
 
 def _wilson_by_quadratic(k: int, n: int, z: float) -> tuple[float, float]:

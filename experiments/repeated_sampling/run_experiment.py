@@ -27,12 +27,12 @@ from common import (
     store_dir,
 )
 
-from qci.adapters.qiskit_ibm import QiskitIbmAdapter
-from qci.domain.circuit import CompileConfig
-from qci.domain.execution import ExecutionConfig
-from qci.domain.run import RunStatus
-from qci.services.run_service import RunRequest, RunService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+from qivot.domain.circuit import CompileConfig
+from qivot.domain.execution import ExecutionConfig
+from qivot.domain.run import RunStatus
+from qivot.services.run_service import RunRequest, RunService
+from qivot.storage.sqlite import SqliteRunRepository
 
 
 def _run(service: RunService, opt: int, seed_transpiler: int, seed_simulator: int, tag: str) -> str:
