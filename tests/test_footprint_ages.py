@@ -26,7 +26,14 @@ from qivot.adapters.qiskit_ibm.calibration import (
     IbmNonMeasurementIndex,
     footprint_age_support,
 )
-from qivot.cli.render_ages import render_ages, render_ages_summary
+from qivot.cli import render_ages as render_module
+from qivot.cli.render_ages import (
+    AGE_NOTE,
+    excluded_line,
+    held_by,
+    render_ages,
+    render_ages_summary,
+)
 from qivot.compare import ages as ages_module
 from qivot.compare.ages import (
     LIMITATIONS,
@@ -722,16 +729,100 @@ def test_output_contains_none_of_the_listed_words() -> None:
             assert WORDS.search(text) is None, WORDS.search(text)
 
 
-def test_text_summary_has_units_and_the_limitation() -> None:
+def test_text_summary_puts_the_oldest_value_first() -> None:
+    lines = render_ages_summary(ages()).splitlines()
+    assert lines[1] == (
+        "Oldest: qubit T1, 2.0 days old as of 2026-10-11 01:12:12Z (25.0 h at capture), "
+        "on all 5 qubits."
+    )
+
+
+def test_text_summary_table_units_and_short_notes() -> None:
     summary = render_ages_summary(ages())
     assert "as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h" in summary
-    table = summary.split("Ages per parameter group")[1].split("oldest overall")[0]
-    for line in table.splitlines()[2:]:
+    table = summary.split("Oldest value per parameter group")[1].split("31 entries")[0]
+    rows = table.splitlines()[1:]
+    assert rows[0].split() == [
+        "group",
+        "n",
+        "oldest",
+        "at",
+        "capture",
+        "oldest",
+        "as",
+        "of",
+        "oldest",
+        "held",
+        "by",
+    ]
+    for line in rows[1:]:
         if line.strip():
-            assert line.count(" h") >= 4, line
-    assert LIMITATIONS[1] in summary
+            assert len(re.findall(r" h\b| days\b", line)) == 2, line
+    assert "median" not in table.lower().replace("medians: --verbose", "")
+    assert "qubit T1                5             25.0 h      2.0 days  all 5 qubits" in summary
+    assert "qubits 141, 143" in summary
+    assert summary.count("note: ") == 1
+    assert "note: qubits chosen when compiling for fake_fez, the fake of ibm_fez" in summary
+    assert AGE_NOTE in summary and LIMITATIONS[1] not in summary
     assert summary.endswith("Full detail: rerun with --verbose. Machine-readable: --json.")
     assert len(summary.splitlines()) <= 30
+
+
+def test_one_exclusion_line_matches_the_reasons() -> None:
+    r = ages()
+    line = excluded_line(r.excluded)
+    assert line == (
+        "31 entries excluded, no age: 25 are not physical measurements (gate_length, "
+        "readout_length, rz); 6 have no calibration read for a footprint resource (data not "
+        "scoped to resources, measure); see --verbose."
+    )
+    named = [e for e in r.excluded if e.parameter is not None]
+    assert {e.source for e in named} == {NON_MEASUREMENT_PARAMETERS_NAME}
+    assert all("measured value" in e.reason or "virtual gate" in e.reason for e in named)
+    whole = [e for e in r.excluded if e.parameter is None]
+    assert {e.source for e in whole} == {"qiskit_ibm calibration reader"}
+    assert len(line.splitlines()) == 1 and line in render_ages_summary(r)
+
+
+def test_ages_from_48_hours_are_days() -> None:
+    def metric(seconds: float) -> Metric:
+        return Metric(
+            name="x",
+            value=seconds,
+            unit="s",
+            kind=EvidenceKind.CALCULATED,
+            method="m",
+            method_version="1",
+        )
+
+    assert render_module._age(metric(47.9 * 3600)) == "47.9 h"
+    assert render_module._age(metric(48 * 3600)) == "2.0 days"
+    assert render_module._age(metric(73 * 3600)) == "3.0 days"
+    assert render_module._age(metric(-50 * 3600)) == "-2.1 days"
+    assert render_module._age(None) == "none"
+    late = ages(as_of=datetime(2026, 10, 14, 1, 12, 12, tzinfo=UTC))
+    assert "capture to as-of 4.0 days" in render_ages_summary(late)
+
+
+def test_resource_lists_are_shortened_only_in_the_summary() -> None:
+    q, op = ResourceKind.QUBIT, ResourceKind.OPERATION
+    assert held_by(q, None, [(1,), (2,), (3,)], 3) == "all 3 qubits"
+    assert held_by(q, None, [(141,), (143,)], 5) == "qubits 141, 143"
+    assert held_by(q, None, [(7,)], 1) == "qubit 7"
+    assert held_by(op, "cz", [(1, 2), (2, 3)], 2) == "all 2 cz gates"
+    assert held_by(op, "cz", [(1, 2)], 2) == "cz(1,2)"
+    verbose = render_ages(ages())
+    assert "held by qubit 136, qubit 141, qubit 142, qubit 143, qubit 144" in verbose
+    assert "median at capture: " in verbose
+    assert "Oldest overall (every resource):" in verbose
+
+
+def test_lookup_only_summary_says_no_age_at_capture() -> None:
+    snap = rsc.live()
+    summary = render_ages_summary(
+        ages(snapshot=snap, captures=[lookup_capture(snap.snapshot_id, LIVE_AT)])
+    )
+    assert "(no age at capture), on all 5 qubits." in summary.splitlines()[1]
 
 
 def test_verbose_lists_every_entry_exclusion_and_limitation() -> None:

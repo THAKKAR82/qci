@@ -1,4 +1,5 @@
 Calibration ages for the footprint of run 01M16B00000000000T0R1N0000 (fake_torino)
+Oldest: none reported (status not_applicable).
 snapshot 01M16B0000000000000L1VE000: ibm_fez 1.3.37, calibrated 2026-10-10 00:19:17Z
   first live capture 2026-10-10 01:12:12Z (1 live capture, 0 lookups)
 as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h
