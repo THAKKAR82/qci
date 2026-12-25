@@ -1389,6 +1389,14 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   compares two such records, and reports a silent fallback from a post-quantum to a
   classical key exchange. Only for servers the user owns or is authorized to test. Before any
   design: evidence of demand from security teams, then its own ADR.
+- Error-correction experiment records (added 2026-12-25): record a QEC experiment's code,
+  distance, rounds, decoder and decoder version, the calibration snapshot the decoder used and
+  its age, and the logical error rate with intervals. Qivot records and compares these; it
+  ships no decoders or codes of its own. Before any design: evidence of user demand, then its
+  own ADR.
+- Resource-estimate comparison (added 2026-12-25): run existing resource estimators on the
+  same inputs and report the range of their estimates and the assumptions behind each. Qivot
+  ships no estimator of its own. Before any design: evidence of user demand, then its own ADR.
 - With openqasm3 1.0.1, a parse error can carry an empty message, so the footprint reason
   reads `OpenQASM 3 parse failed: ` with nothing after it (found in R1c, 2026-12-24; left
   as is by user decision).
