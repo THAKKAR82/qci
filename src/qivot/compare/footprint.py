@@ -84,6 +84,9 @@ def _walk(program: ast.Program) -> tuple[Counter[tuple[str, tuple[int, ...]]], s
                 raise _UnavailableError(f"gate {statement.name.name!r} has modifiers or a duration")
             operations[(statement.name.name, _operands(statement.qubits))] += 1
         elif isinstance(statement, ast.QuantumMeasurementStatement):
+            if not isinstance(statement.measure, ast.QuantumMeasurement):
+                measure_kind = type(statement.measure).__name__
+                raise _UnavailableError(f"measurement of type {measure_kind} is not supported")
             qubits = _operands(statement.measure.qubit)
             operations[("measure", qubits)] += 1
             measured.update(qubits)

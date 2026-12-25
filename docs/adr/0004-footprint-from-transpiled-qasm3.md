@@ -53,3 +53,17 @@ scheduled delay.
   capture the footprint from the native circuit at run time, or re-derive it from archived QPY.
   Also revisit for dynamic-circuit support or a second provider whose transpiled form is not
   OpenQASM 3.
+
+## Findings
+
+- **2026-12-24, openqasm3 1.0.2 (R1c).** From 1.0.2, `QuantumMeasurementStatement.measure`
+  may be a `QuantumCallExpression` (a measurement written as a defcal call, such as
+  `c[0] = measure_iq $0;`), where 1.0.1 rejected such a line at parse time. The walker read
+  `.measure.qubit` without checking, so on 1.0.2 such a line raised `AttributeError`
+  (`mypy --strict` reported it as `union-attr`). The walker now reports any measurement that is
+  not a `QuantumMeasurement` as `unavailable`, with the reason `measurement of type
+  <TypeName> is not supported`. This restores decision 4 (unknown statements are
+  `unavailable`), so `ComparisonPolicy.version`, `ENGINE_VERSION` and the footprint method
+  version are unchanged, and no golden file changed. Qiskit's exporter writes a plain
+  `measure`, so stored runs are unaffected. The constraint stays `>=1.0.1,<2` (user decision);
+  `tests/test_footprint.py` covers both versions' behavior.
