@@ -1,13 +1,14 @@
 # PLAN
 
-**Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1c
-(clean-machine install test and TestPyPI release, run by the user).** R1c part 1's rehearsal
-is done (2026-12-24, branch `chore/r1c-clean-install`: changelog dated, README and
-`pyproject.toml` updated from the first rehearsal's findings, the footprint walker fixed for
-openqasm3 1.0.2 (ADR 0004 Findings), branch build `e51d6a0` tested on Python 3.12 and 3.13,
-results in ADR 0009 Findings). Next in R1c part 1: after the merge, build the release files
-once from a clean clone of `main` with the pinned build environment of ADR 0009 section 8 and
-compare their hashes with the third rehearsal's. The rename to Qivot is
+**Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1d
+(PyPI release, by the user), gated on D29 being resolved for a public release.** R1c is done
+(2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
+check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
+afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
+`643db890…e728a6`, built with the pinned build environment from `49be2f7`, whose tree equals
+`main`'s `d7fe531`) passed the clean-machine test on Python 3.12 and 3.13, were uploaded to
+TestPyPI by the user, and installed from TestPyPI with the same results (ADR 0009 Findings).
+The rename to Qivot is
 done (2026-12-24, branch `chore/rename-qivot`, [ADR 0010](docs/adr/0010-rename-to-qivot.md)):
 the distribution, the command and the import package are `qivot`, the store variable is
 `QIVOT_HOME` (`QCI_HOME` still honored), and every stored or hashed identifier is unchanged.
@@ -915,7 +916,8 @@ Sub-steps, each reviewed separately:
   then the summary. Docs that describe `./.qci` or the editable install as the user path
   (`CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/data-model.md`) are
   updated in the same step, and `CHANGELOG.md` is created.
-- **R1c: clean-machine install test and TestPyPI release,** run by the user (ADR 0009
+- **R1c: clean-machine install test and TestPyPI release (DONE 2026-12-24, except the name
+  check; see its criteria),** run by the user (ADR 0009
   section 8), in two parts. Part 1, not gated: the locally built wheel and sdist in fresh
   environments on Python 3.12 and 3.13 with an isolated `HOME`, the quickstart's offline
   steps, and a core-only install. Part 2: the TestPyPI upload and the same steps from
@@ -1073,16 +1075,21 @@ Part 1, local clean-machine test (no gate):
 - [ ] Immediately before the first upload (part 2): the name `qivot` is unclaimed on PyPI and
       TestPyPI, and a search of PyPI for distributions shipping a top-level `qivot` package is
       recorded. (`qivot` returned 404 on PyPI on 2026-12-24, as checked by the user: no project
-      existed then. ADR 0010.)
-- [ ] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
+      existed then. ADR 0010.) Not met: no check was recorded immediately before the TestPyPI
+      upload. After it, at about 23:50 EST on 2026-12-24, PyPI returned 404 for `qivot`; no
+      top-level-package search was made (ADR 0009 Findings, R1c part 2).
+- [x] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
       SHA-256 hashes are recorded. (2026-12-24, user decision: a branch rehearsal may come
       first, and its results carry over when the `main` build's hashes equal its own; ADR 0009
       section 8. The changelog entry is dated 2026-12-24; if a packaged file changes before
       the PyPI release, the date is revisited then. Every build uses the pinned build
-      environment of ADR 0009 section 8: hatchling 1.33.0, `--no-isolation`.)
-- [ ] The clean-machine test of ADR 0009 section 8, steps 1 to 3, on Python 3.12 and on 3.13,
+      environment of ADR 0009 section 8: hatchling 1.33.0, `--no-isolation`. Met 2026-12-24:
+      the release files in `~/qivot-release/0.1.0/`, wheel `015b27a0…06847cf8` and sdist
+      `643db890…e728a6`, were built from `49be2f7`, whose tree equals `main`'s `d7fe531`; a
+      build of `d7fe531` was byte-identical; accepted by the user; ADR 0009 Findings.)
+- [x] The clean-machine test of ADR 0009 section 8, steps 1 to 3, on Python 3.12 and on 3.13,
       outside the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit code
       is recorded; `qivot where` names a path under that `HOME`; `qivot doctor` exits 0 with the
@@ -1094,17 +1101,20 @@ Part 1, local clean-machine test (no gate):
       (`src/` changed after it). The third, built with hatchling 1.33.0 pinned and
       `--no-isolation` from `e51d6a0`, wheel `015b27a0…06847cf8` and sdist
       `643db890…e728a6`: every criterion held on 3.12 and 3.13, wheel and sdist; ADR 0009
-      Findings. Open until the `main` build's hashes are compared with the third.)
+      Findings. The `main` build's hashes equal the third's, so its results carry over.)
 - [x] Whether the hidden `.pth` problem appeared is recorded (2026-12-24, ADR 0009 Findings).
 
 Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated on D29):
 
 - [x] Both license agreements are recorded (PR #5, 2026-10-20; ADR 0009 Findings).
-- [ ] Part 1 is complete, on the same two files (hashes checked).
-- [ ] The user uploads both files to TestPyPI. Steps 1 and 2 are repeated installing
+- [x] Part 1 is complete, on the same two files (hashes checked), except the name check
+      above.
+- [x] The user uploads both files to TestPyPI. Steps 1 and 2 are repeated installing
       `qivot[ibm]==0.1.0` from TestPyPI with the index options of ADR 0009 section 8, and the
-      installed wheel's hash equals the recorded one.
-- [ ] Machine, OS, Python versions, hashes and outputs are recorded in ADR 0009 Findings. No
+      installed wheel's hash equals the recorded one. (Met 2026-12-24 with the install method
+      that replaced `--extra-index-url` by user decision: files downloaded by URL from
+      TestPyPI's index, hashes checked, dependencies from PyPI only; ADR 0009 section 8.)
+- [x] Machine, OS, Python versions, hashes and outputs are recorded in ADR 0009 Findings. No
       IBM call is made; the quickstart's optional live part is not part of R1c.
 
 ### R1d acceptance criteria (approved 2026-10-20; ADR 0009 section 10; run by the user)
@@ -1147,6 +1157,9 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   under exact comparison nearly every re-measured continuous value counts as changed
   (M1.4c, 2026-10-16). Now scheduled in R1b (ADR 0009 section 6).
 - A Hellinger sampling floor.
+- With openqasm3 1.0.1, a parse error can carry an empty message, so the footprint reason
+  reads `OpenQASM 3 parse failed: ` with nothing after it (found in R1c, 2026-12-24; left
+  as is by user decision).
 - compare-run goldens depend on the Qiskit transpiler; revisit (recorded fixture or pinned dev
   environment) when Qiskit is upgraded. (R1b, 2026-10-20: `tests/golden/cli/compare_run/`
   pins a seeded `fake_fez` run whose footprint comes from the installed transpiler; a

@@ -566,7 +566,16 @@ qci snapshot compare-run latest ibm_fez:latest
   4. (part 2) upload both files to TestPyPI and repeat steps 1 and 2 installing from TestPyPI, with
      `--index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/`
      and the exact version pinned (`bloq-qci[ibm]==0.1.0`), so no other project's
-     `bloq-qci` can be picked.
+     `bloq-qci` can be picked. (Replaced 2026-12-24 by user decision, before the first run of
+     this step: `--extra-index-url` makes pip search both indexes for every requirement, so a
+     TestPyPI project that takes the name of a dependency, such as `qiskit` or `numpy`, could
+     be installed in its place. Instead: read the two files' URLs and SHA-256 hashes from
+     TestPyPI's simple index (`https://test.pypi.org/simple/qivot/`, JSON form); download each
+     file directly by URL; stop unless both hashes equal the recorded ones; then install each
+     downloaded file with the `ibm` extra, taking every dependency from PyPI only:
+     `python -m pip install --index-url https://pypi.org/simple/ 'qivot[ibm] @ file:///<path>'`.
+     pip then never resolves or builds anything against TestPyPI; an sdist's build backend
+     also comes from PyPI.)
   R1c records the machine, the OS and Python versions, the wheel hash, the outputs, and
   whether the hidden `.pth` problem appeared, in this ADR's Findings.
 - **PyPI (R1d).** Gated on D29 being resolved for a public release (section 9). The
@@ -734,13 +743,14 @@ Part 1, local clean-machine test (no gate):
 
 - [ ] Before part 2: the name `bloq-qci` is unclaimed on PyPI and TestPyPI, and a search of
       PyPI for distributions shipping a top-level `qci` package is recorded.
-- [ ] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
+- [x] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
       SHA-256 hashes are recorded. (2026-12-24: a branch rehearsal may come first; its
       results carry over when the `main` build's hashes equal its own; every build uses the
-      pinned build environment of section 8.)
-- [ ] The clean-machine test of section 8, steps 1 to 3, on Python 3.12 and on 3.13, outside
+      pinned build environment of section 8. Met 2026-12-24: built from `49be2f7`, whose
+      tree equals `main`'s `d7fe531`; a build of `d7fe531` was byte-identical; Findings.)
+- [x] The clean-machine test of section 8, steps 1 to 3, on Python 3.12 and on 3.13, outside
       the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit
       code is recorded; `qci where` names a path under that `HOME`; `qci doctor` exits 0
@@ -751,11 +761,13 @@ Part 1, local clean-machine test (no gate):
 Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated on D29):
 
 - [x] Both license agreements are recorded (PR #5, 2026-10-20; Findings).
-- [ ] Part 1 is complete, on the same two files (hashes checked).
-- [ ] The user uploads both files to TestPyPI. Steps 1 and 2 are repeated installing
+- [x] Part 1 is complete, on the same two files (hashes checked), except the name check
+      above (Findings, R1c part 2).
+- [x] The user uploads both files to TestPyPI. Steps 1 and 2 are repeated installing
       `bloq-qci[ibm]==0.1.0` from TestPyPI with the index options of section 8, and the
-      installed wheel's hash equals the recorded one.
-- [ ] Machine, OS, Python versions, hashes and outputs are recorded in this ADR's Findings. No
+      installed wheel's hash equals the recorded one. (2026-12-24: with the install method that
+      replaced those index options, section 8 step 4.)
+- [x] Machine, OS, Python versions, hashes and outputs are recorded in this ADR's Findings. No
       IBM call is made; the quickstart's optional live part is not part of R1c.
 
 #### R1d acceptance criteria (approved 2026-10-20; run by the user)
@@ -1009,6 +1021,64 @@ as the second rehearsal; nothing uploaded, no IBM service called.
   the sdist hash in the sdist environments. In the sdist sessions, the wheel pip built from
   the sdist (with its own isolated build backend) had SHA-256 `015b27a0…06847cf8`, identical to
   the wheel above.
+
+### R1c release build (2026-12-24)
+
+The branch was merged into `main` as `d7fe531`, whose tree
+(`c1994563727ec1904b2eb6354f9c24277b24e2f8`) is identical to that of the third rehearsal's documentation commit `49be2f7`. The release
+files were built once with the pinned build environment of section 8 (Homebrew Python
+3.13.18; build 1.6.1, hatchling 1.33.0, `--no-isolation`) into `~/qivot-release/0.1.0/`, which
+was empty before and holds only the two files. **They were built from `49be2f7`, not from
+`d7fe531`:** the fresh clone was made from a working checkout with no local `main`, so
+`git checkout --detach origin/main` stopped with an error, the build script did not halt, and
+the clone's default commit `49be2f7` was built. A separate build of `d7fe531` itself, fetched
+into a fresh repository with the same build environment, was byte-identical to both files
+(`cmp`). The user accepted the files as they are (2026-12-24).
+
+- `qivot-0.1.0-py3-none-any.whl`, 130378 bytes, SHA-256
+  `015b27a0caf709b9be9460182e5601f9f68c91e44ea565a66b938fde06847cf8`
+- `qivot-0.1.0.tar.gz`, 101666 bytes, SHA-256
+  `643db890fee036497ce93a982c9315482f22402c40204a590d1596b47fe728a6`
+
+Both equal the third rehearsal's hashes, so its results carry over (section 8). The archive
+test over the two files: 9 tests, all green; `twine check --strict` (twine 7.0.0): exit 0 for
+both, no warnings.
+
+### R1c part 2, TestPyPI (2026-12-24)
+
+The user uploaded both files to TestPyPI. Checked from this machine (macOS 26.7.3, arm64),
+with the install method of section 8 step 4 that replaced `--extra-index-url`; nothing was
+uploaded by the agent and no IBM service was called.
+
+- **Index.** `https://test.pypi.org/simple/qivot/` (JSON form, HTTP 200) listed one version,
+  `0.1.0`, with exactly two files, neither yanked, both `requires-python` `>=3.12`, and the
+  SHA-256 values above.
+- **Download.** Each file was downloaded directly from its `test-files.pythonhosted.org` URL.
+  The SHA-256 of the downloaded bytes equaled the recorded hashes, and both files were
+  byte-identical to the files in `~/qivot-release/0.1.0/`.
+- **Steps 1 and 2** (and step 3), with the same isolation as the rehearsals (zsh under
+  `env -i`, an empty `HOME`, `PYTHONPATH`, `QIVOT_HOME` and `QCI_HOME` unset, a working
+  directory outside the checkout, no pip configuration file present), on Homebrew Python
+  3.12.16 and 3.13.18, from the downloaded wheel and, separately, the downloaded sdist; every
+  install used `--index-url https://pypi.org/simple/`. In all four sessions, every one of the
+  37 recorded steps exited 0 except the core-only `qivot run`, which exited 2 with the extra
+  message and left the store's SHA-256 unchanged. `qivot where` named a path under the
+  temporary `HOME`; `qivot doctor` exited 0 with `ok` for the `ibm` extra (qiskit 2.6.3,
+  qiskit-ibm-runtime 0.50.1, qiskit-aer 0.18.4) and the saved account as a `note`; `qivot`
+  was imported from `site-packages` with no checkout path on `sys.path`; the counts were the
+  same as in every rehearsal. `direct_url.json` recorded the wheel hash in the wheel
+  environments and the sdist hash in the sdist environments, so the installed files were the
+  recorded ones; in the sdist sessions, the wheel pip built from the sdist had the recorded
+  wheel hash. No log mentions TestPyPI.
+- **Project page.** TestPyPI's JSON metadata for 0.1.0 has `description_content_type`
+  `text/markdown`, and its `description` is byte-identical to `README.md` at `d7fe531`;
+  `twine check --strict` rendered it with `readme-renderer` without warnings. The rendered
+  project page could not be read here: a plain HTTP request received a browser challenge, and
+  the page was not viewed in a browser. The user checks the page.
+- **Name.** The check "immediately before the first upload" (section 10) was not recorded
+  before the upload. Afterwards, on 2026-12-24 at about 23:50 EST,
+  `https://pypi.org/pypi/qivot/json` and `https://pypi.org/simple/qivot/` returned 404: no project named `qivot` on PyPI then.
+  No search of PyPI for a distribution shipping a top-level `qivot` package was made.
 
 ## Consequences
 
