@@ -1,0 +1,9 @@
+Calibration ages for the footprint of run 01M16B00000000000T0R1N0000 (fake_torino)
+Oldest: none reported (status not_applicable).
+snapshot 01M16B0000000000000L1VE000: ibm_fez 1.3.37, calibrated 2026-10-10 00:19:17Z
+  first live capture 2026-10-10 01:12:12Z (1 live capture, 0 lookups)
+as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h
+status: not_applicable
+reason: run 01M16B00000000000T0R1N0000 is on fake_torino and snapshot 01M16B0000000000000L1VE000 is of ibm_fez; ages are reported only for a footprint of the same device, or of a fake listed against it (fake_torino has no entry in qiskit_ibm FAKE_DEVICE_SOURCES; no device name is derived from a fake's name)
+footprint: 5 qubits (136, 141, 142, 143, 144); 20 operations on distinct qubits (cz 5, measure 5, rz 5, sx 5)
+Full detail: rerun with --verbose. Machine-readable: --json.

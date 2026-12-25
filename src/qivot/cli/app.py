@@ -991,6 +991,95 @@ def snapshot_compare_run(
     )
 
 
+def parse_as_of(value: str | None) -> datetime | None:
+    """An ISO 8601 date-time with an explicit offset, as UTC. Anything else is a usage error
+    (exit 2): a time without an offset would depend on the machine (ADR 0011, section 1)."""
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise typer.BadParameter(
+            f"{value!r} is not an ISO 8601 date-time (example: 2027-01-11T06:30:00Z)",
+            param_hint="'--as-of'",
+        ) from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise typer.BadParameter(
+            f"{value!r} has no UTC offset; add one, such as Z or +01:00 "
+            "(example: 2027-01-11T06:30:00Z)",
+            param_hint="'--as-of'",
+        )
+    return parsed.astimezone(UTC)
+
+
+@snapshot_app.command("ages")
+def snapshot_ages(
+    snapshot_id: Annotated[
+        str,
+        typer.Argument(help=f"The snapshot whose provider dates are read: {SNAPSHOT_SELECTOR}."),
+    ],
+    footprint_run: Annotated[
+        str,
+        typer.Option(
+            help="Run whose physical footprint selects the resources. It must be on the "
+            "snapshot's device, or on a fake listed against that device in the provider "
+            f"adapter. {RUN_SELECTOR[0].upper()}{RUN_SELECTOR[1:]}."
+        ),
+    ],
+    as_of: Annotated[
+        str | None,
+        typer.Option(
+            "--as-of",
+            help="Time for the ages as of: an ISO 8601 date-time with an offset, such as "
+            "2027-01-11T06:30:00Z. Default: now, to the second.",
+        ),
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the full report as JSON.")] = False,
+    verbose: Annotated[
+        bool,
+        typer.Option(
+            "--verbose",
+            help="Print the summary, then every entry and exclusion. No effect with --json.",
+        ),
+    ] = False,
+) -> None:
+    """Report how old each calibration value of a run's footprint is in SNAPSHOT_ID: at the
+    snapshot's first live capture, and as of a stated time.
+
+    Ages are provider dates subtracted from those times; nothing is judged. Offline and
+    read-only; nothing is stored.
+    """
+    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+    from qivot.cli.render_ages import render_ages, render_ages_summary
+    from qivot.services.footprint_age_service import FootprintAgeService
+
+    when = parse_as_of(as_of)
+    runs = _repository(read_only=True)
+    try:
+        snapshots_repo = _snapshot_repository(read_only=True)
+    except typer.Exit:
+        runs.close()
+        raise
+    try:
+        snapshot_id = _select_snapshot(snapshots_repo, snapshot_id, "snapshot")
+        footprint_run = _select_run(runs, footprint_run, "footprint run")
+        report = FootprintAgeService(
+            runs, snapshots_repo, {PROVIDER_ID: footprint_age_support()}
+        ).ages(snapshot_id, footprint_run, when)
+    except (SnapshotNotFoundError, RunNotFoundError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        snapshots_repo.close()
+        runs.close()
+    typer.echo(
+        report.model_dump_json(indent=2)
+        if as_json
+        else _comparison_text(render_ages_summary(report), lambda: render_ages(report), verbose)
+    )
+
+
 @app.command()
 def where() -> None:
     """Print the path of the qci.db file that commands use. Opens nothing.

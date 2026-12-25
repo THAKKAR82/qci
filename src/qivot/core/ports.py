@@ -4,7 +4,7 @@ Native SDK objects (circuits, backends) cross these interfaces only as opaque ``
 handles. A handle must only be passed back to ports of the adapter that produced it.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -139,6 +139,11 @@ class SnapshotResourceIndex(Protocol):
         have unavailable calibration."""
         ...
 
+    def has_configuration(self, snapshot: CalibrationSnapshot) -> bool:
+        """Whether the snapshot holds a device configuration, so presence can be checked.
+        Historical lookups have none (ADR 0008, section 3)."""
+        ...
+
 
 class CalibrationReader(Protocol):
     """Selects provider calibration for specific physical resources from a stored snapshot.
@@ -222,6 +227,39 @@ class RunSnapshotComparisonSupport:
     fake_package: str
     """The distribution whose installed fakes hold the frozen calibration. Its version is read
     from the run's environment provenance."""
+
+
+class NonMeasurementIndex(Protocol):
+    """One provider's explicit list of values that are not physical measurements (D24,
+    ADR 0011 section 4). Core never names a provider parameter or operation."""
+
+    @property
+    def source(self) -> str:
+        """Names the list, for the output."""
+        ...
+
+    def reason(self, operation: str | None, parameter: str) -> str | None:
+        """Why this parameter of this operation (None for a qubit parameter) is not a
+        physical measurement, or None when it is treated as one. Names are matched exactly."""
+        ...
+
+
+@dataclass(frozen=True)
+class FootprintAgeSupport:
+    """What a footprint ages report needs from one provider's adapter (ADR 0011)."""
+
+    reader: CalibrationReader
+    resources: SnapshotResourceIndex
+    devices: FakeDeviceIndex
+    mapping_source: str
+    """Names the explicit fake-to-device list ``devices`` reads, for the output."""
+    non_measurements: NonMeasurementIndex
+    unread_operations: Mapping[str, str]
+    """Operations whose calibration the reader does not read at all, with the reason (for
+    example readout reported under the measured qubit). Each is reported as excluded."""
+    reader_source: str
+    """Names the reader, as the source of ``unread_operations`` and of the reader's own
+    exclusions."""
 
 
 class CalibrationSource(Protocol):

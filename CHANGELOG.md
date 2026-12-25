@@ -9,6 +9,24 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+### Added
+
+- `qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--json] [--verbose]`
+  (M1.6b, ADR 0011): for each calibration value of a stored run's footprint in a stored
+  snapshot, two calculated ages, at the snapshot's first live capture and as of a stated time
+  (default now, to the second; `--as-of` needs an explicit offset, exit 2 otherwise), with the
+  oldest and median per parameter and the oldest overall. Values that are not physical
+  measurements are listed as excluded (`NON_MEASUREMENT_PARAMETERS` in the IBM adapter). A
+  run on a fake is accepted only against its listed device, with every footprint resource
+  checked in the device's configuration. Read-only, offline, never stored. New method
+  identifier `qivot.footprint_ages.1`; `ComparisonPolicy.version`, `ENGINE_VERSION`, every
+  existing method identifier and both store schemas are unchanged.
+
+### Changed
+
+- The version on `main` is `0.2.0.dev0`. Release 0.1.0 is frozen at commit `d7fe531` and the
+  two files recorded for it (ADR 0009, section 8, clarification of 2026-12-25).
+
 ## [0.1.0] - 2026-12-24
 
 Release 1 (R1, ADR 0009): packaging and first-run usability. Comparison rules, record schemas

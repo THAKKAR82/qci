@@ -8,7 +8,11 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from qivot.core.ports import RunSnapshotComparisonSupport, SnapshotComparisonSupport
+from qivot.core.ports import (
+    FootprintAgeSupport,
+    RunSnapshotComparisonSupport,
+    SnapshotComparisonSupport,
+)
 from qivot.domain.backend import BackendSnapshot
 from qivot.domain.comparison import (
     CalibrationValue,
@@ -34,6 +38,19 @@ only when verified (see the test below); device names are never derived from fak
 FAKE_DEVICE_SOURCES_NAME = "qiskit_ibm FAKE_DEVICE_SOURCES"
 FAKE_PACKAGE = "qiskit-ibm-runtime"
 
+NON_MEASUREMENT_PARAMETERS: Mapping[tuple[str | None, str | None], str] = {
+    ("rz", None): (
+        "virtual gate: rz is applied in software and every rz parameter carries "
+        "the document stamp (D24, M1.5d P4)"
+    ),
+    (None, "gate_length"): "configured duration, not a measured value (D24)",
+    (None, "readout_length"): "configured duration, not a measured value (D24)",
+}
+"""(operation or None for any, parameter or None for any) -> reason. Explicit and exact;
+names are never matched by substring. A parameter not listed is treated as a measurement."""
+NON_MEASUREMENT_PARAMETERS_NAME = "qiskit_ibm NON_MEASUREMENT_PARAMETERS"
+READER_NAME = "qiskit_ibm calibration reader"
+
 PRESENCE_INSTRUCTIONS = ("measure", "reset", "delay")
 """Present on a device if listed in ``supported_instructions`` and all their qubits exist."""
 
@@ -43,6 +60,10 @@ EXTRACTION_METHOD_VERSION = "1"
 # Readout calibration is reported per qubit by IBM; measure has no gate entry.
 _MEASURE_NOTE = "readout calibration is reported under the measured qubit"
 _NO_CALIBRATION = {"delay": "the provider reports no calibration for delay"}
+_UNREAD_OPERATIONS: Mapping[str, str] = {
+    "measure": f"{_MEASURE_NOTE}; measure gate entries are not read (D22)",
+    **_NO_CALIBRATION,
+}
 _GENERAL_EXCLUDED = (
     "general: pairwise/global parameters (e.g. jq_6272, zz_6272) use an ambiguous qubit-pair "
     "encoding and are not scoped to physical resources"
@@ -297,6 +318,9 @@ class IbmSnapshotResourceIndex:
     ) -> list[str]:
         return missing_resources(snapshot.provider_raw, qubits, operations)
 
+    def has_configuration(self, snapshot: CalibrationSnapshot) -> bool:
+        return isinstance(snapshot.provider_raw.get("configuration"), Mapping)
+
 
 def snapshot_comparison_support() -> SnapshotComparisonSupport:
     return SnapshotComparisonSupport(
@@ -337,4 +361,35 @@ def run_snapshot_comparison_support() -> RunSnapshotComparisonSupport:
         devices=IbmFakeDeviceIndex(),
         mapping_source=FAKE_DEVICE_SOURCES_NAME,
         fake_package=FAKE_PACKAGE,
+    )
+
+
+class IbmNonMeasurementIndex:
+    """``NonMeasurementIndex`` from ``NON_MEASUREMENT_PARAMETERS``.
+
+    The most specific key wins: ``(operation, parameter)``, then ``(operation, None)``, then
+    ``(None, parameter)``. A qubit parameter (operation None) matches only ``(None, parameter)``.
+    """
+
+    source = NON_MEASUREMENT_PARAMETERS_NAME
+
+    def reason(self, operation: str | None, parameter: str) -> str | None:
+        keys: list[tuple[str | None, str | None]] = (
+            [(operation, parameter), (operation, None)] if operation is not None else []
+        )
+        for key in [*keys, (None, parameter)]:
+            if key in NON_MEASUREMENT_PARAMETERS:
+                return NON_MEASUREMENT_PARAMETERS[key]
+        return None
+
+
+def footprint_age_support() -> FootprintAgeSupport:
+    return FootprintAgeSupport(
+        reader=IbmPropertiesCalibrationReader(),
+        resources=IbmSnapshotResourceIndex(),
+        devices=IbmFakeDeviceIndex(),
+        mapping_source=FAKE_DEVICE_SOURCES_NAME,
+        non_measurements=IbmNonMeasurementIndex(),
+        unread_operations=_UNREAD_OPERATIONS,
+        reader_source=READER_NAME,
     )

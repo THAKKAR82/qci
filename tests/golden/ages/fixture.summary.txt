@@ -1,0 +1,22 @@
+Calibration ages for the footprint of run 01R1B00000000FAKEFEZRVN000 (fake_fez)
+Oldest: qubit T1, 2.0 days old as of 2026-10-11 01:12:12Z (25.0 h at capture), on all 5 qubits.
+snapshot 01M16B0000000000000L1VE000: ibm_fez 1.3.37, calibrated 2026-10-10 00:19:17Z
+  first live capture 2026-10-10 01:12:12Z (1 live capture, 0 lookups)
+as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h
+status: complete
+note: qubits chosen when compiling for fake_fez, the fake of ibm_fez in qiskit_ibm FAKE_DEVICE_SOURCES, from the fake's calibration (2025-02-26); a compilation for ibm_fez now can choose others.
+footprint: 5 qubits (136, 141, 142, 143, 144); 20 operations on distinct qubits (cz 5, measure 5, rz 5, sx 5)
+
+Oldest value per parameter group (medians: --verbose):
+  group                   n  oldest at capture  oldest as of  oldest held by
+  cz gate_error           5             21.5 h        45.5 h  cz(142,141)
+  sx gate_error           5             24.3 h      2.0 days  sx(141), sx(143)
+  qubit T1                5             25.0 h      2.0 days  all 5 qubits
+  qubit T2                5             25.0 h      2.0 days  qubits 141, 143
+  qubit init_error        5              3.9 h        27.9 h  qubits 136, 141
+  qubit prob_meas0_prep1  5              1.3 h        25.3 h  qubit 136
+  qubit prob_meas1_prep0  5              1.3 h        25.3 h  qubit 136
+  qubit readout_error     5              1.3 h        25.3 h  qubit 136
+31 entries excluded, no age: 25 are not physical measurements (gate_length, readout_length, rz); 6 have no calibration read for a footprint resource (data not scoped to resources, measure); see --verbose.
+An age says when the provider dated a value, not how close the value is to the device's present behavior.
+Full detail: rerun with --verbose. Machine-readable: --json.

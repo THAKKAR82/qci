@@ -237,7 +237,7 @@ footprint backend mismatch was allowed, the footprint, and a `HardwareComparison
 ### Fake-run calibration against a live snapshot (M1.4b)
 
 `RunSnapshotComparison` (`qivot/domain/snapshot.py`, method version
-`qivot.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
+`qci.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
 (baseline) to one stored live snapshot (candidate), and never persisted. Deltas and date
 differences are live minus fake.
 
@@ -268,6 +268,43 @@ differences are live minus fake.
   present.
 - There are no device-wide gate-set, parameter-set or qubit-count fields: only the footprint
   is compared.
+
+### Footprint calibration ages (M1.6b)
+
+`FootprintAgeReport` (`qivot/domain/ages.py`, method version `qivot.footprint_ages.1`,
+[ADR 0011](adr/0011-footprint-calibration-ages.md)) is not a comparison. It states, for one
+stored snapshot and one stored run's footprint, how old each calibration value is, and is
+never persisted. It judges no age: there is no threshold, label or score.
+
+- `as_of` and `as_of_source` (`given` with `--as-of`, `now` otherwise, to the second).
+- `snapshot` (`AgeSnapshotSide`): the snapshot's identity, `calibrated_at`, `captured_at`,
+  `first_live_capture_at` (the earliest `live_capture`; null when the snapshot was only looked
+  up) and the capture counts by method.
+- `footprint_source` (`FootprintRunSource`, `kind="run"`): run ID, provider, backend name, the
+  run's calibration source and date, the device recorded in its payload, and `device_mapping`
+  when a fake was accepted against its listed device. `presence_checked` and
+  `missing_resources` (each missing qubit or gate named) record the presence check of a mapped
+  fake.
+- `groups` (`AgeGroup`): one per parameter of one resource kind and operation, sorted by
+  kind, operation and parameter. Each has its `entries` (`AgeEntry`: qubits, the value and unit
+  as given, `measured_at`, `age_at_capture` and `age_at_as_of`, each a `calculated` `Metric`
+  in seconds or null with its own reason: `no_date`, `date_after_capture`, `no_live_capture`;
+  `no_date`, `date_after_as_of`), counts, `not_reported` resources, `oldest_at_capture` and
+  `oldest_at_as_of` (`OldestAge`: the age, its date and every resource holding it) and the
+  `median_*` of each age (`statistics.median`). An age is never 0 for a missing date and never
+  negative.
+- `oldest_overall` (`OldestOverall`): every group holding the earliest dated value among values
+  with an age at `as_of`, with its resources and both ages. No footprint-wide median, mean or
+  score exists.
+- `capture_to_as_of`: `as_of` minus the first live capture, the same for every value (negative
+  when `as_of` is earlier). `age_at_capture_unavailable_reason` explains a lookup-only snapshot.
+- `excluded` (`ExcludedEntry`): every value, operation or provider block that gets no age,
+  with its reason and the list or reader it comes from (`rz`, `gate_length`,
+  `readout_length`, `measure`, `delay`, and IBM `general` data as `unscoped`).
+- `unavailable_resources`: footprint resources with no calibration entry, with the reader's
+  note. `notes` and `limitations` are fixed texts.
+- `age_report_id` is a hash of the method version, the snapshot ID, the footprint source and
+  `as_of`. `status` is `complete`, `partial`, `unavailable` or `not_applicable`.
 
 ## R1: where records live, and how they are selected
 

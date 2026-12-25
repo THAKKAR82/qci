@@ -2,7 +2,14 @@
 
 **Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1d
 (PyPI release, by the user), gated on D29(a), publishing the package on PyPI, and waiting
-only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below).** R1c is done
+only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below). M1.6a is
+done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
+amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
+--footprint-run`, built on the same branch by user decision; live check by the user passed
+2026-12-25, ADR 0011 Findings). Next: PR #10 (interactive terminal, an addition approved by
+the user), then M1.6c (stored intervals).** Release 0.1.0 is frozen
+(user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
+`d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
 check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
 afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
@@ -1137,25 +1144,192 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
       has no `site/` exclusion, so no NOTICE change is needed.
 - [ ] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
+      (Clarified 2026-12-25 by user decision: 0.1.0 is frozen. Its release content is commit
+      `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/`; this criterion is
+      checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
-      recorded; the hashes PyPI reports equal R1c's.
+      recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
+      `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
+      by then.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings.
 - [ ] `PLAN.md` marks R1 done.
 
 ## M1.6: Footprint staleness and pre-flight
 
-**Goal:** before a run, report how old the calibration of a footprint is, and later an
-estimated success probability that is clearly labeled as a model prediction.
+**Goal:** report how old the calibration behind a workload's physical footprint is (D25),
+without judging it; later, an estimated success probability that is clearly labeled as a
+model prediction.
 
-Scope sketch (designed in its own ADR, after M1.5):
+Designed in [ADR 0011](docs/adr/0011-footprint-calibration-ages.md) (accepted 2026-12-25
+with the user's answers and amendments a to d). Summary of the design:
 
-- D25: for a footprint, the age of each relevant measurement at capture time and the oldest
-  one, as calculated values.
-- Then an estimated success probability, labeled `model_prediction` with its method and
-  method version, never presented as a measurement.
-- Later, validate the estimate against a few real runs. This is the first paid hardware
-  execution and needs its own approval.
+- Two calculated ages per in-scope value, never merged: at capture (the snapshot's first
+  live capture minus `measured_at`) and at an explicit `as_of` (default now, set with
+  `--as-of`, always printed). Lookup-only snapshots have no age at capture.
+- Per parameter group: every entry, the oldest of each age with every resource holding it,
+  and the median of each age. Footprint-wide, only `oldest_overall`, always naming its
+  parameter and resources.
+- Context from the user's own stored snapshots only: re-measurement intervals per series,
+  with at least 4 distinct dates, store coverage and a set hash. Each interval is labeled as
+  an upper bound on the provider's interval, beside the number of dates and the spacing of
+  the stored snapshots. No built-in cadence, no threshold, no ratio.
+- Non-measurements excluded through an explicit IBM adapter list
+  (`NON_MEASUREMENT_PARAMETERS`: every `rz` parameter, `gate_length`, `readout_length`),
+  every exclusion reported.
+- One command, `qivot snapshot ages <SNAPSHOT> (--footprint-run <RUN> | --workload PATH)`,
+  read-only, never stored, no network. No backend-mismatch flag: a fake is accepted only
+  against its mapped device (`FAKE_DEVICE_SOURCES`), with the presence check.
+- New identifiers `qivot.footprint_ages.1` and `qivot.footprint_ages.preflight.1`. No
+  existing policy, ID, golden, schema or store changes.
+
+Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
+
+- **M1.6a: design, ADR 0011 only, no code.** Branch `docs/m1.6a-staleness-design`.
+- **M1.6b: ages for a stored run's footprint against a stored snapshot.** ADR 0011
+  sections 1, 2, 4, 5, 6 (`--footprint-run` only), 8 and 9. Offline tests on the committed
+  `ibm_fez` fixture, fake backends and synthetic snapshots. Built on the branch
+  `docs/m1.6a-staleness-design`, after the acceptance commits (user decision, 2026-12-25: an
+  approved exception to one branch per step).
+- **M1.6c: stored re-measurement intervals.** ADR 0011 section 3, added to the M1.6b report.
+- **M1.6d: pre-flight.** ADR 0011 section 7: `--workload`, a target built offline from a
+  stored live snapshot.
+- **M1.6e: success estimate design.** Its own ADR, design only. Validation against real runs
+  is the first paid hardware execution and needs its own approval.
+
+### M1.6a acceptance criteria
+
+- [x] ADR 0011 (status proposed) decides, with alternatives and reasons: the two ages and
+      `as_of`, historical lookups, per-parameter figures, stored-history context and its
+      minimum, the adapter exclusion list, edge cases, the command with example text and
+      JSON, exit codes and selectors, pre-flight, and versioning.
+- [x] It has a plain-English section with a worked example using made-up numbers, and says
+      what the feature does not show.
+- [x] Every open question is listed with a recommendation.
+- [x] No source or test changes; all gates pass.
+- [x] The user accepts ADR 0011, with or without amendments. (Accepted 2026-12-25 with the
+      answers to the thirteen open questions and amendments a to d, recorded in the ADR.)
+
+### M1.6b acceptance criteria (approved 2026-12-25; ADR 0011)
+
+- [x] `qivot/domain/ages.py` defines `FootprintAgeReport` and its parts as in ADR 0011
+      section 6: frozen, `extra="forbid"`, no provider import (architecture test covers it).
+- [x] `core/ports.py` gains `NonMeasurementIndex` (`reason(operation, parameter)` and
+      `source`) and a `FootprintAgeSupport` dataclass bundling the existing reader, resource
+      index and fake-device index with it. `qivot.compare` and `qivot.core` name no provider
+      parameter or gate.
+- [x] `NON_MEASUREMENT_PARAMETERS` in `adapters/qiskit_ibm/calibration.py` has exactly the
+      three keys of ADR 0011 section 4, tested key by key and for exact size. Names are never
+      matched by substring; a test shows that an unlisted parameter (for example
+      `rz_like`) gets an age. `rz` `gate_length` is reported once, with the `rz` reason.
+- [x] `qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json]
+      [--verbose]` accepts every selector form; there is no backend-mismatch flag;
+      both repositories open read-only; the store bytes are unchanged after the command; no
+      IBM client is constructed (existing guard).
+- [x] `age_at_capture` uses the earliest `live_capture` of the snapshot: a test with two live
+      captures and one lookup capture of one snapshot shows it. A lookup-only snapshot has
+      every `age_at_capture` null and the report-level reason of ADR 0011 section 1, and its
+      status is unaffected.
+- [x] `--as-of` with no offset, or unparsable, exits 2. Without `--as-of`, the injected clock's
+      time truncated to whole seconds is used and printed with `as_of_source="now"`; with it,
+      `as_of_source="given"`, and two `--json` invocations are byte-identical.
+- [x] `capture_to_as_of` equals `age_at_as_of - age_at_capture` for every entry that has both.
+- [x] Per group: entries, counts, `oldest_at_capture` and `oldest_at_as_of` with
+      `oldest_measured_at` and every tied resource, and `median_*` by `statistics.median`.
+      Tests cover one entry, an even count, ties for the oldest, and a group with no ages.
+- [x] `oldest_overall` names its group and every resource holding it. No footprint-wide
+      median, mean or score exists in the model.
+- [x] Each edge case in ADR 0011 section 5 has a test asserting its reason, the null ages
+      (never 0, never negative) and the status: no date, date after `as_of`, date after the
+      capture, `as_of` before the capture and before `calibrated_at` (notes), unavailable
+      value with a date, `not_reported`, an unavailable resource, footprint unavailable,
+      footprint dynamic, a refused device mismatch, a mapped fake (with the mapping, the
+      recorded-device check and the note that the footprint came from the fake's layout),
+      a mapped fake with every resource present, with missing resources (each named), and
+      against a snapshot without configuration (presence not checked, said in a note), and
+      the fake-run note.
+- [x] `excluded` lists every excluded footprint entry with its reason and source, including
+      `general` (D14), `measure` (D22) and `delay`; none of them appears in a group.
+- [x] Exit codes as in ADR 0011 section 6: 0 for any report, 1 for selector and store errors,
+      2 for usage errors.
+- [x] Text summary and `--verbose` as in ADR 0011 section 6, with units on every line. The
+      limitations are exactly those of section 9. (Met 2026-12-25 with items 1 to 4, 6 and 7;
+      item 5, on stored intervals, is emitted with the intervals in M1.6c, as its criterion
+      says.)
+- [x] Rendered and JSON output contain none of the words in ADR 0011 section 9, checked by a
+      test.
+- [x] `ComparisonPolicy.version`, `ENGINE_VERSION`, every existing method identifier, every
+      file under `tests/golden/`, the run schema and the snapshot schema are unchanged, and
+      all existing tests pass unmodified.
+- [x] `docs/architecture.md`, `docs/data-model.md`, README, `CLAUDE.md` (command list) and
+      `CHANGELOG.md` (Unreleased) describe the command. All gates pass, and the
+      neutral-wording check has no unexplained hit.
+- [x] Manual check by the user on their own store: one fake-backend run against a stored live
+      snapshot of its mapped device, with `--as-of`, text and twice JSON, store hash before and
+      after, recorded in ADR 0011 Findings. (Passed 2026-12-25: `fake_fez` run against an
+      `ibm_fez` snapshot, status `complete`, store hash unchanged, both JSON outputs identical;
+      ADR 0011 Findings.)
+
+### M1.6c acceptance criteria (approved 2026-12-25; ADR 0011 section 3)
+
+- [ ] `SnapshotRepository` gains one read method returning, for given adapter-defined
+      resources and parameters of one provider and backend, the rows needed for the series
+      (snapshot ID, `calibrated_at`, resource, parameter, `measured_at`). No table, column or
+      index is added; a test shows a version 2 store opened read-only is byte-unchanged.
+- [ ] The adapter maps footprint resources to its resource identifiers; core never builds or
+      parses them.
+- [ ] Series use only snapshots with `calibrated_at` at or before `as_of` and dates at or
+      before `as_of`. Distinct dates count once: a value carried over to later documents is
+      one measurement (test).
+- [ ] A series with 3 distinct dates has no interval figures and the "not enough stored
+      history" message with both counts; with 4 it has minimum, median and maximum intervals
+      as calculated `Metric`s.
+- [ ] Every interval is labeled, in text and JSON, as an upper bound on the provider's
+      interval, with the series' number of distinct dates and the spacing of the stored
+      snapshots (count, largest and median gap) beside it. No output calls an interval the
+      provider's cadence or schedule (amendment a, test).
+- [ ] `history_coverage` has the snapshot count, earliest and latest `calibrated_at`, the
+      largest gap, `history_snapshot_set` and `minimum_dates`. Adding a snapshot to a test
+      store changes the set hash; `age_report_id` does not change.
+- [ ] No ratio of age to interval, expected next date or threshold exists in the model or the
+      output.
+- [ ] Limitation 5 of ADR 0011 section 9 is emitted. Neutral-wording test, gates and docs as
+      in M1.6b. M1.6b's tests pass unmodified, apart from the added history fields, which are
+      listed in the report.
+- [ ] Manual check by the user on their own store, recorded in ADR 0011 Findings.
+
+### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7)
+
+- [ ] `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
+      `--optimization-level` as for `qivot run`, with `qivot run`'s defaults and transpiler
+      call (amendment c). Exactly one footprint source; compile options
+      without `--workload` exit 2; without the `ibm` extra exits 2 before opening the store; a
+      workload that does not load exits 2; a compilation that raises exits 1. Nothing is
+      stored (store bytes unchanged).
+- [ ] `from_jsonable` in `adapters/qiskit_ibm/jsonable.py` inverts `to_jsonable`, tested by
+      round trip on the committed fixture's payloads, and raises on unknown tags.
+- [ ] The target is built with the installed `convert_to_target` from the stored
+      configuration and properties, with the options of ADR 0011 section 7 fixed in the
+      adapter (`include_fractional_gates=False`, `filter_faulty=True`) and recorded in the
+      report. A test pins the behavior of each option on the
+      fixture. No network call; the existing guard shows no IBM client.
+- [ ] A lookup-only snapshot gives `status="unavailable"` with the reason of section 7.
+- [ ] `footprint_source` records `kind="compilation"`, the workload source hash, the compile
+      configuration, the transpiled QASM 3 hash, the package versions and the target options.
+      The same seeded inputs give byte-identical `--json` with `--as-of`.
+- [ ] Without a transpiler seed, Qivot chooses one, uses it, prints it and records it with
+      `seed_transpiler_source="chosen"` (amendment c); with one, `"given"`. The compilation
+      note of section 7 is always present; the chosen-seed note appears exactly when Qivot
+      chose the seed.
+- [ ] Method identifier `qivot.footprint_ages.preflight.1`. Neutral-wording test, gates and
+      docs as in M1.6b.
+- [ ] Manual check by the user, recorded in ADR 0011 Findings.
+
+### M1.6e acceptance criteria (proposed)
+
+- [ ] A new ADR (status proposed) designs the success estimate as a labeled
+      `MODEL_PREDICTION`, with its method, assumptions and validation plan, keeps it separate
+      from the ages report, and lists the approval needed for any paid hardware use. No code.
 
 ## Deferred backlog (unplanned order)
 
@@ -1269,8 +1443,8 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D21 | Historical calibration backfill. | **Resolved by M1.5b (2026-10-18, [ADR 0008](docs/adr/0008-historical-backfill.md) Findings).** `properties(datetime=...)` is honored on `ibm_fez`, `ibm_kingston` and `ibm_marrakesh` at 1, 7, 30, 90, 180 and 365 days back: every returned document is older than the requested time by at most 1 h 41 min, monotonic, and repeatable, and 5 of 6 cross-checks against stored captures match. The sixth shows publication lag (at least 5 min 33 s), so backfilled history is documents by stamp time, not what a user would have seen at a given time. `configuration()` has no history. Backfill (M1.5c) was gated on the user's terms-of-service check, recorded 2026-10-18 (ADR 0008 section 6): personal, local research use only (D29). |
 | D22 | The calibration reader ignores `measure` gate entries (`gate_error`, `gate_length`, `threshold`). Should snapshot comparison report them? | Open. Out of scope for M1.3b and M1.3c. Observed on `ibm_fez` (ADR 0005, section 6). M1.5d (2026-10-19, exploratory): `measure` `gate_error` has statistics identical to `readout_error` on all 15 footprint qubits in both data sets, which is evidence that it duplicates `readout_error` there ([results](docs/experiments/2026-10-calibration-history.md#c-exploratory-observations-not-pre-registered)). |
 | D23 | Run comparison reports unchanged parameter values the same way whether or not they were re-measured; make the distinction at the next policy bump. | Open. Snapshot comparison (M1.3c) makes the distinction; run comparison output stays unchanged until the next policy bump. |
-| D24 | Some provider parameters are not physically measured: virtual gates such as `rz` (IBM reports `gate_error` 0 and `gate_length` 0, dated with the document timestamp) and configured durations such as `gate_length`. Their date can change without a measurement. | Open. Classify them through an explicit adapter list and exclude them from the "re-measured, same value" evidence. Observed in the first live comparison (ADR 0005, section 6). Supported by M1.5d P4 (2026-10-19): on 3,305 of 3,305 (document, footprint qubit) pairs on three devices, `rz` `gate_error` is exactly 0 and dated with the document's stamp, so `rz` is never physically measured. The adapter list can proceed in a future step. |
-| D25 | Report, for a footprint, the age of each relevant measurement at capture time and the oldest one, as a calculated value. | Open. Scheduled in M1.6. In the first live comparison, values that were not re-measured were about 1 h (T2) to about 22 h (cz) old at the later capture. Informed by M1.5d (2026-10-19, exploratory): over one week on three devices, `T1`, `T2`, `sx` and `cz` were re-measured about daily, and `readout_error`, `prob_meas*` and `init_error` every 1.3 to 4.9 h on most series, so measurement ages depend on the parameter. |
+| D24 | Some provider parameters are not physically measured: virtual gates such as `rz` (IBM reports `gate_error` 0 and `gate_length` 0, dated with the document timestamp) and configured durations such as `gate_length`. Their date can change without a measurement. | Open. Classify them through an explicit adapter list and exclude them from the "re-measured, same value" evidence. Observed in the first live comparison (ADR 0005, section 6). Supported by M1.5d P4 (2026-10-19): on 3,305 of 3,305 (document, footprint qubit) pairs on three devices, `rz` `gate_error` is exactly 0 and dated with the document's stamp, so `rz` is never physically measured. The adapter list can proceed in a future step. Designed in [ADR 0011](docs/adr/0011-footprint-calibration-ages.md) section 4 (accepted 2026-12-25): `NON_MEASUREMENT_PARAMETERS` in the IBM adapter, used by M1.6 ages; run and snapshot comparison are unchanged. |
+| D25 | Report, for a footprint, the age of each relevant measurement at capture time and the oldest one, as a calculated value. | Open. Scheduled in M1.6. In the first live comparison, values that were not re-measured were about 1 h (T2) to about 22 h (cz) old at the later capture. Informed by M1.5d (2026-10-19, exploratory): over one week on three devices, `T1`, `T2`, `sx` and `cz` were re-measured about daily, and `readout_error`, `prob_meas*` and `init_error` every 1.3 to 4.9 h on most series, so measurement ages depend on the parameter. Designed in [ADR 0011](docs/adr/0011-footprint-calibration-ages.md) (accepted 2026-12-25): two ages (at capture and at an explicit as-of time), per-parameter oldest and median, context from the user's stored snapshots only. |
 | D26 | Show units in the text renderer (T1 and T2 in microseconds, lengths in nanoseconds). | Open. Checked on 2026-10-10: the JSON carries `unit` on every `hardware.shared_resource_parameters` entry (`us`, `ns`, or null for dimensionless values and unit mismatches). `unchanged_values` and `error_values_at_one` entries have no unit field. The text renderer shows the unit only on changed lines. `qivot snapshot compare-run` (M1.4b, ADR 0007) shows the unit on every value line. |
 | D27 | Research: estimate the noise in provider calibration estimates by tracking the same parameter across many recalibrations. | Partially addressed by M1.5d (2026-10-19, [results](docs/experiments/2026-10-calibration-history.md#results)). IBM publishes no uncertainty for these estimates: each parameter carries only `name`, `value`, `unit` and `date`. A `changed` value means only that the reported value changed. The spread across re-measurements is now quantified on 15 footprint qubits over one week (P1: median `T1` CV 0.19 to 0.27; `readout_error` CV and `d / m` larger on every device). Physical change and estimation noise are not separated. |
 | D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qivot snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |

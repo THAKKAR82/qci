@@ -203,6 +203,12 @@ record in the same store as your runs. Snapshots are read-only: nothing runs on 
   (`fake_fez` with `ibm_fez`, `fake_kingston` with `ibm_kingston`, `fake_marrakesh` with
   `ibm_marrakesh`). Deltas are live minus fake. It compares calibration data, not the noise
   model a simulator builds from it.
+- `qivot snapshot ages SNAPSHOT --footprint-run RUN` (not yet released; on `main` since
+  0.2.0.dev0) reports how old each calibration value of the run's footprint is in that
+  snapshot: at the snapshot's first live capture, and as of a time you state with `--as-of`
+  (default: now). It says when the provider dated each value, not whether that matters.
+  Values that are not physical measurements (`rz`, `gate_length`, `readout_length`) are listed
+  as excluded. A run on a fake is accepted only against the device the fake was built from.
 
 Fakes and simulators cannot be captured, a parameter whose unit differs between the two sides
 is not compared, and units are never converted.
@@ -232,6 +238,7 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
 | `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
+| `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot (`--as-of TIME`, `--verbose`, `--json`). Unreleased, on `main`. | no |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
 | `qivot where` | Print the path of the store file in use. | no |
 | `qivot doctor` | Check the installation, the saved account and the store. | no |

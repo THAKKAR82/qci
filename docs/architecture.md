@@ -12,10 +12,12 @@ only the physical level today, and new code must respect the constraints in
 cli/            Typer commands: argument parsing and rendering only
   │
 services/       Use-case orchestration (RunService, CompareService, SnapshotService,
-                SnapshotCompareService, RunSnapshotCompareService, BackfillService)
+                SnapshotCompareService, RunSnapshotCompareService, BackfillService,
+                FootprintAgeService)
   │  depends on ports, never on adapters directly
 compare/        Pure comparison logic over stored runs: provider-neutral; summary.py
-  │             computes the calibration magnitudes of the text summary (R1)
+  │             computes the calibration magnitudes of the text summary (R1); ages.py
+  │             computes footprint calibration ages (M1.6b), which compare nothing
 core/           ports.py (Protocols), hashing.py, ids.py, selectors.py: pure Python
 domain/         Pydantic models: pure data, no I/O, no provider SDKs
   ▲
@@ -53,10 +55,12 @@ All ports are `typing.Protocol` classes in `qivot/core/ports.py`.
 | `ProviderAdapter` | Bundles the four ports above for one provider, keyed by provider ID such as `qiskit_ibm`. |
 | `RunRepository` | Insert-only persistence with `save`, `get` and `list`. It has no update or delete. |
 | `CalibrationSource` (M1.3b) | Read a backend's published calibration once. Returns a `CapturedCalibration`: redacted raw payload, UTC-normalized dates, measurements and capture options. |
-| `SnapshotResourceIndex` (M1.3c) | For one provider's stored snapshots: build a `BackendSnapshot` view from the stored configuration, and list the footprint resources a snapshot's device does not have. |
+| `SnapshotResourceIndex` (M1.3c) | For one provider's stored snapshots: build a `BackendSnapshot` view from the stored configuration, and list the footprint resources a snapshot's device does not have. Since M1.6b, `has_configuration` says whether a snapshot holds a configuration at all, so a historical lookup is reported as "presence could not be checked" instead of every resource missing. |
 | `SnapshotComparisonSupport` (M1.3c) | A dataclass bundling one provider's `CalibrationReader`, `SnapshotResourceIndex` and explicit error-type parameter list. |
 | `FakeDeviceIndex` (M1.4b) | For one provider's fake backends: the device a fake was built from, from an explicit list (IBM: `FAKE_DEVICE_SOURCES`), never derived from the fake's name; the device name and version a run's stored payload records; and the footprint resources a run's stored configuration does not have. |
 | `RunSnapshotComparisonSupport` (M1.4b) | A dataclass bundling one provider's `SnapshotComparisonSupport`, its `FakeDeviceIndex`, the name of the mapping list, and the package whose fakes hold the frozen calibration. |
+| `NonMeasurementIndex` (M1.6b) | One provider's explicit list of values that are not physical measurements (D24; IBM: `NON_MEASUREMENT_PARAMETERS`, every `rz` parameter, `gate_length` and `readout_length`): `reason(operation, parameter)` and the list's name. Names are matched exactly. |
+| `FootprintAgeSupport` (M1.6b) | A dataclass bundling one provider's `CalibrationReader`, `SnapshotResourceIndex`, `FakeDeviceIndex`, the name of the mapping list, its `NonMeasurementIndex`, the operations whose calibration the reader does not read (IBM: `measure`, D22, and `delay`) and the reader's name. Core and `qivot.compare` name no provider parameter or operation. |
 | `SnapshotRepository` (M1.3b) | Insert-only snapshot persistence with `save` (deduplicates by content hash and always adds a capture row), `get`, `get_by_hash`, `list_snapshots`, `measurements`, `captures` and `lookup_times` (M1.5c: the `requested_before` of every stored historical lookup of a backend). It has no update or delete. |
 | `HistoricalCalibrationSource`, `HistoricalLookup` (M1.5c) | One provider's historical lookups: an explicit list of verified lookup depths per device, and `open(NAME)`, which resolves the device and rejects fakes and simulators. `lookup(requested_before)` makes one request, never retries, and raises `TooManyRequestsError` at the first too-many-requests response. |
 
@@ -105,7 +109,7 @@ The exit codes are a contract.
 | `qivot run` | 2 | The workload could not be loaded. **Nothing was persisted.** |
 | `qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export` | 2 | The `ibm` extra is missing (`this command needs the ibm extra: pip install 'qivot[ibm]'`). Checked first: no store is opened or created and no workload is loaded. |
 | `qivot show`, `qivot compare` | 1 | A run ID or selector matches nothing, or a selector is ambiguous (candidates listed). |
-| `qivot show`, `qivot compare`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run` | 2 | A selector is malformed: text that is not a stored ID and is shorter than 8 characters, `~` without an integer of 1 or more, a snapshot `latest` without `BACKEND:`, or anything else that fits no form. |
+| `qivot show`, `qivot compare`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run`, `qivot snapshot ages` | 2 | A selector is malformed: text that is not a stored ID and is shorter than 8 characters, `~` without an integer of 1 or more, a snapshot `latest` without `BACKEND:`, or anything else that fits no form. |
 | `qivot compare` | 2 | An `--observable` argument is invalid. |
 | `qivot snapshot capture` | 0 | A snapshot was stored, or identical content was recorded as one more capture. |
 | `qivot snapshot capture` | 1 | Capture failed. **Nothing was persisted.** The message is sanitized. |
@@ -115,11 +119,14 @@ The exit codes are a contract.
 | `qivot snapshot backfill` | 2 | The backend is a fake or a simulator, has no verified lookup depth, or `--days` exceeds it; or an option is out of range. **Nothing was requested.** |
 | `qivot snapshot compare` | 1 | A snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
 | `qivot snapshot compare-run` | 1 | The run or the snapshot matches nothing, or a selector is ambiguous. Nothing is stored. |
+| `qivot snapshot ages` | 0 | A report was printed, whatever its status (`complete`, `partial`, `unavailable`, `not_applicable`). Nothing is stored. |
+| `qivot snapshot ages` | 1 | The snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
+| `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, or `--footprint-run` is missing. Checked before the store is opened. |
 | `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
 | `qivot where` | 0 | Always. It prints the path and opens nothing. |
 | `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
 | `qivot doctor` | 1 | At least one check reports `problem`. Nothing is written. |
-| `qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qivot doctor` reports these as a `problem` line instead.) |
+| `qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run`, `qivot snapshot ages` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qivot doctor` reports these as a `problem` line instead.) |
 | any | 1 | Any other `QivotError` that reaches `main()`. |
 | any | 2 | A usage error reported by Typer. |
 
@@ -363,6 +370,38 @@ qivot snapshot compare-run RUN SNAPSHOT [--json] [--verbose]
 `backend_snapshot.captured_at` is when Qivot read the fake, not a calibration date, and is never
 used.
 
+## M1.6b footprint ages flow
+
+Offline and read-only. See [ADR 0011](adr/0011-footprint-calibration-ages.md). The report is
+not a comparison: it states, for one stored snapshot, how old each calibration value of a
+stored run's footprint is, and never judges an age.
+
+```
+qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--json] [--verbose]
+  0. parse --as-of (offset required; default now, to the second) → exit 2 if malformed
+     resolve both selectors (R1)                         → exit 1 no match or ambiguous, 2 malformed
+  1. load the snapshot, its captures and the run         → exit 1 if an ID is unknown
+  2. ordered exits, each a report with no ages (exit 0):
+     run has no backend                                  → unavailable
+     providers differ                                    → not_applicable
+     no FootprintAgeSupport for the provider             → unavailable
+     run backend != snapshot backend, and the run's backend is not a fake listed
+       against the snapshot's device whose recorded payload names that device
+                                                         → not_applicable (no override flag)
+     footprint_for_run(RUN) not available                → unavailable (dynamic or missing)
+     mapped fake: snapshot has a configuration and a footprint resource is missing
+                                                         → not_applicable, each one named
+  3. reader.select over the footprint; NonMeasurementIndex and unread operations go to
+     `excluded`; the rest become per-parameter groups with two ages per entry:
+     first live capture minus measured_at, and as_of minus measured_at
+  4. status: complete, partial (a missing age as of, a parameter not reported, a resource
+     without calibration) or unavailable (no in-scope entry)
+```
+
+The first live capture is the earliest `live_capture` row of the snapshot. A snapshot reached
+only by historical lookup has no age at capture, with one report-level reason. A mapped fake
+against a snapshot without configuration is reported with "presence could not be checked".
+
 ## Storage (M0)
 
 - SQLite through SQLAlchemy 2 Core, at `$QIVOT_HOME/qci.db` or the per-user default (R1,
@@ -386,7 +425,8 @@ used.
   `DamagedStoreError`.
 - Commands that only read (`qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`,
   `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`,
-  `qivot snapshot compare-run` and `qivot doctor`) open their stores with `read_only=True`, and
+  `qivot snapshot compare-run`, `qivot snapshot ages` and `qivot doctor`) open their stores
+  with `read_only=True`, and
   `qivot where` opens nothing. SQLite then opens the file with `mode=ro`, so these
   commands never create the file, a table or a `schema_meta` row. A missing file, or a file
   with none of a store's tables, reads as an empty store, so the result is "No runs recorded
