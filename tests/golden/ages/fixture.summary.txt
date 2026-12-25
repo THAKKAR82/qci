@@ -1,0 +1,27 @@
+Calibration ages for the footprint of run 01R1B00000000FAKEFEZRVN000 (fake_fez)
+snapshot 01M16B0000000000000L1VE000: ibm_fez 1.3.37, calibrated 2026-10-10 00:19:17Z
+  first live capture 2026-10-10 01:12:12Z (1 live capture, 0 lookups)
+as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h
+status: complete
+note: fake_fez is the fake built from ibm_fez calibration (qiskit_ibm FAKE_DEVICE_SOURCES)
+note: This footprint was chosen when compiling for fake_fez, whose layout stage read the fake's frozen calibration (calibrated 2025-02-26). A compilation for ibm_fez now can choose other qubits. The ages describe these qubits only.
+footprint: 5 qubits (136, 141, 142, 143, 144); 20 operations on distinct qubits (cz 5, measure 5, rz 5, sx 5)
+
+Ages per parameter group (oldest and median over the footprint):
+  group                   n  oldest at capture  oldest as of  median at capture  median as of  oldest held by
+  cz gate_error           5             21.5 h        45.5 h             21.5 h        45.5 h  cz(142,141)
+  sx gate_error           5             24.3 h        48.3 h             24.3 h        48.3 h  sx(141), sx(143)
+  qubit T1                5             25.0 h        49.0 h             25.0 h        49.0 h  qubit 136, qubit 141, qubit 142, qubit 143, qubit 144
+  qubit T2                5             25.0 h        49.0 h             25.0 h        49.0 h  qubit 141, qubit 143
+  qubit init_error        5              3.9 h        27.9 h              3.9 h        27.9 h  qubit 136, qubit 141
+  qubit prob_meas0_prep1  5              1.3 h        25.3 h              1.3 h        25.3 h  qubit 136
+  qubit prob_meas1_prep0  5              1.3 h        25.3 h              1.3 h        25.3 h  qubit 136
+  qubit readout_error     5              1.3 h        25.3 h              1.3 h        25.3 h  qubit 136
+oldest overall: qubit T1 on qubit 136, qubit 141, qubit 142, qubit 143, qubit 144, dated 2026-10-09 00:12:21Z: 25.0 h at capture, 49.0 h as of
+excluded, no age (count, parameter names, reason, list):
+  15 (cz gate_length, readout_length, sx gate_length): configured duration, not a measured value (D24) [qiskit_ibm NON_MEASUREMENT_PARAMETERS]
+  1 (data not scoped to resources): general: pairwise/global parameters (e.g. jq_6272, zz_6272) use an ambiguous qubit-pair encoding and are not scoped to physical resources [qiskit_ibm calibration reader]
+  5 (measure): readout calibration is reported under the measured qubit; measure gate entries are not read (D22) [qiskit_ibm calibration reader]
+  10 (rz gate_error, rz gate_length): virtual gate: rz is applied in software and every rz parameter carries the document stamp (D24, M1.5d P4) [qiskit_ibm NON_MEASUREMENT_PARAMETERS]
+An age says when the provider dated a value. It does not say how close the value is to the device's present behavior: an old value can still describe the device, and a recent one may not.
+Full detail: rerun with --verbose. Machine-readable: --json.
