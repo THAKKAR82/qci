@@ -237,7 +237,7 @@ footprint backend mismatch was allowed, the footprint, and a `HardwareComparison
 ### Fake-run calibration against a live snapshot (M1.4b)
 
 `RunSnapshotComparison` (`qivot/domain/snapshot.py`, method version
-`qivot.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
+`qci.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
 (baseline) to one stored live snapshot (candidate), and never persisted. Deltas and date
 differences are live minus fake.
 
