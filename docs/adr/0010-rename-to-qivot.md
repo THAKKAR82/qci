@@ -111,7 +111,7 @@ Checked on 2026-12-24, offline. A store was written with the code before the ren
   `tests/test_rename.py` pins the policy hash and three comparison IDs computed with the code
   before the rename.
 - **One stored identifier was nearly renamed.** The import rewrite renamed
-  `qci.compare.run_snapshot.1`, because `qci.compare.run_snapshot` is also a module path; the
+  `qci.compare.run_snapshot.1`, since `qci.compare.run_snapshot` is also a module path; the
   compare-run goldens caught it, and it was restored before commit.
 
 ## Consequences
