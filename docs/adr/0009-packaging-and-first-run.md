@@ -12,7 +12,9 @@
   merged in PR #5 with both license agreements, recorded in Findings; R1c split into a local
   test and the TestPyPI upload, section 8), 2026-10-20 (R1b: the IBM-data statement moved out
   of the README and the README written for users, by user decision, sections 1, 7 and 10;
-  clarifications from implementation in sections 1, 4, 5 and 10, recorded in Findings)
+  clarifications from implementation in sections 1, 4, 5 and 10, recorded in Findings),
+  2026-12-24 (R1c part 1 run as a rehearsal on a branch build, with the release files rebuilt
+  from `main` after the merge, by user decision; sections 8 and 10, recorded in Findings)
 - **Milestone:** R1, release 1 (`PLAN.md`). This ADR is R1a. R1b implements it, R1c is the
   clean-machine install test and the TestPyPI release, and R1d is the PyPI release.
 - **Resolves:** D5 in `PLAN.md` (project-local or user-global store), once R1b ships it.
@@ -513,7 +515,12 @@ qci snapshot compare-run latest ibm_fez:latest
 - **Build once.** From a clean checkout of the release commit (`git status` clean), run
   `python -m build`, run the archive test (section 1) over those exact files, and record the
   SHA-256 of both. The same two files are tested locally, then go to TestPyPI and then to
-  PyPI; each stage checks the hashes.
+  PyPI; each stage checks the hashes. (Clarified 2026-12-24 by user decision: the
+  clean-machine test may first run as a rehearsal, on files built from a fresh clone of the
+  committed tip of the R1c branch. After the merge, the release files are built once from a
+  clean clone of `main`. If their two hashes equal the rehearsal's, the rehearsal's results
+  carry over; otherwise the clean-machine test is repeated on them. Only files built from
+  `main` are uploaded.)
 - **Credentials.** The user uploads, with `twine` or PyPI trusted publishing. API tokens live
   in the user's keyring or PyPI settings, never in the repository, a command line or a log.
   No agent uploads, tags or pushes.
@@ -711,14 +718,15 @@ Part 1, local clean-machine test (no gate):
 - [ ] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
-      SHA-256 hashes are recorded.
+      SHA-256 hashes are recorded. (2026-12-24: a branch rehearsal may come first; its
+      results carry over when the `main` build's hashes equal its own; section 8.)
 - [ ] The clean-machine test of section 8, steps 1 to 3, on Python 3.12 and on 3.13, outside
       the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit
       code is recorded; `qci where` names a path under that `HOME`; `qci doctor` exits 0
       with the account check as a note; the core-only environment reads the store, and
       `qci run` there exits 2 with the extra message and the store bytes unchanged.
-- [ ] Whether the hidden `.pth` problem appeared is recorded.
+- [x] Whether the hidden `.pth` problem appeared is recorded (2026-12-24, Findings).
 
 Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated on D29):
 
@@ -791,6 +799,88 @@ Found while implementing R1b, offline, with `hatchling` 1.32.4, `build` 1.6.1 an
 - **Short unknown IDs.** CLI tests that gave short unknown IDs (`NOPE`, `RUN`, `SNAP`) and
   expected exit 1 now give 26-character unknown IDs, as the selector grammar makes short text
   that is not a stored ID a usage error (user decision, 2026-10-20).
+
+### R1c part 1 rehearsal (2026-12-24)
+
+Written after the rename, so it uses the current names (ADR 0010). Run by Claude Code at the
+user's request, offline except for package downloads from PyPI; nothing was uploaded and no
+IBM service was called. This is the rehearsal of section 8: the release files are built
+again from `main` after the merge, and these results carry over only if the hashes match.
+
+- **Machine.** macOS 26.7.3, arm64. Interpreters: Homebrew Python 3.12.16 and 3.13.18 (the
+  two tested versions), and Anaconda Python 3.13.9 as an extra check.
+- **Build.** A fresh `git clone` of branch `chore/r1c-clean-install` at `37f4764` (the dated
+  `0.1.0` changelog entry), into a temporary directory outside the repository and outside
+  `~/Documents`; `git status` clean before and after. `python -m build` once, with `build`
+  1.6.1 in a Homebrew 3.13 virtual environment; build isolation installed `hatchling` 1.33.0.
+  - `qivot-0.1.0-py3-none-any.whl`, 130152 bytes, SHA-256
+    `1431be78d6a99dd7c7e819e16a16e24e52f46f0c0bb0710ecd563170f69fa551`
+  - `qivot-0.1.0.tar.gz`, 101450 bytes, SHA-256
+    `6ca55914027650c824b59bf5da59c3411d2b45705187edc6fd0a2ebd755dd383`
+- **Archive test** over those exact files (`QIVOT_DIST_DIR`): 9 tests, all green.
+  `twine check --strict` (twine 7.0.0) on both files: exit 0, no warnings.
+- **Clean-machine test, steps 1 to 3,** on Homebrew 3.12 and 3.13, each from the wheel and,
+  separately, from the sdist, and on Anaconda 3.13.9 from the wheel. Each session ran in zsh
+  under `env -i`, with `HOME` a new empty directory, `PYTHONPATH`, `QIVOT_HOME` and
+  `QCI_HOME` unset, a working directory outside the repository and outside `~/Documents`,
+  and `python3` resolving to the interpreter under test. The quickstart's offline commands
+  were taken from `README.md` inside the built sdist and run as written, except the install
+  line, which named the local file (`'qivot[ibm] @ file:///...'`). Results, the same in all
+  five sessions:
+  - every quickstart command exited 0; `qivot doctor` exited 0 with `ok` for Python, the
+    package, core dependencies and the `ibm` extra, the saved IBM account as a `note` (no
+    account file), and the store as `empty`;
+  - `qivot where` named `<HOME>/Library/Application Support/qivot/qci.db` (per-user default);
+  - both runs had the same counts in every session (baseline `00` 510, `01` 10, `10` 3, `11`
+    477; candidate 513, 2, 7, 478; TVD 0.008);
+  - `qivot` was imported from the virtual environment's `site-packages`, no repository path
+    was on `sys.path`, and `direct_url.json` recorded the local file with the hash above (for
+    the wheel sessions);
+  - in the core-only environment (step 3, same `HOME`): `qiskit`, `qiskit_ibm_runtime` and
+    `qiskit_aer` were not importable; `qivot doctor` exited 0 with the `ibm` extra and the
+    saved account as `note`s and the store as `healthy, schema version 1, 2 runs`;
+    `qivot runs` and `qivot compare 'latest~1' latest` exited 0 and read the step-2 store;
+    `qivot run bell.py --backend fake_fez` exited 2 with
+    `error: this command needs the ibm extra: pip install 'qivot[ibm]'`, and the store's
+    SHA-256 was the same before and after.
+  - Dependency versions a new install resolved: qiskit 2.6.3, qiskit-ibm-runtime 0.50.1,
+    qiskit-aer 0.18.4, numpy 2.5.5, pydantic 2.14.4, typer 0.29.5, SQLAlchemy 2.1.10,
+    openqasm3 1.0.2. The development environment that runs the gates has qiskit 2.5.2,
+    qiskit-ibm-runtime 0.50.0, qiskit-aer 0.17.2 and older core versions.
+- **The hidden `.pth` problem did not appear in any non-editable install.** None of the
+  five `qivot-env` environments held a `.pth` file. With the `hidden` flag set on every entry
+  of `site-packages` (136 entries), `qivot runs` exited 0 and `python -v` reported no skipped
+  `.pth` file.
+- **The editable install.** The site.py of Homebrew 3.12.16, Homebrew 3.13.18 and Anaconda
+  3.13.9 each skips `.pth` files with the `UF_HIDDEN` flag, so the problem is not specific to
+  3.13 (section 2 and `CLAUDE.md` said 3.13). In a fresh clone outside `~/Documents`, on each
+  of the three, `pip install -e .` worked; with the flag set on `_editable_impl_qivot.pth`,
+  `import qivot` raised `ModuleNotFoundError`, `python -v` printed `Skipping hidden .pth file`,
+  and `qivot where` exited 1; after `chflags nohidden` the import worked again, and four
+  minutes later the flag was still clear. In the repository's own `.venv` (Anaconda 3.13.9,
+  under `~/Documents`, which is an iCloud Drive file-provider folder), as reported by the user:
+  earlier on 2026-12-24 the editable install could not import `qivot` with the flag set, still
+  could not after `chflags nohidden`, and the flag was not checked again then;
+  `PYTHONPATH=src` worked. Checked in this rehearsal at about 22:55 EST: the flag was set on all 133
+  entries of that `site-packages` (both `.pth` files among them) and on `bin/python3.13` and
+  `pyvenv.cfg`, and `python -v` skipped both `.pth` files. So the flag was present again, but
+  whether it returned after `chflags` or the earlier `chflags` did not take effect is not
+  known. That iCloud sets the flag is a hypothesis, not confirmed. The folder also held Finder-
+  or iCloud-style copies named `... 2.py` and `_editable_impl_qivot 2.pth`.
+- **Found for a new user, not changed here:**
+  - On stock macOS, `python3` is Apple's 3.9.6. Following the quickstart with it, pip 21.2.4
+    stopped with `ERROR: No matching distribution found for qiskit<3,>=2.5; extra == "ibm"`,
+    which does not say that the Python version is the reason. The README says "Python 3.12 or
+    3.13" but its command is `python3`.
+  - The quickstart's install line names PyPI, so it cannot run until the package is
+    published; part 1 substitutes the local file.
+  - Installing from the sdist downloads `hatchling` to build the wheel (build isolation), so
+    an sdist install needs network access to PyPI even when the sdist is local.
+  - For the same two runs, `qivot compare` and `qivot compare --observable bell=00,11` print
+    different sampling-floor figures (in one session p95 0.045, Monte Carlo p = 0.831, and
+    p95 0.047, p = 0.849). By design: the resampling seed is derived from the comparison ID,
+    which includes the observables. The output does not say so.
+  - pip prints a notice that a newer pip exists; harmless.
 
 ## Consequences
 
