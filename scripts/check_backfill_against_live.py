@@ -47,9 +47,9 @@ from verify_historical_calibration import (
     stored_live_snapshots,
 )
 
-from qci.core.hashing import hash_json
-from qci.domain.backend import SnapshotSource
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.core.hashing import hash_json
+from qivot.domain.backend import SnapshotSource
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 DEFAULT_STORE = Path.home() / ".qci-live" / "qci.db"
 ALL_LIVE = 10**9

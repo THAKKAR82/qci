@@ -1,7 +1,7 @@
 """CLI-level golden output of the three comparison commands (ADR 0009, section 6).
 
 Written before any R1b change under ``src/``. Each case stores its inputs in a temporary
-``QCI_HOME``, invokes the command through the Typer runner, and compares stdout with a file in
+``QIVOT_HOME``, invokes the command through the Typer runner, and compares stdout with a file in
 ``tests/golden/cli/`` byte for byte: ``<case>.json`` for ``--json`` and ``<case>.txt`` for the
 text output as it was before the summary existed.
 
@@ -10,17 +10,17 @@ Since the summary (ADR 0009, section 6), the default text output is the summary
 ``<case>.txt``. ``--json`` and ``--json --verbose`` print identical bytes. The ``.json`` and
 ``.txt`` files are unchanged since they were first written.
 
-- ``compare/``: ``qci compare`` over the runs of the 13 service-level scenarios
+- ``compare/``: ``qivot compare`` over the runs of the 13 service-level scenarios
   (``tests/test_compare_golden.py``).
-- ``snapshot_compare/``: ``qci snapshot compare`` over the CLI cases of
+- ``snapshot_compare/``: ``qivot snapshot compare`` over the CLI cases of
   ``tests/test_snapshot_compare.py`` on the committed ``ibm_fez`` fixture.
-- ``compare_run/``: ``qci snapshot compare-run`` over cases of
+- ``compare_run/``: ``qivot snapshot compare-run`` over cases of
   ``tests/test_run_snapshot_compare.py``. The seeded ``fake_fez`` run gets a fixed run ID and
   fixed package versions, so the files depend on neither a random ULID nor the installed
   versions. Its footprint still comes from the installed transpiler.
 
 To regenerate deliberately (never in a commit that changes ``src/``):
-``QCI_REGENERATE_GOLDEN=1 pytest tests/test_cli_golden.py``.
+``QIVOT_REGENERATE_GOLDEN=1 pytest tests/test_cli_golden.py``.
 """
 
 import os
@@ -34,12 +34,12 @@ from typer.testing import CliRunner
 
 import test_run_snapshot_compare as rsc
 import test_snapshot_compare as sc
-from qci.adapters.qiskit_ibm.calibration import extract_measurements
-from qci.cli.app import app
-from qci.domain.run import Run
-from qci.domain.snapshot import CalibrationSnapshot, SnapshotCapture
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.calibration import extract_measurements
+from qivot.cli.app import app
+from qivot.domain.run import Run
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from test_compare_golden import SCENARIOS
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "cli"
@@ -56,14 +56,14 @@ COMPARE_RUN_HINT = (
     "The compare_run goldens depend on the installed Qiskit transpiler: the seeded fake_fez "
     "run's physical footprint comes from transpiling examples/ghz_star.py, so a Qiskit upgrade "
     "can change it. If Qiskit changed, regenerate with "
-    "QCI_REGENERATE_GOLDEN=1 .venv/bin/pytest tests/test_cli_golden.py -k compare_run, then "
+    "QIVOT_REGENERATE_GOLDEN=1 .venv/bin/pytest tests/test_cli_golden.py -k compare_run, then "
     "review git diff tests/golden/cli/compare_run before committing: only the footprint and "
-    "the values it selects may change. Any other difference is a change in QCI."
+    "the values it selects may change. Any other difference is a change in Qivot."
 )
 
 
 def check_golden(path: Path, text: str, hint: str = "") -> None:
-    if os.environ.get("QCI_REGENERATE_GOLDEN") == "1":
+    if os.environ.get("QIVOT_REGENERATE_GOLDEN") == "1":
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     assert path.read_text(encoding="utf-8") == text, f"{path} differs. {hint}".strip()
@@ -103,7 +103,7 @@ def check_outputs(directory: Path, case: str, args: list[str], hint: str = "") -
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     path = tmp_path / "store"
     path.mkdir()
-    monkeypatch.setenv("QCI_HOME", str(path))
+    monkeypatch.setenv("QIVOT_HOME", str(path))
     yield path
 
 
@@ -133,7 +133,7 @@ def save_snapshots(home: Path, *snapshots: CalibrationSnapshot) -> None:
         repository.close()
 
 
-# --- qci compare -------------------------------------------------------------------------------
+# --- qivot compare -------------------------------------------------------------------------------
 
 
 def compare_args(name: str) -> list[str]:
@@ -157,7 +157,7 @@ def test_compare_cli_matches_golden_files(compare_store: str) -> None:
     check_outputs(GOLDEN / "compare", compare_store, compare_args(compare_store))
 
 
-# --- qci snapshot compare ----------------------------------------------------------------------
+# --- qivot snapshot compare ----------------------------------------------------------------------
 
 SNAPSHOT_CASES: dict[str, list[str]] = {
     "mismatch_allowed": [
@@ -196,7 +196,7 @@ def test_snapshot_compare_cli_matches_golden_files(snapshot_store: Path, case: s
     check_outputs(GOLDEN / "snapshot_compare", case, args)
 
 
-# --- qci snapshot compare-run ------------------------------------------------------------------
+# --- qivot snapshot compare-run ------------------------------------------------------------------
 
 
 def pinned_fake_fez_run() -> Run:
@@ -234,7 +234,10 @@ def test_compare_run_cli_matches_golden_files(run_snapshot_store: Path, case: st
     check_outputs(GOLDEN / "compare_run", case, args, COMPARE_RUN_HINT)
 
 
-def test_a_differing_compare_run_golden_explains_its_dependency(tmp_path: Path) -> None:
+def test_a_differing_compare_run_golden_explains_its_dependency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("QIVOT_REGENERATE_GOLDEN", raising=False)
     path = tmp_path / "golden.txt"
     path.write_text("old\n", encoding="utf-8")
     with pytest.raises(AssertionError) as info:
@@ -242,7 +245,8 @@ def test_a_differing_compare_run_golden_explains_its_dependency(tmp_path: Path) 
     message = str(info.value)
     assert "depend on the installed Qiskit transpiler" in message
     assert (
-        "QCI_REGENERATE_GOLDEN=1" in message and "git diff tests/golden/cli/compare_run" in message
+        "QIVOT_REGENERATE_GOLDEN=1" in message
+        and "git diff tests/golden/cli/compare_run" in message
     )
 
 

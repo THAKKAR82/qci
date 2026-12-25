@@ -1,6 +1,6 @@
 # Website
 
-The static landing page for QCI: `index.html`, with `styles.css`, its scripts (`script.js`,
+The static landing page for Qivot: `index.html`, with `styles.css`, its scripts (`script.js`,
 `terminal.js`, `bloch-sphere.js`, `qubits.js`, `quotes.js`) and the data in `portraits/`.
 `site-config.js` holds the outbound links and must stay free of secrets.
 

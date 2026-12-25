@@ -2,10 +2,10 @@
 
 import math
 
-from qci.compare.summary import METHOD, METHOD_VERSION, ParameterMagnitude, magnitudes
-from qci.domain.comparison import ComparisonPolicy, ParameterComparison, ResourceKind
-from qci.domain.metric import EvidenceKind
-from qci.services.compare_service import ENGINE_VERSION
+from qivot.compare.summary import METHOD, METHOD_VERSION, ParameterMagnitude, magnitudes
+from qivot.domain.comparison import ComparisonPolicy, ParameterComparison, ResourceKind
+from qivot.domain.metric import EvidenceKind
+from qivot.services.compare_service import ENGINE_VERSION
 
 
 def qubit(

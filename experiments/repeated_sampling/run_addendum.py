@@ -2,7 +2,7 @@
 
 Usage (from the repository root, on a clean, committed tree):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp-addendum \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp-addendum \
         .venv/bin/python experiments/repeated_sampling/run_addendum.py
 
 Refuses to run if the git working tree is dirty (or its state is unknown), so every run records
@@ -28,13 +28,13 @@ from common import (
     store_dir,
 )
 
-from qci.adapters.qiskit_ibm import QiskitIbmAdapter
-from qci.domain.circuit import CompileConfig
-from qci.domain.execution import ExecutionConfig
-from qci.domain.run import RunStatus
-from qci.provenance.git import collect_git
-from qci.services.run_service import RunRequest, RunService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+from qivot.domain.circuit import CompileConfig
+from qivot.domain.execution import ExecutionConfig
+from qivot.domain.run import RunStatus
+from qivot.provenance.git import collect_git
+from qivot.services.run_service import RunRequest, RunService
+from qivot.storage.sqlite import SqliteRunRepository
 
 
 def _run(service: RunService, opt: int, seed_transpiler: int, seed_simulator: int) -> str:
@@ -62,7 +62,7 @@ def main() -> int:
         return 2
     if db_path(ADDENDUM_STORE).exists() or manifest_path(ADDENDUM_STORE).exists():
         print(
-            f"error: {store_dir(ADDENDUM_STORE)} is not empty; use a fresh QCI_HOME",
+            f"error: {store_dir(ADDENDUM_STORE)} is not empty; use a fresh QIVOT_HOME",
             file=sys.stderr,
         )
         return 2

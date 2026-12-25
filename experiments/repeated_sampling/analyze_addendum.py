@@ -2,11 +2,11 @@
 
 Usage (from the repository root, after run_addendum.py):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp-addendum \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp-addendum \
         .venv/bin/python experiments/repeated_sampling/analyze_addendum.py \
         > .qci-exp-addendum/results.md
 
-Writes Markdown tables to stdout and the full numbers to ``$QCI_HOME/results.json``. Each run
+Writes Markdown tables to stdout and the full numbers to ``$QIVOT_HOME/results.json``. Each run
 is compared through ``CompareService`` against the transpiler-seed-0 run of its level. The P6
 marking rule is the one pre-registered in docs/experiments/2026-10-repeated-sampling.md, and
 is applied here mechanically.
@@ -21,11 +21,11 @@ from typing import Any
 from analyze import Row, compare_pair, counts_of, deciles, f4, population, table
 from common import ADDENDUM_STORE, ADDENDUM_TRANSPILER_SEEDS, db_path, manifest_path, store_dir
 
-from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
-from qci.domain.run import Run
-from qci.services.compare_service import CompareService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+from qivot.domain.run import Run
+from qivot.services.compare_service import CompareService
+from qivot.storage.sqlite import SqliteRunRepository
 
 P6_MIN_PAIRS = 5
 P6_TAIL = 0.025

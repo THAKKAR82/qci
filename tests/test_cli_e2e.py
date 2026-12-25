@@ -8,11 +8,11 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import StubAdapter
-from qci.cli.app import app
-from qci.domain.circuit import CompileConfig
-from qci.domain.execution import ExecutionConfig
-from qci.services.run_service import RunRequest, RunService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.cli.app import app
+from qivot.domain.circuit import CompileConfig
+from qivot.domain.execution import ExecutionConfig
+from qivot.services.run_service import RunRequest, RunService
+from qivot.storage.sqlite import SqliteRunRepository
 
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"
@@ -41,7 +41,7 @@ def _mask(record: dict[str, Any]) -> dict[str, Any]:
 
 @pytest.fixture
 def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CliRunner:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return CliRunner()
 
 
@@ -118,7 +118,7 @@ def test_bell_workflow_is_captured_persisted_and_deterministic(runner: CliRunner
 def test_raw_backend_payloads_are_preserved_verbatim(runner: CliRunner) -> None:
     from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
 
-    from qci.adapters.qiskit_ibm.jsonable import to_jsonable
+    from qivot.adapters.qiskit_ibm.jsonable import to_jsonable
 
     record = _show_json(runner, _run_bell(runner))
     raw = record["backend_snapshot"]["provider_raw"]
@@ -135,7 +135,7 @@ def test_unknown_backend_is_recorded_as_failed_run(runner: CliRunner) -> None:
     record = _show_json(runner, run_id)
     assert record["status"] == "failed"
     assert record["error"]["stage"] == "resolve_backend"
-    assert record["error"]["error_type"] == "qci.core.errors.UnknownBackendError"
+    assert record["error"]["error_type"] == "qivot.core.errors.UnknownBackendError"
 
 
 def test_failed_execution_run_is_displayed_by_show(runner: CliRunner, tmp_path: Path) -> None:

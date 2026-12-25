@@ -1,4 +1,4 @@
-"""``qci doctor`` (ADR 0009, section 4): every outcome of every check, with injected inputs."""
+"""``qivot doctor`` (ADR 0009, section 4): every outcome of every check, with injected inputs."""
 
 import json
 import sqlite3
@@ -8,19 +8,19 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import qci
+import qivot
 from conftest import REAL_ACCOUNT_LIST, make_run
-from qci.adapters.qiskit_ibm import live
-from qci.adapters.qiskit_ibm.extra import SDK_MODULES
-from qci.cli import doctor
-from qci.cli.app import app
-from qci.storage.location import StoreLocation
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import live
+from qivot.adapters.qiskit_ibm.extra import SDK_MODULES
+from qivot.cli import doctor
+from qivot.cli.app import app
+from qivot.storage.location import StoreLocation
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from test_store_read_only import _save_snapshot
 
 VERSIONS = {
-    "bloq-qci": qci.__version__,
+    "qivot": qivot.__version__,
     "pydantic": "2.12.0",
     "typer": "0.20.0",
     "sqlalchemy": "2.0.0",
@@ -38,8 +38,8 @@ def inputs(tmp_path: Path, **changes: object) -> doctor.DoctorInputs:
         version_of=VERSIONS.get,
         missing_sdk_modules=lambda: [],
         account_lister=lambda: [live.DEFAULT_ACCOUNT],
-        location=StoreLocation(tmp_path / "store", "QCI_HOME"),
-        legacy=None,
+        location=StoreLocation(tmp_path / "store", "QIVOT_HOME"),
+        legacy=[],
     )
     return replace(base, **changes)  # type: ignore[arg-type]
 
@@ -85,13 +85,13 @@ def test_python(version: tuple[int, int, int], outcome: str) -> None:
 
 def test_package() -> None:
     assert doctor.check_package(VERSIONS.get) == doctor.Check(
-        "ok", "package", f"bloq-qci {qci.__version__}"
+        "ok", "package", f"qivot {qivot.__version__}"
     )
-    stale = doctor.check_package({**VERSIONS, "bloq-qci": "0.0.9"}.get)
+    stale = doctor.check_package({**VERSIONS, "qivot": "0.0.9"}.get)
     assert stale.outcome == "problem"
-    assert "bloq-qci 0.0.9" in stale.detail and qci.__version__ in stale.detail
+    assert "qivot 0.0.9" in stale.detail and qivot.__version__ in stale.detail
     absent = doctor.check_package(lambda name: None)
-    assert absent.outcome == "problem" and "no bloq-qci distribution" in absent.detail
+    assert absent.outcome == "problem" and "no qivot distribution" in absent.detail
 
 
 # --- core dependencies ---------------------------------------------------------------------------
@@ -114,7 +114,7 @@ def test_ibm_extra_installed_missing_and_partial(tmp_path: Path) -> None:
     none = doctor.run_checks(inputs(tmp_path, missing_sdk_modules=lambda: list(SDK_MODULES)))
     note = one(none, "ibm extra")
     assert note.outcome == "note"
-    assert "qci run" in note.detail and "pip install 'bloq-qci[ibm]'" in note.detail
+    assert "qivot run" in note.detail and "pip install 'qivot[ibm]'" in note.detail
     account = one(none, "saved IBM account")
     assert account == doctor.Check(
         "note", "saved IBM account", "not checked: the ibm extra is not installed"
@@ -162,7 +162,7 @@ def account_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "qiskit" / "qiskit-ibm.json"
     monkeypatch.setattr(management, "_DEFAULT_ACCOUNT_CONFIG_JSON_FILE", str(path))
     monkeypatch.setattr(AccountManager, "list", REAL_ACCOUNT_LIST[0])
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return path
 
 
@@ -225,7 +225,7 @@ def test_no_account_file_is_never_created(account_file: Path) -> None:
 
 
 def _store_lines(tmp_path: Path) -> tuple[list[doctor.Check], bytes | None]:
-    location = StoreLocation(tmp_path / "store", "QCI_HOME")
+    location = StoreLocation(tmp_path / "store", "QIVOT_HOME")
     before = location.db.read_bytes() if location.db.exists() else None
     checks = by_name(doctor.run_checks(inputs(tmp_path, location=location)), "store")
     after = location.db.read_bytes() if location.db.exists() else None
@@ -240,7 +240,7 @@ def test_store_empty_when_absent(tmp_path: Path) -> None:
         ("ok", "runs empty"),
         ("ok", "snapshots empty"),
     ]
-    assert checks[0].detail.endswith(f"{tmp_path / 'store' / 'qci.db'} (QCI_HOME)")
+    assert checks[0].detail.endswith(f"{tmp_path / 'store' / 'qci.db'} (QIVOT_HOME)")
 
 
 def test_store_healthy_runs_and_empty_snapshots(tmp_path: Path) -> None:
@@ -295,7 +295,7 @@ def test_store_other_schema_version_runs(tmp_path: Path) -> None:
     checks, _ = _store_lines(tmp_path)
     assert checks[0].outcome == "problem"
     assert checks[0].detail.startswith("runs other schema version: ")
-    assert "db_schema 99; this QCI supports 1" in checks[0].detail
+    assert "db_schema 99; this Qivot supports 1" in checks[0].detail
 
 
 def test_store_other_schema_version_snapshots(tmp_path: Path) -> None:
@@ -304,7 +304,7 @@ def test_store_other_schema_version_snapshots(tmp_path: Path) -> None:
     _sql(db, "update schema_meta set value = '7' where key = 'snapshot_db_schema'")
     checks, _ = _store_lines(tmp_path)
     assert checks[1].outcome == "problem"
-    assert "snapshot_db_schema 7; this QCI supports 1 and 2" in checks[1].detail
+    assert "snapshot_db_schema 7; this Qivot supports 1 and 2" in checks[1].detail
 
 
 def test_legacy_store_is_a_note_with_its_health(tmp_path: Path) -> None:
@@ -313,7 +313,7 @@ def test_legacy_store_is_a_note_with_its_health(tmp_path: Path) -> None:
     repository.save(make_run("A"))
     repository.close()
     before = (legacy / "qci.db").read_bytes()
-    check = one(doctor.run_checks(inputs(tmp_path, legacy=legacy)), "legacy store")
+    check = one(doctor.run_checks(inputs(tmp_path, legacy=[legacy])), "legacy store")
     assert check.outcome == "note"
     assert "runs healthy, schema version 1, 1 runs; snapshots empty" in check.detail
     assert (legacy / "qci.db").read_bytes() == before
@@ -340,7 +340,7 @@ def test_exit_codes(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_doctor_on_the_store_leaves_its_bytes_unchanged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path))
     monkeypatch.setattr(live, "saved_account_names", lambda: [live.DEFAULT_ACCOUNT])
     repository = SqliteRunRepository(tmp_path / "qci.db")
     repository.save(make_run("A"))

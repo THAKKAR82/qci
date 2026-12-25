@@ -1,4 +1,4 @@
-"""End-to-end `qci compare` on real runs against the local IBM fake backend."""
+"""End-to-end `qivot compare` on real runs against the local IBM fake backend."""
 
 import json
 import re
@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import app
-from qci.domain.comparison import Comparison
+from qivot.cli.app import app
+from qivot.domain.comparison import Comparison
 
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"
@@ -22,7 +22,7 @@ M1_4B_WORDS = re.compile(
 
 @pytest.fixture
 def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CliRunner:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return CliRunner()
 
 

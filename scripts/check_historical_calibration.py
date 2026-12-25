@@ -17,7 +17,7 @@ import argparse
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from qci.adapters.qiskit_ibm.live import DEFAULT_ACCOUNT, create_service, quiet_client_logs
+from qivot.adapters.qiskit_ibm.live import DEFAULT_ACCOUNT, create_service, quiet_client_logs
 
 
 def _date(properties: Any) -> str:

@@ -21,10 +21,10 @@ from export_manifest import (
 from history_analysis import FOOTPRINTS, StoreReader, all_keys, build_set, dense_grid, sparse_grid
 from test_calibration_history import E_D, FEZ_QUBITS, D, StoreBuilder, build_experiment, m
 
-from qci.domain.backend import SnapshotSource
-from qci.domain.provenance import GitProvenance
-from qci.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.domain.backend import SnapshotSource
+from qivot.domain.provenance import GitProvenance
+from qivot.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 H = timedelta(hours=1)
 CAPTURED = datetime(2026, 10, 20, 12, tzinfo=UTC)

@@ -6,9 +6,9 @@ import pytest
 from qiskit import QuantumCircuit, qasm3, transpile
 from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
 
-from qci.compare.footprint import extract_footprint
-from qci.domain.circuit import Layout
-from qci.domain.comparison import FootprintStatus
+from qivot.compare.footprint import extract_footprint
+from qivot.domain.circuit import Layout
+from qivot.domain.comparison import FootprintStatus
 
 BACKEND = FakeSherbrooke()
 

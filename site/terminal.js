@@ -1,7 +1,7 @@
-// "Try it." terminal demo: click a qci command, watch it type, then zoom onto what matters.
-// The layouts mirror the real qci screens: the plain `qci run` output, the "Runs" and "Show run"
-// browser panels, and the side-by-side BASELINE │ CANDIDATE compare view with qci's section names
-// and field labels (src/qci/cli/render_compare.py). The run IDs, hashes and values are made up.
+// "Try it." terminal demo: click a qivot command, watch it type, then zoom onto what matters.
+// The layouts mirror the real Qivot screens: the plain `qivot run` output, the "Runs" and "Show run"
+// browser panels, and the side-by-side BASELINE │ CANDIDATE compare view with Qivot's section names
+// and field labels (src/qivot/cli/render_compare.py). The run IDs, hashes and values are made up.
 // TODO: swap in captured output from a real run once the interactive browser ships.
 
 const section = document.querySelector(".demo");
@@ -24,7 +24,7 @@ if (section) {
   const plain = (text, cls = "", hi = false) => ({ parts: [t(text, cls)], hi });
   const field = (label, value) => ({ parts: [t(`${label}:`.padEnd(13), "muted"), t(value)] });
 
-  // Box-drawn panel like the qci browser: ┌ Title ─┐, rows, ├─┤, footer, └─┘.
+  // Box-drawn panel like the Qivot browser: ┌ Title ─┐, rows, ├─┤, footer, └─┘.
   function panel(title, rows, footer, width) {
     const inner = width - 4;
     const pad = (s) => s + " ".repeat(Math.max(0, inner - [...s].length));
@@ -41,15 +41,15 @@ if (section) {
 
   const COMMANDS = {
     run: {
-      typed: "qci run examples/bell.py --backend fake_sherbrooke --seed 7",
+      typed: "qivot run examples/bell.py --backend fake_sherbrooke --seed 7",
       lines: [
         plain(RUN_B, "", true),
-        { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qci show ${RUN_B.slice(0, 12)}…`)], hi: true },
+        { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B.slice(0, 12)}…`)], hi: true },
       ],
       callout: "Every run gets a record: the code, the settings, the hardware and the results.",
     },
     runs: {
-      typed: "qci runs",
+      typed: "qivot runs",
       lines: panel("Runs", [
         { parts: [t("RUN ID                      CREATED (UTC)        STATUS     WORKLOAD", "muted")] },
         { parts: [t("BACKEND                     COMMIT", "muted")] },
@@ -62,9 +62,9 @@ if (section) {
       ], "1-3/3  ↑/↓ PgUp/PgDn scroll • Backspace returns", 70),
       callout: "The same program, run twice. Let's see what's different.",
     },
-    // A condensed version of the real `qci show` output: the same sections, one line each.
+    // A condensed version of the real `qivot show` output: the same sections, one line each.
     show: {
-      typed: `qci show ${RUN_B}`,
+      typed: `qivot show ${RUN_B}`,
       lines: [
         { parts: [t(`Run ${RUN_B}`), t("   status: ", "muted"), t("succeeded", "ok")] },
         field("Workload", "bell · examples/bell.py · entrypoint: build"),
@@ -80,7 +80,7 @@ if (section) {
     },
   };
 
-  // `qci compare`: the side-by-side view. Each row is baseline │ candidate; `*` marks a changed field.
+  // `qivot compare`: the side-by-side view. Each row is baseline │ candidate; `*` marks a changed field.
   const COL = 37;
   const cell = (text) => text.slice(0, COL).padEnd(COL);
   const header = (title, status) => ({ parts: [t(`  ${title}  `), t(`[${status}]`, status === "changed" ? "changed" : "muted")] });
@@ -148,7 +148,7 @@ if (section) {
         missing("unavailable: candidate calibration"),
       ],
       tvd: "0.025",
-      callout: "One run didn't save the machine's condition, so qci says it can't compare it.",
+      callout: "One run didn't save the machine's condition, so Qivot says it can't compare it.",
     },
   };
 
@@ -162,7 +162,7 @@ if (section) {
       { parts: [t(`  tvd = ${s.tvd}`)], hi: Boolean(s.highlightResult) },
       { parts: [t("* changed  ↑/↓ PgUp/PgDn scroll  f expand/shrink", "muted")] },
     ];
-    return { typed: `qci compare ${RUN_A.slice(0, 12)} ${RUN_B.slice(0, 12)}`, lines, callout: s.callout };
+    return { typed: `qivot compare ${RUN_A.slice(0, 12)} ${RUN_B.slice(0, 12)}`, lines, callout: s.callout };
   }
 
   const buttons = [...section.querySelectorAll("[data-cmd]")];
@@ -309,7 +309,7 @@ if (section) {
   // Idle prompt with a blinking cursor until something plays.
   body.append(promptLine());
 
-  // Auto-play `qci compare` (Code edited) once, the first time the terminal is half visible.
+  // Auto-play `qivot compare` (Code edited) once, the first time the terminal is half visible.
   new IntersectionObserver(([entry], observer) => {
     if (entry.intersectionRatio < 0.5 || autoPlayed) return;
     observer.disconnect();

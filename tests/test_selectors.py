@@ -7,16 +7,16 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import make_run, physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.core.selectors import (
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.core.selectors import (
     Entry,
     SelectorAmbiguousError,
     SelectorNotFoundError,
     SelectorUsageError,
     resolve,
 )
-from qci.domain.run import RunError, RunStage, RunStatus
+from qivot.domain.run import RunError, RunStage, RunStatus
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import _qubit, derive, fez
 
@@ -149,8 +149,8 @@ RECALIBRATED = datetime(2026, 10, 20, tzinfo=UTC)
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Runs: FAKE_FEZ_RUN_ID (newest), CAND_ID, BASE_ID. Snapshots of ibm_fez: OLD_ID (the
     fixture's calibration), and NEW_ID (calibrated later, but captured a day earlier, so
-    ``qci snapshots`` lists it second)."""
-    monkeypatch.setenv("QCI_HOME", str(tmp_path))
+    ``qivot snapshots`` lists it second)."""
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path))
     monkeypatch.setattr(live, "load_account_secrets", lambda name: [])
     monkeypatch.chdir(tmp_path)
     qasm = physical_bell_qasm(1, 0)

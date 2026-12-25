@@ -13,11 +13,11 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from qci.cli.app import app
-from qci.core.errors import DamagedStoreError, SchemaVersionError
-from qci.domain.snapshot import SnapshotCapture
-from qci.storage import snapshots as snapshot_storage
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.cli.app import app
+from qivot.core.errors import DamagedStoreError, SchemaVersionError
+from qivot.domain.snapshot import SnapshotCapture
+from qivot.storage import snapshots as snapshot_storage
+from qivot.storage.snapshots import SqliteSnapshotRepository
 from snapshot_store_v1 import V1_CAPTURES, V1_SNAPSHOTS, build_v1_store, dump
 from snapshot_stubs import captured
 
@@ -77,7 +77,7 @@ def test_read_only_commands_on_a_schema_1_store_write_nothing(
     v1: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, db = v1
-    monkeypatch.setenv("QCI_HOME", str(db.parent))
+    monkeypatch.setenv("QIVOT_HOME", str(db.parent))
     before = db.read_bytes()
     runner = CliRunner()
     shown = runner.invoke(app, ["snapshot", "show", V1_SNAPSHOTS[0]])
@@ -235,7 +235,7 @@ def test_another_version_names_both_supported_versions(v1: tuple[Path, Path]) ->
     _sql(db, "update schema_meta set value = '3' where key = 'snapshot_db_schema'")
     before = db.read_bytes()
     for read_only in (True, False):
-        with pytest.raises(SchemaVersionError, match="this QCI supports 1 and 2"):
+        with pytest.raises(SchemaVersionError, match="this Qivot supports 1 and 2"):
             SqliteSnapshotRepository(db, read_only=read_only)
     assert db.read_bytes() == before
 
@@ -251,7 +251,7 @@ def test_listing_and_show_output_of_an_existing_store_is_unchanged_by_the_upcast
     v1: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, db = v1
-    monkeypatch.setenv("QCI_HOME", str(db.parent))
+    monkeypatch.setenv("QIVOT_HOME", str(db.parent))
     runner = CliRunner()
     commands = [["snapshots"], *[["snapshot", "show", s] for s in V1_SNAPSHOTS]]
     before = [runner.invoke(app, args).stdout for args in commands]

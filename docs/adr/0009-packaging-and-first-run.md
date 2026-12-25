@@ -1,5 +1,7 @@
 # ADR 0009: Packaging and first-run usability
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 - **Status:** Accepted (2026-10-20), with the user's answers to six review questions: the
   copyright holder is "The QCI Authors" (section 1); license agreements are recorded as pull
   request comments and future contributions use the Developer Certificate of Origin

@@ -1,5 +1,7 @@
 # ADR 0003: Immutable, versioned run records
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 - **Status:** Accepted
 - **Date:** 2026-10-01
 

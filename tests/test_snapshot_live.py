@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 
 from conftest import ForbiddenInTestsError
-from qci.adapters.qiskit_ibm import live
-from qci.adapters.qiskit_ibm.live import IbmLiveCalibrationSource
-from qci.core.errors import CaptureRejectedError
-from qci.domain.backend import SnapshotSource
-from qci.services.snapshot_service import SnapshotService
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.adapters.qiskit_ibm import live
+from qivot.adapters.qiskit_ibm.live import IbmLiveCalibrationSource
+from qivot.core.errors import CaptureRejectedError
+from qivot.domain.backend import SnapshotSource
+from qivot.services.snapshot_service import SnapshotService
+from qivot.storage.snapshots import SqliteSnapshotRepository
 from snapshot_stubs import CALIBRATED, SENTINELS, StubBackend, StubFactory, stub_properties
 
 

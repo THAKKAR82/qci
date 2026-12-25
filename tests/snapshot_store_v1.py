@@ -10,9 +10,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from conftest import make_run
-from qci.domain.snapshot import CalibrationSnapshot
-from qci.services.snapshot_service import snapshot_content_hash
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.domain.snapshot import CalibrationSnapshot
+from qivot.services.snapshot_service import snapshot_content_hash
+from qivot.storage.sqlite import SqliteRunRepository
 from snapshot_stubs import CALIBRATED, captured
 
 V1_DDL = (

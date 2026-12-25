@@ -4,9 +4,9 @@ import copy
 
 from pydantic import JsonValue
 
-from qci.adapters.qiskit_ibm.redact import REDACTION_TAG, SENSITIVE_KEYS, redact_payload
-from qci.core.hashing import canonical_json
-from qci.services.run_service import sanitize_error_message
+from qivot.adapters.qiskit_ibm.redact import REDACTION_TAG, SENSITIVE_KEYS, redact_payload
+from qivot.core.hashing import canonical_json
+from qivot.services.run_service import sanitize_error_message
 
 RULE_B_SENTINELS = {
     "crn": "crn:v1:bluemix:public:quantum-computing:us-east:a/SENTINEL-B-CRN::",

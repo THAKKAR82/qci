@@ -20,7 +20,7 @@ python -m venv .venv && .venv/Scripts/python.exe -m pip install -e '.[ibm,dev]'
 .venv/Scripts/ruff.exe format --check .
 .venv/Scripts/python.exe -m mypy --strict src tests scripts
 MYPYPATH='src;experiments/repeated_sampling;experiments/calibration_history' .venv/Scripts/python.exe -m mypy --strict experiments
-.venv/Scripts/python.exe -m pytest -q --basetemp="$TEMP/qci-pytest"
+.venv/Scripts/python.exe -m pytest -q --basetemp="$TEMP/qivot-pytest"
 git diff main...HEAD -U0 -- src docs README.md | grep -E '^\+' | grep -v '^+++' | grep -n -i -E 'better|worse|regress|improv|degrad|\bpass|fail|significan|verdict|caus' || echo "neutral-wording check: no hits"
 ```
 
@@ -42,16 +42,17 @@ running mypy. When `CLAUDE.md` adds an experiment directory to `MYPYPATH`, add i
 
 ## Store location on Windows
 
-Without `QCI_HOME`, the store is `%LOCALAPPDATA%\qci\qci.db`, or `~\AppData\Local\qci\qci.db`
-when `LOCALAPPDATA` is unset (ADR 0009, section 3). It is local, not roaming. `qci where`
+Without `QIVOT_HOME`, the store is `%LOCALAPPDATA%\qivot\qci.db`, or `~\AppData\Local\qivot\qci.db`
+when `LOCALAPPDATA` is unset (ADR 0009, section 3). It is local, not roaming. `qivot where`
 prints the path in use. Tests never use it: `tests/conftest.py` gives every test a fresh empty
-`HOME` and `USERPROFILE` and removes `LOCALAPPDATA`, `XDG_DATA_HOME` and `QCI_HOME`.
+`HOME` and `USERPROFILE` and removes `LOCALAPPDATA`, `XDG_DATA_HOME`, `QIVOT_HOME` and
+`QCI_HOME`.
 
 ## Running the CLI
 
-Use the `qci` console script, `.venv/Scripts/qci.exe`. `python -m qci.cli.app` exits 0 with
+Use the `qivot` console script, `.venv/Scripts/qivot.exe`. `python -m qivot.cli.app` exits 0 with
 no output, because `cli/app.py` defines `main()` without a `__main__` guard, and there is no
-`qci/__main__.py`.
+`qivot/__main__.py`.
 
 ## Website
 

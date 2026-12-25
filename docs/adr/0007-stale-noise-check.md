@@ -1,5 +1,7 @@
 # ADR 0007: Stale-noise check (fake calibration against a live snapshot)
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 - **Status:** Accepted (2026-10-16), with five amendments: a limitation line on calibration
   data versus a simulator's noise model (section 7), the command name confirmed (section 6),
   three mapping entries verified offline (section 2), device-wide lists moved to the backlog

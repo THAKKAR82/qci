@@ -1,10 +1,14 @@
 # PLAN
 
 **Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1c
-(clean-machine install test and TestPyPI release, run by the user).** R1b is done
-(2026-10-20, branch `feat/r1b-packaging`: distribution `bloq-qci` 0.1.0, the `ibm` extra, the
-per-user store, `qci where`, `qci doctor`, selectors and summary-first comparison output;
-ADR 0009 section 10, with the dated clarifications and findings recorded there). R1a is
+(clean-machine install test and TestPyPI release, run by the user).** The rename to Qivot is
+done (2026-12-24, branch `chore/rename-qivot`, [ADR 0010](docs/adr/0010-rename-to-qivot.md)):
+the distribution, the command and the import package are `qivot`, the store variable is
+`QIVOT_HOME` (`QCI_HOME` still honored), and every stored or hashed identifier is unchanged.
+R1b is done (2026-10-20, branch `feat/r1b-packaging`, squash-merged as `18ae462`: distribution
+`bloq-qci` 0.1.0, the `ibm` extra, the per-user store, `qci where`, `qci doctor`, selectors and
+summary-first comparison output; ADR 0009 section 10, with the dated clarifications and
+findings recorded there). R1a is
 done: [ADR 0009](docs/adr/0009-packaging-and-first-run.md)
 accepted 2026-10-20 with the user's answers (branch `docs/r1a-packaging-design`).
 M1.5 (historical backfill) is done. The M1.5d data manifest and
@@ -845,17 +849,18 @@ shasum -a 256 ~/.qci-live/qci.db
 
 ## R1: Release 1, packaging and first-run usability
 
-**Goal:** a new user installs QCI from PyPI with one command, runs and compares two
+**Goal:** a new user installs Qivot from PyPI with one command, runs and compares two
 simulations offline within about five minutes, and optionally compares a run with live
 calibration. Packaging, store location and presentation only: comparison rules, record
 schemas and JSON output are unchanged.
 
 Designed in [ADR 0009](docs/adr/0009-packaging-and-first-run.md), accepted 2026-10-20 with
-the user's answers to six review questions. Its sections resolve:
+the user's answers to six review questions. Its sections resolve (names as renamed by
+[ADR 0010](docs/adr/0010-rename-to-qivot.md); ADR 0009 says `bloq-qci`, `qci` and `QCI_HOME`):
 
-1. **Distribution:** PyPI name `bloq-qci`, import name `qci`, command `qci`, version `0.1.0`
-   single-sourced from `qci.__version__`. Apache-2.0 with `LICENSE`, `NOTICE` ("Copyright
-   2026 The QCI Authors", the commit authors in the git history; see `AUTHORS`) and PEP 639
+1. **Distribution:** PyPI name `qivot`, import name `qivot`, command `qivot`, version `0.1.0`
+   single-sourced from `qivot.__version__`. Apache-2.0 with `LICENSE`, `NOTICE` ("Copyright
+   2026 The Qivot Authors", the commit authors in the git history; see `AUTHORS`) and PEP 639
    metadata. `LICENSE` and `NOTICE` are on `main` (PR #5, 2026-10-20), and `toorha` and
    `dhruvhptl` recorded their agreement as comments on PR #5 on 2026-10-20, so the NOTICE
    needs no `site/` exclusion and the licensing gate is met. Future
@@ -869,18 +874,18 @@ the user's answers to six review questions. Its sections resolve:
    0.51 for 0.1.0, `qiskit-aer`) for `run`, `snapshot capture`, `snapshot backfill` and
    `snapshot export`, which exit 2 without it. Non-editable installs are the documented user
    path, which avoids the macOS hidden `.pth` problem.
-3. **Store:** per user (`~/Library/Application Support/qci` on macOS, `%LOCALAPPDATA%\qci` on
-   Windows, `$XDG_DATA_HOME/qci` or `~/.local/share/qci` elsewhere), `QCI_HOME` still
-   overriding, and `qci where`. An existing `./.qci/qci.db` gets a stderr note with the exact
-   `QCI_HOME` command; nothing is moved or copied (resolves D5 when accepted).
-4. **`qci doctor`:** Python, package and dependency versions, the `ibm` extra, the saved
+3. **Store:** per user (`~/Library/Application Support/qivot` on macOS, `%LOCALAPPDATA%\qivot` on
+   Windows, `$XDG_DATA_HOME/qivot` or `~/.local/share/qivot` elsewhere), `QIVOT_HOME` still
+   overriding, and `qivot where`. An existing `./.qci/qci.db` gets a stderr note with the exact
+   `QIVOT_HOME` command; nothing is moved or copied (resolves D5 when accepted).
+4. **`qivot doctor`:** Python, package and dependency versions, the `ibm` extra, the saved
    account by name only, and read-only store health (empty, healthy, damaged, other schema
    version). Exit 0 without a problem, 1 with one, 2 for usage.
 5. **Selectors:** `ID`, an 8-or-more-character unique `PREFIX`, or
    `[BACKEND:]latest[~N]` (runs in listing order; snapshots by provider stamp, backend
    required). Ambiguity exits 1 with the candidates listed.
-6. **Summary-first text:** `qci compare`, `qci snapshot compare` and
-   `qci snapshot compare-run` print a summary with key statistics and per-parameter
+6. **Summary-first text:** `qivot compare`, `qivot snapshot compare` and
+   `qivot snapshot compare-run` print a summary with key statistics and per-parameter
    calibration magnitudes (absolute and relative deltas, labeled calculated); `--verbose`
    adds today's full text, byte for byte. JSON and golden files are unchanged, guaranteed by
    CLI-level goldens committed before any `src/` change.
@@ -900,7 +905,7 @@ Sub-steps, each reviewed separately:
 - **R1b: implementation (DONE 2026-10-20, branch `feat/r1b-packaging`),** with offline
   tests. Commit
   order: CLI-level golden files first, on unmodified `src/` (ADR 0009 section 6); then
-  packaging and license; then store location, `qci where` and `qci doctor`; then selectors;
+  packaging and license; then store location, `qivot where` and `qivot doctor`; then selectors;
   then the summary. Docs that describe `./.qci` or the editable install as the user path
   (`CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/architecture.md`, `docs/data-model.md`) are
   updated in the same step, and `CHANGELOG.md` is created.
@@ -917,6 +922,9 @@ Sub-steps, each reviewed separately:
   PyPI.
 
 ### R1b acceptance criteria (approved 2026-10-20; ADR 0009 section 10)
+
+These criteria are a completed record and keep the names of the time (`bloq-qci`, `qci`,
+`QCI_HOME`); ADR 0010 renamed them after R1b.
 
 Commit order and provenance:
 
@@ -1056,8 +1064,10 @@ Docs:
 
 Part 1, local clean-machine test (no gate):
 
-- [ ] Before part 2: the name `bloq-qci` is unclaimed on PyPI and TestPyPI, and a search of
-      PyPI for distributions shipping a top-level `qci` package is recorded.
+- [ ] Immediately before the first upload (part 2): the name `qivot` is unclaimed on PyPI and
+      TestPyPI, and a search of PyPI for distributions shipping a top-level `qivot` package is
+      recorded. (`qivot` returned 404 on PyPI on 2026-12-24, as checked by the user: no project
+      existed then. ADR 0010.)
 - [ ] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
@@ -1065,8 +1075,8 @@ Part 1, local clean-machine test (no gate):
 - [ ] The clean-machine test of ADR 0009 section 8, steps 1 to 3, on Python 3.12 and on 3.13,
       outside the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit code
-      is recorded; `qci where` names a path under that `HOME`; `qci doctor` exits 0 with the
-      account check as a note; the core-only environment reads the store, and `qci run` there
+      is recorded; `qivot where` names a path under that `HOME`; `qivot doctor` exits 0 with the
+      account check as a note; the core-only environment reads the store, and `qivot run` there
       exits 2 with the extra message and the store bytes unchanged.
 - [ ] Whether the hidden `.pth` problem appeared is recorded.
 
@@ -1075,7 +1085,7 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [x] Both license agreements are recorded (PR #5, 2026-10-20; ADR 0009 Findings).
 - [ ] Part 1 is complete, on the same two files (hashes checked).
 - [ ] The user uploads both files to TestPyPI. Steps 1 and 2 are repeated installing
-      `bloq-qci[ibm]==0.1.0` from TestPyPI with the index options of ADR 0009 section 8, and the
+      `qivot[ibm]==0.1.0` from TestPyPI with the index options of ADR 0009 section 8, and the
       installed wheel's hash equals the recorded one.
 - [ ] Machine, OS, Python versions, hashes and outputs are recorded in ADR 0009 Findings. No
       IBM call is made; the quickstart's optional live part is not part of R1c.
@@ -1154,9 +1164,9 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Repeated executions and experiment grouping (D7).
 - More providers.
 - Widen the `qiskit-ibm-runtime<0.51` cap (ADR 0009 section 2) only after checking each new
-  version against the behavior QCI depends on: historical requests, account handling,
+  version against the behavior Qivot depends on: historical requests, account handling,
   logging and redaction.
-- Summary-first text output for `qci show` and `qci snapshot show` (ADR 0009 section 6 covers
+- Summary-first text output for `qivot show` and `qivot snapshot show` (ADR 0009 section 6 covers
   only the three comparison commands).
 - CUDA-Q adapter as the second provider (after M1.6): tests vendor neutrality; needs a Linux
   NVIDIA-GPU environment for GPU features.
@@ -1193,14 +1203,14 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D2 | Workload contract: `build()`, a decorator, or observe mode wrapping user code? | M0 uses `build()`. The rest is open. |
 | D3 | What does "reproducible" mean? | A reconstructable record. Identical results are expected only for seeded simulators. |
 | D4 | Should raw payloads stay inline or move to blobs? | Inline in M0, measured at about 560 KB per `fake_sherbrooke` run. Blobs in M0.5, where identical snapshots should also dedupe. |
-| D5 | Project-local or user-global store? | **Resolved 2026-10-20 (R1b, branch `feat/r1b-packaging`):** a per-user store (`~/Library/Application Support/qci` on macOS, `%LOCALAPPDATA%\qci` on Windows, `$XDG_DATA_HOME/qci` or `~/.local/share/qci` elsewhere), `QCI_HOME` still overriding, `qci where` printing the path, and existing `./.qci` stores never moved (a stderr note gives the `QCI_HOME` setting). Decided in [ADR 0009](docs/adr/0009-packaging-and-first-run.md) section 3. Before R1: project-local `.qci/` with a `QCI_HOME` override. |
+| D5 | Project-local or user-global store? | **Resolved 2026-10-20 (R1b, branch `feat/r1b-packaging`):** a per-user store (`~/Library/Application Support/qivot` on macOS, `%LOCALAPPDATA%\qivot` on Windows, `$XDG_DATA_HOME/qivot` or `~/.local/share/qivot` elsewhere), `QIVOT_HOME` still overriding, `qivot where` printing the path, and existing `./.qci` stores never moved (a stderr note gives the `QIVOT_HOME` setting). Decided in [ADR 0009](docs/adr/0009-packaging-and-first-run.md) section 3. Before R1: project-local `.qci/` with a `QIVOT_HOME` override. |
 | D6 | Migration tooling? | Hand-rolled when the first migration exists. Alembic waits for hosted storage. |
 | D7 | Multiple circuits, sweeps and repeated executions per run? | One circuit per run in M0. The modeling is open. |
 | D8 | Why does `SamplerV2` warn on fake backends? | **Resolved.** It is a `DeprecationWarning` from qiskit-ibm-runtime 0.50. M0 uses `qiskit.primitives.BackendSamplerV2`. The client-side `executor_sampler.Sampler` targets IBM cloud execution and should be re-evaluated when live hardware is added. |
 | D9 | Package manager? | pip and venv for now. uv may be adopted later. |
 | D10 | How should backend snapshots be modeled over time, as history versus a point capture? | M0 stores a point capture per run. History modeling is open. |
 | D11 | Should a workload that fails to load be recorded as a run? | M0 records nothing and exits with code 2. Open. |
-| D12 | Transpiled summaries report all 127 device qubits. Should QCI also record the active qubit set? | **Resolved by M1.** The compare-time physical footprint lists exactly the referenced physical qubits. |
+| D12 | Transpiled summaries report all 127 device qubits. Should Qivot also record the active qubit set? | **Resolved by M1.** The compare-time physical footprint lists exactly the referenced physical qubits. |
 | D13 | Should the footprint be captured at run time from the native circuit? | Not in M1, which derives it from stored QASM3 per ADR 0004. Revisit with QPY in M0.5. |
 | D14 | How should IBM `general` pairwise calibration (`jq_6272`, `zz_6272`) map to qubit pairs? | The key encoding is ambiguous, so the data is excluded from footprint scoping and reported as excluded. Open. |
 | D15 | Should delay operations count as relevant hardware with unavailable calibration? | Yes in M1, conservatively. Delay has no provider calibration, so a footprint containing delays makes `relevant_hardware_changed` null. Open. |
@@ -1214,7 +1224,7 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D23 | Run comparison reports unchanged parameter values the same way whether or not they were re-measured; make the distinction at the next policy bump. | Open. Snapshot comparison (M1.3c) makes the distinction; run comparison output stays unchanged until the next policy bump. |
 | D24 | Some provider parameters are not physically measured: virtual gates such as `rz` (IBM reports `gate_error` 0 and `gate_length` 0, dated with the document timestamp) and configured durations such as `gate_length`. Their date can change without a measurement. | Open. Classify them through an explicit adapter list and exclude them from the "re-measured, same value" evidence. Observed in the first live comparison (ADR 0005, section 6). Supported by M1.5d P4 (2026-10-19): on 3,305 of 3,305 (document, footprint qubit) pairs on three devices, `rz` `gate_error` is exactly 0 and dated with the document's stamp, so `rz` is never physically measured. The adapter list can proceed in a future step. |
 | D25 | Report, for a footprint, the age of each relevant measurement at capture time and the oldest one, as a calculated value. | Open. Scheduled in M1.6. In the first live comparison, values that were not re-measured were about 1 h (T2) to about 22 h (cz) old at the later capture. Informed by M1.5d (2026-10-19, exploratory): over one week on three devices, `T1`, `T2`, `sx` and `cz` were re-measured about daily, and `readout_error`, `prob_meas*` and `init_error` every 1.3 to 4.9 h on most series, so measurement ages depend on the parameter. |
-| D26 | Show units in the text renderer (T1 and T2 in microseconds, lengths in nanoseconds). | Open. Checked on 2026-10-10: the JSON carries `unit` on every `hardware.shared_resource_parameters` entry (`us`, `ns`, or null for dimensionless values and unit mismatches). `unchanged_values` and `error_values_at_one` entries have no unit field. The text renderer shows the unit only on changed lines. `qci snapshot compare-run` (M1.4b, ADR 0007) shows the unit on every value line. |
+| D26 | Show units in the text renderer (T1 and T2 in microseconds, lengths in nanoseconds). | Open. Checked on 2026-10-10: the JSON carries `unit` on every `hardware.shared_resource_parameters` entry (`us`, `ns`, or null for dimensionless values and unit mismatches). `unchanged_values` and `error_values_at_one` entries have no unit field. The text renderer shows the unit only on changed lines. `qivot snapshot compare-run` (M1.4b, ADR 0007) shows the unit on every value line. |
 | D27 | Research: estimate the noise in provider calibration estimates by tracking the same parameter across many recalibrations. | Partially addressed by M1.5d (2026-10-19, [results](docs/experiments/2026-10-calibration-history.md#results)). IBM publishes no uncertainty for these estimates: each parameter carries only `name`, `value`, `unit` and `date`. A `changed` value means only that the reported value changed. The spread across re-measurements is now quantified on 15 footprint qubits over one week (P1: median `T1` CV 0.19 to 0.27; `readout_error` CV and `d / m` larger on every device). Physical change and estimation noise are not separated. |
-| D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qci snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |
-| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and QCI's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. The PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)) is a public release and is gated on this review. The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); whether a public repository may keep the committed `ibm_fez` fixture is part of the review. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |
+| D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qivot snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |
+| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. The PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)) is a public release and is gated on this review. The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); whether a public repository may keep the committed `ibm_fez` fixture is part of the review. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |

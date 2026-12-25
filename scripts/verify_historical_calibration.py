@@ -3,7 +3,7 @@
 Uses the network. Run by hand only, with a saved account; never run by tests. It prints only
 device names, snapshot IDs, requested and returned dates, properties hashes, the store's hash
 and outcome labels. It never prints account data, backend payloads or error text; an exception
-is reported by its type name only. It writes nothing: the QCI store is opened read-only, once,
+is reported by its type name only. It writes nothing: the Qivot store is opened read-only, once,
 before any request, and its SHA-256 is printed before and after.
 
     PYTHONPATH=src .venv/bin/python scripts/verify_historical_calibration.py --store PATH
@@ -18,7 +18,7 @@ returned properties hash is compared with the hash of the stored ``provider_raw`
 
 Requested times are aware UTC datetimes with a zero offset, because the client's
 ``local_to_utc`` reinterprets any other offset as local time. Every properties document is
-normalized exactly as ``qci snapshot capture`` normalizes it before hashing.
+normalized exactly as ``qivot snapshot capture`` normalizes it before hashing.
 
 Outcome labels, part 1 (ADR 0008, section 2), checked in this order:
 - inconclusive:no_document, inconclusive:no_returned_date;
@@ -53,15 +53,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from qci.adapters.qiskit_ibm.live import (
+from qivot.adapters.qiskit_ibm.live import (
     DEFAULT_ACCOUNT,
     build_captured_calibration,
     create_service,
     quiet_client_logs,
 )
-from qci.core.hashing import hash_json
-from qci.domain.backend import SnapshotSource
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.core.hashing import hash_json
+from qivot.domain.backend import SnapshotSource
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 PROTOCOL = "qci.d21.verify.3"
 DEVICES = ("ibm_fez", "ibm_kingston", "ibm_marrakesh")
@@ -287,7 +287,7 @@ def _cross_check(backend: Any, device: str, snapshots: list[StoredSnapshot], pau
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify historical calibration lookups (D21).")
     parser.add_argument("--account", default=DEFAULT_ACCOUNT)
-    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help="QCI store, read-only.")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help="Qivot store, read-only.")
     parser.add_argument(
         "--pause", type=float, default=5.0, help="Seconds between requests (minimum 1)."
     )

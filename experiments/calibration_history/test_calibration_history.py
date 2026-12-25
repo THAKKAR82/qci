@@ -45,10 +45,10 @@ from history_stats import (
     successive_spread,
 )
 
-from qci.domain.backend import SnapshotSource
-from qci.domain.provenance import GitProvenance
-from qci.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
-from qci.storage.snapshots import SqliteSnapshotRepository
+from qivot.domain.backend import SnapshotSource
+from qivot.domain.provenance import GitProvenance
+from qivot.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
+from qivot.storage.snapshots import SqliteSnapshotRepository
 
 D = date(2026, 10, 20)
 E_D = datetime(2026, 10, 20, tzinfo=UTC)

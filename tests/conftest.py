@@ -12,21 +12,21 @@ from typing import Any
 
 import pytest
 
-from qci.core.hashing import hash_json
-from qci.core.ports import CompiledCircuit, ExecutionOutput, LoadedWorkload, ResolvedBackend
-from qci.domain.backend import Backend, BackendSnapshot, SnapshotSource
-from qci.domain.circuit import (
+from qivot.core.hashing import hash_json
+from qivot.core.ports import CompiledCircuit, ExecutionOutput, LoadedWorkload, ResolvedBackend
+from qivot.domain.backend import Backend, BackendSnapshot, SnapshotSource
+from qivot.domain.circuit import (
     CircuitSummary,
     CompilationRecord,
     CompileConfig,
     CompilerInfo,
     Exporter,
 )
-from qci.domain.execution import ExecutionConfig, ExecutionRecord, ExecutionResult
-from qci.domain.metric import EvidenceKind, Metric
-from qci.domain.provenance import EnvironmentProvenance, GitProvenance, Provenance, WorkloadSource
-from qci.domain.run import Run, RunStatus
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.domain.execution import ExecutionConfig, ExecutionRecord, ExecutionResult
+from qivot.domain.metric import EvidenceKind, Metric
+from qivot.domain.provenance import EnvironmentProvenance, GitProvenance, Provenance, WorkloadSource
+from qivot.domain.run import Run, RunStatus
+from qivot.storage.sqlite import SqliteRunRepository
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 
@@ -74,11 +74,11 @@ def _temporary_home(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A fresh empty HOME per test, so the per-user store default (ADR 0009, section 3) never
-    resolves to the real one. Tests that use a store set QCI_HOME as before."""
+    resolves to the real one. Tests that use a store set QIVOT_HOME as before."""
     home = str(tmp_path_factory.mktemp("home"))
     monkeypatch.setenv("HOME", home)
     monkeypatch.setenv("USERPROFILE", home)  # Path.home() on Windows
-    for name in ("XDG_DATA_HOME", "LOCALAPPDATA", "QCI_HOME"):
+    for name in ("XDG_DATA_HOME", "LOCALAPPDATA", "QIVOT_HOME", "QCI_HOME"):
         monkeypatch.delenv(name, raising=False)
 
 
@@ -329,7 +329,7 @@ def physical_run(
     is_simulator: bool = True,
 ) -> Run:
     """A run with a physical footprint. Unseeded by default, so the TVD sampling floor applies."""
-    from qci.domain.circuit import Layout
+    from qivot.domain.circuit import Layout
 
     base = make_run(run_id)
     assert base.compilation is not None and base.backend is not None

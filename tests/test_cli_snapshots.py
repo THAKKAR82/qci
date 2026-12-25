@@ -1,4 +1,4 @@
-"""``qci snapshot ...`` and ``qci snapshots`` through the CLI, with stub clients only."""
+"""``qivot snapshot ...`` and ``qivot snapshots`` through the CLI, with stub clients only."""
 
 import json
 from pathlib import Path
@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.domain.snapshot import CalibrationSnapshot, SnapshotFixture
-from qci.services.snapshot_service import FIXTURE_SNAPSHOT_ID
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotFixture
+from qivot.services.snapshot_service import FIXTURE_SNAPSHOT_ID
 from snapshot_stubs import (
     SENTINEL_ACCOUNT,
     SENTINEL_CRN,
@@ -24,7 +24,7 @@ from snapshot_stubs import (
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return tmp_path / "store"
 
 

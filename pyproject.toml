@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "bloq-qci"
+name = "qivot"
 dynamic = ["version"]
 description = "Vendor-neutral reliability and execution intelligence for quantum workloads (V1: Quantum CI)."
 readme = "README.md"
@@ -19,15 +19,15 @@ dependencies = [
     "pydantic>=2.12,<3",
     "typer>=0.20",
     "sqlalchemy>=2.0,<3",
-    # Seeded resampling for the TVD sampling floor (qci/compare/sampling.py).
+    # Seeded resampling for the TVD sampling floor (qivot/compare/sampling.py).
     "numpy>=2,<3",
     # OpenQASM 3 reference parser (vendor-neutral). Its AST API is an external compatibility
-    # boundary isolated in qci/compare/footprint.py; see docs/adr/0004.
+    # boundary isolated in qivot/compare/footprint.py; see docs/adr/0004.
     "openqasm3[parser]>=1.0.1,<2",
 ]
 
 [project.optional-dependencies]
-# Provider SDKs: needed by qci run, snapshot capture, snapshot backfill and snapshot export
+# Provider SDKs: needed by qivot run, snapshot capture, snapshot backfill and snapshot export
 # (ADR 0009, section 2). qiskit-ibm-runtime is capped at the minor version whose behavior was
 # verified; raising the cap is a reviewed step.
 ibm = [
@@ -44,13 +44,13 @@ dev = [
 ]
 
 [project.scripts]
-qci = "qci.cli.app:main"
+qivot = "qivot.cli.app:main"
 
 [tool.hatch.version]
-path = "src/qci/__init__.py"
+path = "src/qivot/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/qci"]
+packages = ["src/qivot"]
 
 # An allow-list (ADR 0009, section 1): a new top-level file or directory stays out of the
 # sdist unless it is added here on purpose. tests/test_distribution_contents.py checks both
@@ -63,7 +63,7 @@ only-include = [
     "LICENSE",
     "NOTICE",
     "AUTHORS",
-    "src/qci",
+    "src/qivot",
 ]
 
 [tool.ruff]

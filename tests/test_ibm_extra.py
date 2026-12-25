@@ -1,7 +1,7 @@
 """Commands with and without the ``ibm`` extra (ADR 0009, section 2).
 
 Each command runs in a subprocess. "Without the extra" blocks ``qiskit``, ``qiskit_ibm_runtime``
-and ``qiskit_aer`` by setting them to None in ``sys.modules`` before QCI is imported: an import
+and ``qiskit_aer`` by setting them to None in ``sys.modules`` before Qivot is imported: an import
 then raises ``ImportError`` and ``importlib.util.find_spec`` returns None, as for a package that
 is not installed. ``HOME`` is a fresh temporary directory, so no saved account is visible.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from conftest import physical_bell_qasm, physical_run
-from qci.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, SDK_MODULES, missing_sdk_modules
+from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, SDK_MODULES, missing_sdk_modules
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import fez
 
@@ -27,8 +27,8 @@ LAUNCH = (
     "import sys\n"
     "for name in {blocked!r}:\n"
     "    sys.modules[name] = None\n"
-    "from qci.cli.app import main\n"
-    "sys.argv = ['qci', *sys.argv[1:]]\n"
+    "from qivot.cli.app import main\n"
+    "sys.argv = ['qivot', *sys.argv[1:]]\n"
     "main()\n"
 )
 
@@ -40,13 +40,13 @@ class Result:
     stderr: str
 
 
-def qci(*args: str, home: Path, store: Path, blocked: bool, cwd: Path | None = None) -> Result:
-    """Run ``qci ARGS`` in a subprocess with ``QCI_HOME=store`` and ``HOME=home``."""
+def qivot(*args: str, home: Path, store: Path, blocked: bool, cwd: Path | None = None) -> Result:
+    """Run ``qivot ARGS`` in a subprocess with ``QIVOT_HOME=store`` and ``HOME=home``."""
     env = {
         "PATH": os.environ.get("PATH", ""),
         "PYTHONPATH": str(SRC),
         "HOME": str(home),
-        "QCI_HOME": str(store),
+        "QIVOT_HOME": str(store),
     }
     if (systemroot := os.environ.get("SYSTEMROOT")) is not None:
         env["SYSTEMROOT"] = systemroot
@@ -114,8 +114,8 @@ def test_core_commands_behave_the_same_without_the_extra(
     prepared: Prepared, args: list[str]
 ) -> None:
     before = prepared.db.read_bytes()
-    with_sdks = qci(*args, home=prepared.home, store=prepared.store, blocked=False)
-    without = qci(*args, home=prepared.home, store=prepared.store, blocked=True)
+    with_sdks = qivot(*args, home=prepared.home, store=prepared.store, blocked=False)
+    without = qivot(*args, home=prepared.home, store=prepared.store, blocked=True)
     assert with_sdks.returncode == 0, with_sdks.stderr
     assert (without.returncode, without.stdout) == (with_sdks.returncode, with_sdks.stdout)
     assert EXTRA_MESSAGE not in without.stderr
@@ -126,8 +126,8 @@ def test_doctor_differs_only_in_the_extra_and_account_lines(prepared: Prepared) 
     """By design, the two checks that depend on the extra differ; every other line and the
     exit code are the same (ADR 0009, section 4)."""
     before = prepared.db.read_bytes()
-    with_sdks = qci("doctor", home=prepared.home, store=prepared.store, blocked=False)
-    without = qci("doctor", home=prepared.home, store=prepared.store, blocked=True)
+    with_sdks = qivot("doctor", home=prepared.home, store=prepared.store, blocked=False)
+    without = qivot("doctor", home=prepared.home, store=prepared.store, blocked=True)
     assert with_sdks.returncode == without.returncode == 0, with_sdks.stdout + without.stdout
     differs = ("ibm extra:", "saved IBM account:")
     a, b = with_sdks.stdout.splitlines(), without.stdout.splitlines()
@@ -156,7 +156,7 @@ EXTRA_COMMANDS: list[list[str]] = [
 @pytest.mark.parametrize("args", EXTRA_COMMANDS, ids=" ".join)
 def test_extra_commands_exit_2_without_the_extra(prepared: Prepared, args: list[str]) -> None:
     before = prepared.db.read_bytes()
-    result = qci(*args, home=prepared.home, store=prepared.store, blocked=True)
+    result = qivot(*args, home=prepared.home, store=prepared.store, blocked=True)
     assert result.returncode == 2
     assert result.stderr == f"error: {EXTRA_MESSAGE}\n"
     assert result.stdout == ""
@@ -172,7 +172,7 @@ def test_the_check_comes_before_the_store_and_the_workload(tmp_path: Path, args:
     (damaged / "qci.db").write_bytes(b"not a database")
     absent = tmp_path / "absent"
     for store in (damaged, absent):
-        result = qci(*args, home=tmp_path, store=store, blocked=True)
+        result = qivot(*args, home=tmp_path, store=store, blocked=True)
         assert result.returncode == 2, result.stderr
     assert (damaged / "qci.db").read_bytes() == b"not a database"
     assert not absent.exists()

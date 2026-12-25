@@ -12,19 +12,19 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import make_run
-from qci.adapters.qiskit_ibm import live
-from qci.cli.app import app
-from qci.core.errors import (
+from qivot.adapters.qiskit_ibm import live
+from qivot.cli.app import app
+from qivot.core.errors import (
     DamagedStoreError,
     ReadOnlyStoreError,
     RunNotFoundError,
     SchemaVersionError,
     SnapshotNotFoundError,
 )
-from qci.domain.snapshot import CalibrationSnapshot, SnapshotCapture
-from qci.services.snapshot_service import snapshot_content_hash
-from qci.storage.snapshots import SqliteSnapshotRepository
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
+from qivot.services.snapshot_service import snapshot_content_hash
+from qivot.storage.snapshots import SqliteSnapshotRepository
+from qivot.storage.sqlite import SqliteRunRepository
 from snapshot_stubs import CALIBRATED, captured
 
 # Unknown 26-character IDs: a shorter text that is not a stored ID is a malformed selector,
@@ -53,7 +53,7 @@ def _tables(db: Path) -> set[str]:
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "store"
-    monkeypatch.setenv("QCI_HOME", str(path))
+    monkeypatch.setenv("QIVOT_HOME", str(path))
     monkeypatch.setattr(live, "load_account_secrets", lambda name: [])
     return path
 

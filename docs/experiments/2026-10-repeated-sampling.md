@@ -1,5 +1,7 @@
 # Experiment: repeated sampling and the M1.1 TVD sampling floor (M1.1v)
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 Date: 2026-10-03. Branch: `exp/m1.1v-sampling-validation`. Milestone: M1.1v in `PLAN.md`.
 
 ## Purpose

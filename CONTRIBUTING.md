@@ -1,8 +1,8 @@
-# Contributing to QCI
+# Contributing to Qivot
 
 ## Developer Certificate of Origin
 
-Contributions to QCI are accepted under the Apache License 2.0 (`LICENSE`), using the
+Contributions to Qivot are accepted under the Apache License 2.0 (`LICENSE`), using the
 Developer Certificate of Origin (DCO) 1.1, below. By adding a `Signed-off-by:` line to a
 commit, you certify the DCO for that commit. Every commit must carry one, including commits
 made with an AI coding assistant:
@@ -100,16 +100,16 @@ checks that they hold exactly the allow-listed files and no IBM data.
 
 ## Running the CLI from a checkout
 
-`.venv/bin/qci` runs the editable install. On some macOS setups, something sets the `hidden`
+`.venv/bin/qivot` runs the editable install. On some macOS setups, something sets the `hidden`
 file flag on files inside `.venv`, and Python 3.13 skips hidden `.pth` files, so the editable
-install disappears and `qci` fails with `ModuleNotFoundError: No module named 'qci'`. Run
-`PYTHONPATH=src .venv/bin/qci ...`, or clear the flag with
-`chflags nohidden .venv/lib/python3.13/site-packages/_editable_impl_bloq_qci.pth` (it can come
+install disappears and `qivot` fails with `ModuleNotFoundError: No module named 'qivot'`. Run
+`PYTHONPATH=src .venv/bin/qivot ...`, or clear the flag with
+`chflags nohidden .venv/lib/python3.13/site-packages/_editable_impl_qivot.pth` (it can come
 back). Tests are unaffected: pytest puts `src` on the path. A non-editable install has no
-`.pth` file for QCI and is not affected.
+`.pth` file for Qivot and is not affected.
 
-Set `QCI_HOME` to a scratch directory while developing, so your experiments stay out of your
-per-user store. `qci where` shows which store a command will use.
+Set `QIVOT_HOME` to a scratch directory while developing, so your experiments stay out of your
+per-user store. `qivot where` shows which store a command will use.
 
 ## The website
 

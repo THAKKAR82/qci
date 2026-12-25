@@ -319,7 +319,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .suspects-table tbody th, .suspects-table tbody td { padding: 16px 0; border-top: 1px solid var(--line); vertical-align: middle; }
 .suspects-table tbody th { padding-right: 16px; text-align: left; font-weight: inherit; }
 .suspects-table tbody td { text-align: center; }
-/* The "With Bloq" column carries a subtle tint so it reads as the answer. */
+/* The "With Qivot" column carries a subtle tint so it reads as the answer. */
 .suspects-table th:last-child, .suspects-table td:last-child { background: var(--tint); }
 .suspects-table thead th:last-child { border-radius: 12px 12px 0 0; }
 .suspects-table tbody tr:last-child th, .suspects-table tbody tr:last-child td { border-bottom: 1px solid var(--line); }

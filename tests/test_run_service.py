@@ -4,16 +4,16 @@ from pathlib import Path
 import pytest
 
 from conftest import StubAdapter
-from qci.core.errors import WorkloadLoadError
-from qci.core.ports import LoadedWorkload
-from qci.domain.circuit import CompileConfig
-from qci.domain.execution import ExecutionConfig
-from qci.domain.metric import EvidenceKind
-from qci.domain.run import RunStage, RunStatus
-from qci.provenance.environment import collect_environment
-from qci.provenance.git import collect_git, strip_credentials
-from qci.services.run_service import RunRequest, RunService, sanitize_error_message
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.core.errors import WorkloadLoadError
+from qivot.core.ports import LoadedWorkload
+from qivot.domain.circuit import CompileConfig
+from qivot.domain.execution import ExecutionConfig
+from qivot.domain.metric import EvidenceKind
+from qivot.domain.run import RunStage, RunStatus
+from qivot.provenance.environment import collect_environment
+from qivot.provenance.git import collect_git, strip_credentials
+from qivot.services.run_service import RunRequest, RunService, sanitize_error_message
+from qivot.storage.sqlite import SqliteRunRepository
 
 
 def _request(tmp_path: Path) -> RunRequest:
@@ -127,12 +127,12 @@ def test_collect_environment_reports_requested_packages() -> None:
     )
 
 
-def test_environment_records_the_bloq_qci_version_under_the_key_qci() -> None:
+def test_environment_records_the_qivot_version_under_the_key_qci() -> None:
     from importlib import metadata
 
-    import qci
-    from qci.provenance.environment import collect_environment
+    import qivot
+    from qivot.provenance.environment import collect_environment
 
     env = collect_environment(())
     assert list(env.packages) == ["qci"]
-    assert env.packages["qci"] == metadata.version("bloq-qci") == qci.__version__
+    assert env.packages["qci"] == metadata.version("qivot") == qivot.__version__

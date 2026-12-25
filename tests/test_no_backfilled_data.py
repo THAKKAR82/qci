@@ -1,6 +1,6 @@
 """Backfilled calibration data can never be committed (ADR 0008 section 6, D29).
 
-Backfilled data stays in the user's local store. Three safeguards: ``qci snapshot export``
+Backfilled data stays in the user's local store. Three safeguards: ``qivot snapshot export``
 refuses historical lookup data (tested in ``test_backfill.py``), ``.gitignore`` ignores store
 files and their backups, and no tracked JSON file holds a historical lookup.
 """
@@ -78,8 +78,8 @@ def test_no_tracked_json_file_holds_a_historical_lookup() -> None:
 
 
 def test_the_committed_ibm_fez_fixture_validates_unchanged_as_a_live_capture() -> None:
-    from qci.domain.backend import SnapshotSource
-    from qci.domain.snapshot import SnapshotFixture
+    from qivot.domain.backend import SnapshotSource
+    from qivot.domain.snapshot import SnapshotFixture
 
     path = ROOT / "tests" / "fixtures" / "snapshots" / "ibm_fez.json"
     fixture = SnapshotFixture.model_validate_json(path.read_text("utf-8"))

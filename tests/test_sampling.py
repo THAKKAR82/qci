@@ -6,13 +6,13 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from qci.compare import sampling
-from qci.compare.sampling import (
+from qivot.compare import sampling
+from qivot.compare.sampling import (
     SamplingFloorResult,
     seed_from_comparison_id,
     tvd_sampling_floor,
 )
-from qci.core.hashing import hash_json
+from qivot.core.hashing import hash_json
 
 B = 500
 

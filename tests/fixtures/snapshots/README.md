@@ -1,7 +1,7 @@
 # Calibration fixtures
 
 `ibm_fez.json` is a calibration document published by IBM for the `ibm_fez` device, captured
-read-only with `qci snapshot capture` and written with `qci snapshot export`, which redacts
+read-only with `qivot snapshot capture` and written with `qivot snapshot export`, which redacts
 credential-like values and replaces local IDs with placeholders.
 
 **The IBM data in this directory, and anywhere under `tests/fixtures/`, is not licensed by this

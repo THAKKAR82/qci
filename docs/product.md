@@ -2,7 +2,7 @@
 
 ## Vision
 
-QCI aims to become a vendor-neutral reliability and execution-intelligence layer for quantum
+Qivot aims to become a vendor-neutral reliability and execution-intelligence layer for quantum
 computing. The platform should eventually answer questions like these:
 
 - Did this quantum workload actually improve?
@@ -33,11 +33,11 @@ This is a direction, not a commitment. Each step builds on data that the previou
 V1 is the instrumentation and regression foundation. The target workflow is:
 
 ```bash
-qci run examples/bell.py --backend fake_sherbrooke
-qci runs
-qci show RUN_ID
-qci compare RUN_A RUN_B
-qci test --baseline BASELINE
+qivot run examples/bell.py --backend fake_sherbrooke
+qivot runs
+qivot show RUN_ID
+qivot compare RUN_A RUN_B
+qivot test --baseline BASELINE
 ```
 
 V1 is delivered in small slices, which `PLAN.md` tracks:
@@ -59,7 +59,7 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 Developers and researchers who write Qiskit workloads and want to know whether a change to
 their code, the compiler settings or the target backend changed the outcome.
 
-Local fake backends are QCI's offline test harness, not its product environment. Their
+Local fake backends are Qivot's offline test harness, not its product environment. Their
 calibration data is static, so they cannot exhibit drift. The first real-world evidence will
 come from read-only live calibration snapshots in M1.3, which cost no QPU time. Paid hardware
 execution comes later.
@@ -70,8 +70,8 @@ are HPC centers operating QPUs and teams running error-mitigated experiments.
 ## Product principles
 
 - **Vendor-neutral internally.** IBM is the first adapter, not the architecture.
-- **Raw data is an asset.** The historical dataset may become the most valuable thing QCI owns,
-  so nothing is discarded merely because QCI does not use it yet.
+- **Raw data is an asset.** The historical dataset may become the most valuable thing Qivot owns,
+  so nothing is discarded merely because Qivot does not use it yet.
 - **No fabricated certainty.** Every number says how it was obtained. Attribution is a research
   problem and is never presented as proven when it is a heuristic.
 - **Reliability product, reliable code.** Tests are part of the product.

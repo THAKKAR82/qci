@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp \
         .venv/bin/python experiments/repeated_sampling/run_experiment.py
 
 Refuses to run if the manifest already exists, so a store is never mixed across runs.
@@ -27,12 +27,12 @@ from common import (
     store_dir,
 )
 
-from qci.adapters.qiskit_ibm import QiskitIbmAdapter
-from qci.domain.circuit import CompileConfig
-from qci.domain.execution import ExecutionConfig
-from qci.domain.run import RunStatus
-from qci.services.run_service import RunRequest, RunService
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+from qivot.domain.circuit import CompileConfig
+from qivot.domain.execution import ExecutionConfig
+from qivot.domain.run import RunStatus
+from qivot.services.run_service import RunRequest, RunService
+from qivot.storage.sqlite import SqliteRunRepository
 
 
 def _run(service: RunService, opt: int, seed_transpiler: int, seed_simulator: int, tag: str) -> str:
@@ -52,7 +52,7 @@ def _run(service: RunService, opt: int, seed_transpiler: int, seed_simulator: in
 
 def main() -> int:
     if manifest_path().exists():
-        print(f"error: {manifest_path()} exists; use a fresh QCI_HOME", file=sys.stderr)
+        print(f"error: {manifest_path()} exists; use a fresh QIVOT_HOME", file=sys.stderr)
         return 2
     store_dir().mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()

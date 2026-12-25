@@ -1,51 +1,51 @@
-# QCI
+# Qivot
 
-QCI records exactly what happened when a quantum workload ran, and reports precisely what
+Qivot records exactly what happened when a quantum workload ran, and reports precisely what
 differs between two runs.
 
 Quantum results move for many reasons at once: sampling noise, a different transpiler seed, a
 different qubit mapping, a new calibration of the device, a new package version. Without a
-record, two runs that disagree leave you guessing which of these changed. QCI keeps an
+record, two runs that disagree leave you guessing which of these changed. Qivot keeps an
 immutable, inspectable record of each run (source, environment, circuits, compilation,
 backend calibration and counts) and compares two records section by section, so you can see
 what changed, and by how much, before you decide what it means.
 
-QCI is at version 0.1.0 and runs on Python 3.12 and 3.13. Today it supports IBM Quantum
+Qivot is at version 0.1.0 and runs on Python 3.12 and 3.13. Today it supports IBM Quantum
 through Qiskit: workloads run on local simulators of IBM devices, and calibration is read from
 the devices themselves. Its core is provider-neutral.
 
 ## Install
 
-Install into a virtual environment. With the `ibm` extra, QCI can run workloads on local IBM
+Install into a virtual environment. With the `ibm` extra, Qivot can run workloads on local IBM
 simulators and read IBM calibration data:
 
 ```bash
-python -m pip install 'bloq-qci[ibm]'
+python -m pip install 'qivot[ibm]'
 ```
 
 The core install has no provider SDK. It lists, shows and compares runs and snapshots that are
-already in your store, and runs `qci where` and `qci doctor`:
+already in your store, and runs `qivot where` and `qivot doctor`:
 
 ```bash
-python -m pip install bloq-qci
+python -m pip install qivot
 ```
 
-`qci run`, `qci snapshot capture`, `qci snapshot backfill` and `qci snapshot export` need the
-extra. Without it they exit with code 2 and print the install command. The `ibm` extra
-installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the version whose behavior QCI verifies)
-and `qiskit-aer`. The distribution is named `bloq-qci`; the command and the Python package are
-`qci`.
+`qivot run`, `qivot snapshot capture`, `qivot snapshot backfill` and `qivot snapshot export` need
+the extra. Without it they exit with code 2 and print the install command. The `ibm` extra
+installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the version whose behavior Qivot
+verifies) and `qiskit-aer`. The distribution, the command and the Python package are all
+named `qivot`. Qivot was called QCI before version 0.1.0 was released.
 
 ## Quickstart (about five minutes)
 
 Install into a fresh virtual environment (Python 3.12 or 3.13):
 
 ```bash
-python3 -m venv qci-env
-source qci-env/bin/activate
-python -m pip install 'bloq-qci[ibm]'
-qci doctor
-qci where
+python3 -m venv qivot-env
+source qivot-env/bin/activate
+python -m pip install 'qivot[ibm]'
+qivot doctor
+qivot where
 ```
 
 Write a two-qubit workload:
@@ -68,12 +68,12 @@ Run it twice on a local simulator of the `ibm_fez` device, with different sampli
 then compare the two runs (baseline first):
 
 ```bash
-qci run bell.py --backend fake_fez --seed 7
-qci run bell.py --backend fake_fez --seed 7 --seed-simulator 8
-qci runs
-qci compare 'latest~1' latest
-qci compare 'latest~1' latest --observable bell=00,11
-qci compare 'latest~1' latest --verbose
+qivot run bell.py --backend fake_fez --seed 7
+qivot run bell.py --backend fake_fez --seed 7 --seed-simulator 8
+qivot runs
+qivot compare 'latest~1' latest
+qivot compare 'latest~1' latest --observable bell=00,11
+qivot compare 'latest~1' latest --verbose
 ```
 
 `fake_fez` runs on your machine with a frozen copy of IBM's calibration as its noise model.
@@ -93,9 +93,9 @@ Then read the calibration `ibm_fez` publishes now (read-only: nothing runs on th
 and compare it with the calibration frozen into `fake_fez`, for the qubits your run used:
 
 ```bash
-qci doctor
-qci snapshot capture --backend ibm_fez
-qci snapshot compare-run latest ibm_fez:latest
+qivot doctor
+qivot snapshot capture --backend ibm_fez
+qivot snapshot compare-run latest ibm_fez:latest
 ```
 
 ## Core ideas
@@ -103,17 +103,17 @@ qci snapshot compare-run latest ibm_fez:latest
 ### Runs
 
 A run is one execution of a workload: a Python file with a `build()` function that returns a
-Qiskit `QuantumCircuit` (`--entrypoint NAME` calls another function). `qci run` records:
+Qiskit `QuantumCircuit` (`--entrypoint NAME` calls another function). `qivot run` records:
 
 - the workload's source hash, and the git commit, branch and dirty state of its directory;
-- the Python version, the platform and the versions of QCI and the provider packages;
+- the Python version, the platform and the versions of Qivot and the provider packages;
 - the logical and transpiled circuits, including their OpenQASM 3 text;
 - the transpiler settings, seed and qubit layout;
 - the backend's identity and calibration, with the provider's raw payload kept verbatim;
 - the execution settings, timing and measured counts;
 - labeled metrics: each value says whether it was measured or calculated, and how.
 
-Runs are immutable: QCI writes each record once and never edits or deletes it. A run that
+Runs are immutable: Qivot writes each record once and never edits or deletes it. A run that
 stops with an error after its workload loaded is still recorded, with the stage where it
 stopped and the error. `--seed N` seeds both the transpiler and the simulator;
 `--seed-transpiler` and `--seed-simulator` set one stage each and take precedence for it, so
@@ -121,7 +121,7 @@ you can vary one source of randomness while holding the other fixed.
 
 ### Comparisons
 
-`qci compare BASELINE CANDIDATE` reports what differs from the baseline run to the candidate
+`qivot compare BASELINE CANDIDATE` reports what differs from the baseline run to the candidate
 run, section by section: source, environment, logical circuit, compilation, execution,
 backend, physical footprint, calibration of that footprint, and result distribution. Every
 delta is candidate minus baseline. The default output is a short summary: each section's
@@ -140,18 +140,18 @@ Two terms need care:
 
 Two samples from one distribution almost never give identical counts, so their total
 variation distance (TVD) is rarely 0. The sampling floor estimates how large TVD would be from
-sampling alone: QCI pools both runs' counts as one shared distribution, draws 2000 pairs of
+sampling alone: Qivot pools both runs' counts as one shared distribution, draws 2000 pairs of
 samples of the observed sizes from it, and reports the 50th, 95th and 99th percentiles of
 their TVD, plus a Monte Carlo p-value: (1 + the number of resampled TVDs at least as large
-as the observed one) / 2001. The resampling is seeded from the comparison, so the numbers are reproducible.
-When both runs were simulated with the same simulator seed, their samples are not
-independent, and QCI does not compute the floor; the output says why. The Hellinger distance
-is reported without a floor.
+as the observed one) / 2001. The resampling is seeded from the comparison, so the numbers
+are reproducible. When both runs were simulated with the same simulator seed, their samples
+are not independent, and Qivot does not compute the floor; the output says why. The
+Hellinger distance is reported without a floor.
 
 ### Observables
 
 `--observable NAME=BITS[,BITS...]` adds a workload-specific figure: the probability that a
-shot's outcome is in the given set of bitstrings. It is repeatable. For each run QCI reports
+shot's outcome is in the given set of bitstrings. It is repeatable. For each run Qivot reports
 k of n shots with a Wilson 95% interval, and for the difference (candidate minus baseline) a
 Newcombe 95% interval. The intervals describe sampling uncertainty at the observed shot
 counts.
@@ -164,7 +164,7 @@ never observed counts as 0, and bitstrings of the wrong width are rejected.
 
 A run's physical footprint is the set of physical qubits and operations its transpiled
 circuit used, read from the stored OpenQASM 3 text. Calibration is compared only for
-resources that are in both runs' footprints, one resource with itself: QCI never compares the
+resources that are in both runs' footprints, one resource with itself: Qivot never compares the
 calibration of qubit 3 in one run with qubit 5 in another. When two runs used different
 qubits, the comparison says so and compares only what they share. A missing calibration value
 is reported as unavailable, never as 0.
@@ -179,15 +179,15 @@ resource. A baseline of exactly 0 has no relative delta and is counted as "basel
 A calibration snapshot is the calibration document a device publishes, stored as an immutable
 record in the same store as your runs. Snapshots are read-only: nothing runs on the device.
 
-- `qci snapshot capture --backend ibm_fez` reads the calibration the device publishes now,
+- `qivot snapshot capture --backend ibm_fez` reads the calibration the device publishes now,
   once. Capturing identical content again records one more capture of the same snapshot.
-- `qci snapshot backfill --backend ibm_fez --days N` looks up documents the device published
+- `qivot snapshot backfill --backend ibm_fez --days N` looks up documents the device published
   in the past, one request per grid time (one UTC midnight per day by default), bounded per
   invocation and resumable. Backfilled history is documents by the provider's time stamp, not
   what a user would have seen at a given time.
-- `qci snapshot compare BASELINE CANDIDATE --footprint-run RUN` compares two snapshots for the
+- `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` compares two snapshots for the
   footprint of one run. The run only selects which qubits and operations are read.
-- `qci snapshot compare-run RUN SNAPSHOT` compares the calibration frozen into a fake
+- `qivot snapshot compare-run RUN SNAPSHOT` compares the calibration frozen into a fake
   backend, as recorded in a run, with a live snapshot of the device the fake was built from
   (`fake_fez` with `ibm_fez`, `fake_kingston` with `ibm_kingston`, `fake_marrakesh` with
   `ibm_marrakesh`). Deltas are live minus fake. It compares calibration data, not the noise
@@ -199,7 +199,7 @@ is not compared, and units are never converted.
 ### Re-measured versus carried over
 
 Each calibration value carries the date the provider measured it. When a value is the same in
-both snapshots, QCI says which of three cases it is:
+both snapshots, Qivot says which of three cases it is:
 
 - **re-measured, same value:** the measurement date changed, and the new measurement gave the
   same value;
@@ -211,24 +211,24 @@ both snapshots, QCI says which of three cases it is:
 
 | Command | What it does | Needs `ibm` |
 |---|---|---|
-| `qci run WORKLOAD --backend NAME` | Run a workload on a local simulator and record it. Options: `--seed`, `--seed-transpiler`, `--seed-simulator`, `--shots` (default 1000), `--optimization-level` (default 2), `--entrypoint`, `--tag KEY=VALUE`. | yes |
-| `qci runs` | List recorded runs, newest first (`--limit`, default 20). | no |
-| `qci show RUN` | Show a run (`--json` for the full record). | no |
-| `qci compare BASELINE CANDIDATE` | Compare two runs (`--observable`, `--verbose`, `--json`). | no |
-| `qci snapshot capture --backend NAME` | Read a device's current calibration once and store it. Uses the network. | yes |
-| `qci snapshot backfill --backend NAME --days N` | Look up past calibration documents (`--step-hours`, `--max-requests`, `--pause`). Uses the network. | yes |
-| `qci snapshots` | List stored snapshots (`--backend`, `--limit`). | no |
-| `qci snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
-| `qci snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
-| `qci snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
-| `qci snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
-| `qci where` | Print the path of the store file in use. | no |
-| `qci doctor` | Check the installation, the saved account and the store. | no |
+| `qivot run WORKLOAD --backend NAME` | Run a workload on a local simulator and record it. Options: `--seed`, `--seed-transpiler`, `--seed-simulator`, `--shots` (default 1000), `--optimization-level` (default 2), `--entrypoint`, `--tag KEY=VALUE`. | yes |
+| `qivot runs` | List recorded runs, newest first (`--limit`, default 20). | no |
+| `qivot show RUN` | Show a run (`--json` for the full record). | no |
+| `qivot compare BASELINE CANDIDATE` | Compare two runs (`--observable`, `--verbose`, `--json`). | no |
+| `qivot snapshot capture --backend NAME` | Read a device's current calibration once and store it. Uses the network. | yes |
+| `qivot snapshot backfill --backend NAME --days N` | Look up past calibration documents (`--step-hours`, `--max-requests`, `--pause`). Uses the network. | yes |
+| `qivot snapshots` | List stored snapshots (`--backend`, `--limit`). | no |
+| `qivot snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
+| `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
+| `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
+| `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
+| `qivot where` | Print the path of the store file in use. | no |
+| `qivot doctor` | Check the installation, the saved account and the store. | no |
 
 `capture`, `backfill` and `export` take `--account NAME`, the name of a saved IBM account
 (default `default-ibm-quantum-platform`). Exit codes: 0 when the command did what was asked;
 1 when something was not found, a selector is ambiguous, a run stopped with an error, a
-capture or lookup request returned an error, the store is damaged, or a `qci doctor` check
+capture or lookup request returned an error, the store is damaged, or a `qivot doctor` check
 reports a problem; 2 for a usage error, a workload that cannot be loaded, a missing `ibm`
 extra, or a backend that `capture` or `backfill` does not accept (a fake, a simulator, or a
 lookup beyond the device's verified depth).
@@ -241,7 +241,7 @@ Every argument that names a run or a snapshot accepts:
 |---|---|
 | `01M5E0T0VJBDHTTA4YJW9NXVC5` | The run or snapshot with this ID. |
 | `01M5E0T0` | The one ID that starts with this prefix of 8 to 25 characters. |
-| `latest`, `'latest~1'`, `'latest~2'` | Runs: the newest, the one before, and so on, as `qci runs` lists them. |
+| `latest`, `'latest~1'`, `'latest~2'` | Runs: the newest, the one before, and so on, as `qivot runs` lists them. |
 | `'fake_fez:latest~1'` | The same, among runs on one backend. |
 | `ibm_fez:latest`, `'ibm_fez:latest~1'` | Snapshots: the newest calibration of one device, then the one before. The backend is required for snapshots. |
 
@@ -253,44 +253,48 @@ that matches more than one ID, or a `latest` position shared by two runs created
 millisecond (or two snapshots with the same calibration date), is reported with the
 candidates, and nothing is selected.
 
-## What QCI deliberately does not do
+## What Qivot deliberately does not do
 
-- **It does not judge.** QCI reports what differs and by how much. It never labels a run, a
+- **It does not judge.** Qivot reports what differs and by how much. It never labels a run, a
   device or a change as good or bad, and it never reduces a comparison to a single grade.
 - **It does not explain why.** A calibration difference next to a result difference is
-  reported as two facts. QCI makes no claim that one produced the other.
-- **It does not run on quantum hardware.** `qci run` executes only on local simulators.
+  reported as two facts. Qivot makes no claim that one produced the other.
+- **It does not run on quantum hardware.** `qivot run` executes only on local simulators.
   `capture` and `backfill` read published calibration and run nothing on a device.
 - **It does not send your data anywhere.** There is no telemetry, no account system, no
-  hosted service and no update check. `qci snapshot capture` and `qci snapshot backfill` are
+  hosted service and no update check. `qivot snapshot capture` and `qivot snapshot backfill` are
   the only commands that use the network, and they only read from IBM.
 
 ## Data and privacy
 
 - **Where your data lives.** Runs and snapshots are stored in one SQLite file, `qci.db`. By
-  default it is per user: `~/Library/Application Support/qci` on macOS, `%LOCALAPPDATA%\qci`
-  on Windows, and `$XDG_DATA_HOME/qci` or `~/.local/share/qci` elsewhere. Set `QCI_HOME` to a
-  directory to use another store, and run `qci where` to see the file in use. QCI creates the
+  default it is per user: `~/Library/Application Support/qivot` on macOS,
+  `%LOCALAPPDATA%\qivot` on Windows, and `$XDG_DATA_HOME/qivot` or `~/.local/share/qivot`
+  elsewhere. Set `QIVOT_HOME` to a directory to use another store, and run `qivot where` to see
+  the file in use. `QCI_HOME`, the variable's name before the rename, is still honored when
+  `QIVOT_HOME` is unset; when both are set, `QIVOT_HOME` wins and `qivot where` says so. Qivot creates the
   directory on the first write, readable only by you on macOS and Linux. Commands that only
   read never create it.
-- **Stores from before 0.1.0.** Earlier versions kept the store in `./.qci` in the current
-  directory. QCI never moves or copies a store: when it finds `./.qci/qci.db` and `QCI_HOME`
-  is unset, it prints the `export QCI_HOME=...` line that keeps using it. Runs can be
+- **Stores from earlier versions.** Versions before 0.1.0 kept the store in `./.qci` in the
+  current directory, and development builds of 0.1.0 named the per-user directory `qci`
+  instead of `qivot`. Qivot never moves or copies a store: when it finds `./.qci/qci.db` or
+  the per-user `qci/qci.db`, and neither variable is set, it prints the
+  `export QIVOT_HOME=...` line that keeps using it. Runs can be
   compared only within one store.
-- **Credentials.** QCI uses only accounts saved with `QiskitRuntimeService.save_account`,
+- **Credentials.** Qivot uses only accounts saved with `QiskitRuntimeService.save_account`,
   selected by name. It never asks for, stores, logs or prints a token, and never reads
-  credentials from environment variables. `qci doctor` reports saved accounts by name only.
+  credentials from environment variables. `qivot doctor` reports saved accounts by name only.
   Credential-like values in calibration payloads (tokens, instance CRNs, URLs, emails) are
   replaced with a `{"$redacted": ...}` marker before anything is stored.
 - **IBM data stays local.** Calibration you capture or backfill is IBM's data, provided under
-  IBM's terms. QCI keeps it in your local store and never uploads it, and
-  `qci snapshot export` refuses backfilled data. The QCI packages themselves contain no IBM
+  IBM's terms. Qivot keeps it in your local store and never uploads it, and
+  `qivot snapshot export` refuses backfilled data. The Qivot packages themselves contain no IBM
   calibration data.
 
 ## License and contributing
 
-QCI is licensed under the Apache License 2.0; see the `LICENSE` and `NOTICE` files in the
-distribution. The copyright holder is "The QCI Authors", the authors of the commits in the
+Qivot is licensed under the Apache License 2.0; see the `LICENSE` and `NOTICE` files in the
+distribution. The copyright holder is "The Qivot Authors", the authors of the commits in the
 project's git history (`AUTHORS`).
 
 Contributions are accepted under the Developer Certificate of Origin 1.1: every commit

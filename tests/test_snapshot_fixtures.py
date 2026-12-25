@@ -15,22 +15,22 @@ from typing import Any
 import pytest
 from pydantic import JsonValue
 
-from qci.adapters.qiskit_ibm.calibration import (
+from qivot.adapters.qiskit_ibm.calibration import (
     IbmPropertiesCalibrationReader,
     extract_measurements,
     gate_resource,
 )
-from qci.adapters.qiskit_ibm.redact import (
+from qivot.adapters.qiskit_ibm.redact import (
     SENSITIVE_KEYS,
     child_path,
     is_redaction_tag,
     redact_payload,
     string_rule,
 )
-from qci.core.hashing import hash_json
-from qci.domain.backend import BackendSnapshot, SnapshotSource
-from qci.domain.comparison import CalibrationValue
-from qci.domain.snapshot import Measurement, SnapshotFixture
+from qivot.core.hashing import hash_json
+from qivot.domain.backend import BackendSnapshot, SnapshotSource
+from qivot.domain.comparison import CalibrationValue
+from qivot.domain.snapshot import Measurement, SnapshotFixture
 from snapshot_stubs import synthetic_fake_fez_fixture_text
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "snapshots"

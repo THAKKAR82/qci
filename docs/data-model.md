@@ -6,7 +6,7 @@ deferred and which questions are still open.
 ## Principles
 
 - **Immutable.** A Run is written once. Corrections are new records, never edits.
-- **Normalized plus raw.** QCI keeps the fields it understands *and* the provider's raw
+- **Normalized plus raw.** Qivot keeps the fields it understands *and* the provider's raw
   payload. Nothing is dropped because the normalized model ignores it.
 - **Versioned.** Every record carries `schema_version`. Readers upcast older versions with
   explicit, tested functions.
@@ -36,7 +36,7 @@ Run
 │     environment: EnvironmentProvenance
 │                                    python_version, python_implementation, platform,
 │                                    packages{name: version | None}, config_hash
-│                                    (key "qci": the bloq-qci distribution, R1)
+│                                    (key "qci": the qivot distribution, R1)
 ├── logical_circuit: CircuitSummary  (always present: load failures are not recorded)
 ├── compilation: CompilationRecord | None
 │     compiler{name, version}, config: CompileConfig, config_hash,
@@ -88,7 +88,7 @@ motivates the M0.5 move to deduplicated blobs.
 
 ### Backend snapshot semantics
 
-`captured_at` is when QCI read the data. `calibrated_at` is when the provider says the
+`captured_at` is when Qivot read the data. `calibrated_at` is when the provider says the
 calibration was taken. For fake backends these differ greatly. `FakeSherbrooke` reports a
 calibration date of 2025-02-26, frozen in the package. That is why `source=static_fake` is
 explicit. A static fake snapshot must never be mistaken for live hardware state.
@@ -145,9 +145,9 @@ time-sortable.
 ## M1.3 calibration snapshots (insert-only, separate from runs)
 
 A calibration snapshot is not a run. It is the calibration a provider published for a backend,
-read by `qci snapshot capture`, and stored insert-only beside the runs table. The design is
+read by `qivot snapshot capture`, and stored insert-only beside the runs table. The design is
 in [ADR 0005](adr/0005-live-calibration-snapshots.md). Models live in
-`qci/domain/snapshot.py`.
+`qivot/domain/snapshot.py`.
 
 - **`CalibrationSnapshot`** (`schema_version` 1): `snapshot_id`, `content_hash`, `provider`,
   `backend_name`, `backend_version`, `source` (`live_calibration` for captures,
@@ -157,7 +157,7 @@ in [ADR 0005](adr/0005-live-calibration-snapshots.md). Models live in
   git provenance, host, user path, account name, token or instance.
 - **`SnapshotCapture`**: one row per successful capture. Capturing identical content again
   adds only a capture row, so the capture log is the history. `method` is `live_capture`
-  (`qci snapshot capture`, the default) or `historical_lookup` (`qci snapshot backfill`,
+  (`qivot snapshot capture`, the default) or `historical_lookup` (`qivot snapshot backfill`,
   M1.5c), and `requested_before` is set exactly for a lookup: the requested time, in UTC with
   a zero offset. See "Historical lookups" below.
 - **`Measurement`**: the generic projection of a snapshot, one row per reported (resource,
@@ -168,7 +168,7 @@ in [ADR 0005](adr/0005-live-calibration-snapshots.md). Models live in
 
 Semantics:
 
-- **`captured_at`** is when QCI first read this content. **`calibrated_at`** is the provider's
+- **`captured_at`** is when Qivot first read this content. **`calibrated_at`** is the provider's
   document-level timestamp, for IBM the properties' top-level `last_update_date`, converted
   to UTC. It is neither the newest nor the oldest parameter date: on `ibm_fez`, some parameters
   carry later dates and many carry earlier ones. Per-parameter dates are kept as
@@ -182,19 +182,19 @@ Semantics:
 - **Redaction:** credential-like values are replaced with `{"$redacted": "<rule>"}` and their
   JSON paths are listed in `redactions`. The values are never kept. This is the one exception
   to "keep raw data".
-- **Fixtures:** `qci snapshot export` writes a `SnapshotFixture`: `fixture_format`,
+- **Fixtures:** `qivot snapshot export` writes a `SnapshotFixture`: `fixture_format`,
   `fixture_origin` (`live_capture` or `synthetic`), `fixture_note`, the snapshot with
   placeholder IDs, its measurements and its captures. Historical lookup data is never
   exported.
 
 ### Historical lookups (M1.5c)
 
-`qci snapshot backfill` stores calibration a provider published for a real device at an
+`qivot snapshot backfill` stores calibration a provider published for a real device at an
 earlier time, returned by a lookup for a requested time
 ([ADR 0008](adr/0008-historical-backfill.md)).
 
-- **Snapshot:** `source = historical_lookup` records how QCI first obtained the content.
-  `captured_at` is when QCI made the first request that returned it, not a calibration time;
+- **Snapshot:** `source = historical_lookup` records how Qivot first obtained the content.
+  `captured_at` is when Qivot made the first request that returned it, not a calibration time;
   `calibrated_at` is the returned document's `last_update_date`. `backend_version` comes from
   the properties document. `provider_raw` is `{"properties": ..., "configuration": null}`:
   the provider keeps no configuration history, and the current configuration is never paired
@@ -215,7 +215,7 @@ earlier time, returned by a lookup for a requested time
 
 ### Snapshot comparison (M1.3c)
 
-`SnapshotComparison` (`qci/domain/snapshot.py`, method version `qci.compare.snapshot.1`) is
+`SnapshotComparison` (`qivot/domain/snapshot.py`, method version `qci.compare.snapshot.1`) is
 directional, baseline to candidate, and never persisted. It holds both `SnapshotSide`s (ID,
 provider, backend, content hash, source, `captured_at`, `calibrated_at`), the elapsed time
 between captures as a `calculated` metric, the footprint run ID and backend, whether a
@@ -236,8 +236,8 @@ footprint backend mismatch was allowed, the footprint, and a `HardwareComparison
 
 ### Fake-run calibration against a live snapshot (M1.4b)
 
-`RunSnapshotComparison` (`qci/domain/snapshot.py`, method version
-`qci.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
+`RunSnapshotComparison` (`qivot/domain/snapshot.py`, method version
+`qivot.compare.run_snapshot.1`, ADR 0007) is directional, from a stored fake-backend run
 (baseline) to one stored live snapshot (candidate), and never persisted. Deltas and date
 differences are live minus fake.
 
@@ -274,23 +274,26 @@ differences are live minus fake.
 R1 ([ADR 0009](adr/0009-packaging-and-first-run.md)) changes no record schema, store schema
 or JSON output.
 
-- **Package version.** `qci_version` is `qci.__version__`. `provenance.environment.packages`
-  keeps QCI's version under the key `qci`; since 0.1.0 it is the version of the installed
-  distribution `bloq-qci` (the import package is still `qci`). Snapshot `environment` does the
-  same. Older runs record `0.0.1` under the same key, so `qci compare` reports the package
+- **Package version.** `qci_version` is `qivot.__version__`. `provenance.environment.packages`
+  keeps Qivot's version under the key `qci`, its name before the rename (ADR 0010); since
+  0.1.0 it is the version of the installed distribution `qivot`. Snapshot `environment` does the
+  same. Older runs record `0.0.1` under the same key, so `qivot compare` reports the package
   version difference as an environment change, as for any version change.
-- **Store location.** Runs and snapshots live in one `qci.db`: `$QCI_HOME/qci.db` when
-  `QCI_HOME` is set and non-empty, otherwise a per-user directory
-  (`~/Library/Application Support/qci` on macOS, `%LOCALAPPDATA%\qci` on Windows,
-  `$XDG_DATA_HOME/qci` or `~/.local/share/qci` elsewhere). `qci where` prints the path. A
-  store at `./.qci/qci.db` from before R1 is never moved: commands print a note with the
-  `QCI_HOME` setting that keeps using it. Runs can be compared only within one store.
-- **Selectors are not identities.** `qci show`, `qci compare` and the snapshot commands accept
+- **Store location.** Runs and snapshots live in one `qci.db`: `$QIVOT_HOME/qci.db` when
+  `QIVOT_HOME` is set and non-empty, else `$QCI_HOME/qci.db` (the variable's name before the
+  rename, ADR 0010), otherwise a per-user directory (`~/Library/Application Support/qivot` on
+  macOS, `%LOCALAPPDATA%\qivot` on Windows, `$XDG_DATA_HOME/qivot` or `~/.local/share/qivot`
+  elsewhere). `qivot where` prints the path. Stores from earlier versions, `./.qci/qci.db`
+  from before R1 and the R1b per-user `qci/qci.db`, are never moved: commands print a note with
+  the `QIVOT_HOME` setting that keeps using each. The file name `qci.db` and the store schemas
+  are unchanged by the rename, so every existing store opens as before. Runs can be compared
+  only within one store.
+- **Selectors are not identities.** `qivot show`, `qivot compare` and the snapshot commands accept
   an ID, a unique ID prefix of 8 or more characters, or `[BACKEND:]latest[~N]`. Runs are
   ordered by `run_id` (ULID: millisecond time, then random bits), so two runs created in the
   same millisecond have no known order and a `latest` selector that lands on either is
   reported as ambiguous. Snapshots are ordered by `calibrated_at`, the provider's stamp, not
-  by when QCI stored them. A selector is resolved at the moment a command runs, against the
+  by when Qivot stored them. A selector is resolved at the moment a command runs, against the
   current store, and is never stored: the same selector can name a different record later.
 - **The summary is a view.** The default text of the three comparison commands is a summary,
   and its calibration magnitudes are `Metric`s with `EvidenceKind.CALCULATED`, method
@@ -316,7 +319,7 @@ explicit migration.
 ## M1 Comparison (computed, never persisted)
 
 Comparisons are directional: **baseline → candidate**. Every `delta` is candidate minus
-baseline. All models live in `qci/domain/comparison.py`.
+baseline. All models live in `qivot/domain/comparison.py`.
 
 ```
 Comparison
@@ -355,9 +358,9 @@ Comparison
 `observables_hash` is the canonical hash of the requested observables, sorted by name, so the
 same request always gives the same `comparison_id` and a different request a different one.
 Bitstrings are provider counts keys verbatim. For Qiskit, classical bit 0 is the rightmost
-character. The Wilson and Newcombe functions in `qci/compare/proportions.py` take integer
+character. The Wilson and Newcombe functions in `qivot/compare/proportions.py` take integer
 (k, n) arguments only. Converting bitstring counts to (k, n) is a separate function in
-`qci/compare/observables.py` (ADR 0006).
+`qivot/compare/observables.py` (ADR 0006).
 
 Observables follow the same shared-seed rule as the TVD sampling floor, under the same policy
 flag. When both runs were simulated with the same non-null simulator seed, each run's estimate
@@ -434,7 +437,7 @@ The metrics are defined as follows:
 Both are empirical point estimates. Hellinger distance has no sampling floor.
 
 When the gate passes, `sampling_floor` reports how large TVD is expected to be from sampling
-alone, at the observed shot counts (`qci/compare/sampling.py`). H0 is that both runs sampled one
+alone, at the observed shot counts (`qivot/compare/sampling.py`). H0 is that both runs sampled one
 shared distribution, estimated by the pooled plug-in estimate. Each of B resamples
 (`policy.distribution_null_resamples`, default 2000, minimum 100) draws each run at its own shot
 count. The null TVD quantiles p50, p95 and p99 and the Monte Carlo p-value `(1 + #{null_tvd >=

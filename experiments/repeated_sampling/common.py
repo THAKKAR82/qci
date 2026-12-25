@@ -1,8 +1,8 @@
 """Shared configuration for the M1.1v repeated-sampling experiment and its addendum.
 
 See docs/experiments/2026-10-repeated-sampling.md. Scripts use the service API, never the CLI,
-and write to a separate store (``QCI_HOME``; default ``.qci-exp``, or ``.qci-exp-addendum``
-for the addendum).
+and write to a separate store (``QIVOT_HOME``, else ``QCI_HOME`` as for the CLI; default
+``.qci-exp``, or ``.qci-exp-addendum`` for the addendum).
 """
 
 import os
@@ -40,7 +40,7 @@ def addendum_simulator_seed(optimization_level: int, seed_transpiler: int) -> in
 
 
 def store_dir(default: str = DEFAULT_STORE) -> Path:
-    home = os.environ.get("QCI_HOME")
+    home = os.environ.get("QIVOT_HOME") or os.environ.get("QCI_HOME")
     return Path(home) if home else REPO_ROOT / default
 
 

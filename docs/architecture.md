@@ -1,6 +1,6 @@
 # Architecture
 
-QCI is a modular monolith: one Python package with enforced internal boundaries. Provider SDKs
+Qivot is a modular monolith: one Python package with enforced internal boundaries. Provider SDKs
 appear only inside adapters. See [ADR 0001](adr/0001-modular-monolith.md) and
 [ADR 0002](adr/0002-provider-abstraction.md). Execution is modeled as a stack of levels, with
 only the physical level today, and new code must respect the constraints in
@@ -26,7 +26,7 @@ provenance/     Git and environment collectors: plain Python
 ```
 
 **Dependency rule:** the layers form a strict DAG: `domain` ← `core` ← `compare` ←
-`services` ← `cli`. `domain` depends on nothing in QCI. `core` depends only on `domain`.
+`services` ← `cli`. `domain` depends on nothing in Qivot. `core` depends only on `domain`.
 `compare` depends on `core` and `domain`. `services` depends on `compare`, `core`, `domain`
 and `provenance`. Adapters, storage and provenance implement or supply `core` interfaces and
 depend only on `core` and `domain`. The CLI wires concrete implementations together: it
@@ -37,12 +37,12 @@ extra with `importlib.util.find_spec` (R1). Neither imports a provider SDK at mo
 `live.py` imports `qiskit_ibm_runtime` only when it builds the client or lists saved account
 names, and `tests/test_architecture.py` checks that importing either loads no provider SDK.
 
-`tests/test_architecture.py` enforces that `qci.domain` and `qci.core` never import a provider
+`tests/test_architecture.py` enforces that `qivot.domain` and `qivot.core` never import a provider
 SDK.
 
 ## Ports (M0)
 
-All ports are `typing.Protocol` classes in `qci/core/ports.py`.
+All ports are `typing.Protocol` classes in `qivot/core/ports.py`.
 
 | Port | Responsibility |
 |---|---|
@@ -71,7 +71,7 @@ universal intermediate representation for circuits.
 ## M0 data flow
 
 ```
-qci run PATH --backend NAME [--seed S] [--seed-transpiler T] [--seed-simulator U]
+qivot run PATH --backend NAME [--seed S] [--seed-transpiler T] [--seed-simulator U]
   1. provenance: collect git + environment             (never fails the run; nulls allowed)
   2. loader.load(PATH, entrypoint)                     → WorkloadSource + native circuit
   3. catalog.resolve(NAME); catalog.snapshot(handle)   → Backend + BackendSnapshot (raw kept)
@@ -100,69 +100,74 @@ The exit codes are a contract.
 
 | Command | Code | Meaning |
 |---|---|---|
-| `qci run` | 0 | The run succeeded and was persisted. |
-| `qci run` | 1 | The run failed and **was persisted** with `status=failed` and the failing stage. |
-| `qci run` | 2 | The workload could not be loaded. **Nothing was persisted.** |
-| `qci run`, `qci snapshot capture`, `qci snapshot backfill`, `qci snapshot export` | 2 | The `ibm` extra is missing (`this command needs the ibm extra: pip install 'bloq-qci[ibm]'`). Checked first: no store is opened or created and no workload is loaded. |
-| `qci show`, `qci compare` | 1 | A run ID or selector matches nothing, or a selector is ambiguous (candidates listed). |
-| `qci show`, `qci compare`, `qci snapshot show`, `qci snapshot export`, `qci snapshot compare`, `qci snapshot compare-run` | 2 | A selector is malformed: text that is not a stored ID and is shorter than 8 characters, `~` without an integer of 1 or more, a snapshot `latest` without `BACKEND:`, or anything else that fits no form. |
-| `qci compare` | 2 | An `--observable` argument is invalid. |
-| `qci snapshot capture` | 0 | A snapshot was stored, or identical content was recorded as one more capture. |
-| `qci snapshot capture` | 1 | Capture failed. **Nothing was persisted.** The message is sanitized. |
-| `qci snapshot capture` | 2 | The backend is a fake (`fake_*` or a fake object) or a simulator. **Nothing was persisted.** |
-| `qci snapshot backfill` | 0 | Every requested lookup was stored, or nothing was pending. Grid times left by `--max-requests` are printed as remaining. |
-| `qci snapshot backfill` | 1 | A request failed, including the first too-many-requests response, or a returned document has no date or is dated after its requested time. Nothing is retried; lookups stored before the error are kept. |
-| `qci snapshot backfill` | 2 | The backend is a fake or a simulator, has no verified lookup depth, or `--days` exceeds it; or an option is out of range. **Nothing was requested.** |
-| `qci snapshot compare` | 1 | A snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
-| `qci snapshot compare-run` | 1 | The run or the snapshot matches nothing, or a selector is ambiguous. Nothing is stored. |
-| `qci snapshot show`, `qci snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
-| `qci where` | 0 | Always. It prints the path and opens nothing. |
-| `qci doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
-| `qci doctor` | 1 | At least one check reports `problem`. Nothing is written. |
-| `qci runs`, `qci show`, `qci compare`, `qci snapshots`, `qci snapshot show`, `qci snapshot export`, `qci snapshot compare`, `qci snapshot compare-run` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qci doctor` reports these as a `problem` line instead.) |
-| any | 1 | Any other `QCIError` that reaches `main()`. |
+| `qivot run` | 0 | The run succeeded and was persisted. |
+| `qivot run` | 1 | The run failed and **was persisted** with `status=failed` and the failing stage. |
+| `qivot run` | 2 | The workload could not be loaded. **Nothing was persisted.** |
+| `qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export` | 2 | The `ibm` extra is missing (`this command needs the ibm extra: pip install 'qivot[ibm]'`). Checked first: no store is opened or created and no workload is loaded. |
+| `qivot show`, `qivot compare` | 1 | A run ID or selector matches nothing, or a selector is ambiguous (candidates listed). |
+| `qivot show`, `qivot compare`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run` | 2 | A selector is malformed: text that is not a stored ID and is shorter than 8 characters, `~` without an integer of 1 or more, a snapshot `latest` without `BACKEND:`, or anything else that fits no form. |
+| `qivot compare` | 2 | An `--observable` argument is invalid. |
+| `qivot snapshot capture` | 0 | A snapshot was stored, or identical content was recorded as one more capture. |
+| `qivot snapshot capture` | 1 | Capture failed. **Nothing was persisted.** The message is sanitized. |
+| `qivot snapshot capture` | 2 | The backend is a fake (`fake_*` or a fake object) or a simulator. **Nothing was persisted.** |
+| `qivot snapshot backfill` | 0 | Every requested lookup was stored, or nothing was pending. Grid times left by `--max-requests` are printed as remaining. |
+| `qivot snapshot backfill` | 1 | A request failed, including the first too-many-requests response, or a returned document has no date or is dated after its requested time. Nothing is retried; lookups stored before the error are kept. |
+| `qivot snapshot backfill` | 2 | The backend is a fake or a simulator, has no verified lookup depth, or `--days` exceeds it; or an option is out of range. **Nothing was requested.** |
+| `qivot snapshot compare` | 1 | A snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
+| `qivot snapshot compare-run` | 1 | The run or the snapshot matches nothing, or a selector is ambiguous. Nothing is stored. |
+| `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
+| `qivot where` | 0 | Always. It prints the path and opens nothing. |
+| `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
+| `qivot doctor` | 1 | At least one check reports `problem`. Nothing is written. |
+| `qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qivot doctor` reports these as a `problem` line instead.) |
+| any | 1 | Any other `QivotError` that reaches `main()`. |
 | any | 2 | A usage error reported by Typer. |
 
-A selector that is not the full ID is echoed on stderr as `<role>: <selector> -> <ID>`, and
-the `./.qci` note (below) goes to stderr too, so stdout and exit codes never depend on either.
-`qci run` prints the run ID to stdout before the error, which goes to stderr. `qci snapshot
-capture` prints the snapshot ID to stdout and its details to stderr. `qci snapshot backfill`
-prints one line per stored lookup to stdout (requested time, snapshot ID, returned stamp, new
-or existing) and its counts and errors to stderr.
+A selector that is not the full ID is echoed on stderr as `<role>: <selector> -> <ID>`, and the note
+about stores from earlier versions (below) goes to stderr too, so stdout and exit codes never depend
+on either. `qivot run` prints the run ID to stdout before the error, which goes to stderr. `qivot
+snapshot capture` prints the snapshot ID to stdout and its details to stderr. `qivot snapshot
+backfill` prints one line per stored lookup to stdout (requested time, snapshot ID, returned stamp,
+new or existing) and its counts and errors to stderr.
 
 ## R1: store location, extras, selectors and the summary
 
 Designed in [ADR 0009](adr/0009-packaging-and-first-run.md). Packaging, store location and
 presentation only: comparison rules, record schemas and JSON output are unchanged.
 
-- **Distribution and extras.** The distribution is `bloq-qci`; the import package and the
-  command stay `qci`. The core install (`pydantic`, `typer`, `sqlalchemy`, `numpy`,
-  `openqasm3[parser]`) lists, shows and compares stored runs and snapshots, and runs
-  `qci where` and `qci doctor`. The `ibm` extra (`qiskit`, `qiskit-ibm-runtime` below 0.51,
-  `qiskit-aer`) is needed by `qci run`, `qci snapshot capture`, `qci snapshot backfill` and
-  `qci snapshot export`, which check for it first (`adapters/qiskit_ibm/extra.py`) and exit 2
+- **Distribution and extras.** The distribution, the import package and the command are all `qivot`
+  (before the rename, ADR 0010: `bloq-qci`, `qci` and `qci`). The core install (`pydantic`, `typer`,
+  `sqlalchemy`, `numpy`, `openqasm3[parser]`) lists, shows and compares stored runs and snapshots,
+  and runs `qivot where` and `qivot doctor`. The `ibm` extra (`qiskit`, `qiskit-ibm-runtime` below
+  0.51, `qiskit-aer`) is needed by `qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`
+  and `qivot snapshot export`, which check for it first (`adapters/qiskit_ibm/extra.py`) and exit 2
   without it. `tests/test_ibm_extra.py` runs every command in a subprocess with the three SDKs
   blocked.
-- **Store location** (`storage/location.py`). `$QCI_HOME/qci.db` when `QCI_HOME` is set and
-  non-empty; otherwise a per-user directory: `~/Library/Application Support/qci` on macOS,
-  `%LOCALAPPDATA%\qci` (or `~\AppData\Local\qci`) on Windows, and `$XDG_DATA_HOME/qci` (only
-  when absolute) or `~/.local/share/qci` elsewhere. Standard library only. Write commands
+- **Store location** (`storage/location.py`). `$QIVOT_HOME/qci.db` when `QIVOT_HOME` is set and
+  non-empty, else `$QCI_HOME/qci.db` (its name before the rename, ADR 0010); otherwise a
+  per-user directory: `~/Library/Application Support/qivot` on macOS,
+  `%LOCALAPPDATA%\qivot` (or `~\AppData\Local\qivot`) on Windows, and `$XDG_DATA_HOME/qivot` (only
+  when absolute) or `~/.local/share/qivot` elsewhere. Standard library only. Write commands
   create the directory, with mode `0o700` on POSIX; read-only commands never create it.
-- **`qci where`** prints the absolute `qci.db` path alone on stdout, and on stderr its source
-  (`QCI_HOME` or the per-user default) and whether the file exists. It opens nothing.
-- **The `./.qci` note.** When `QCI_HOME` is unset and `./.qci/qci.db` is a file in the
-  current directory (never a parent), every command prints a note on stderr, once, from the
-  Typer callback, with the exact `export QCI_HOME=...` line. The path is double-quoted, or
-  `shlex.quote`d when it contains a character a shell expands inside double quotes. Only
-  `Path.is_file` touches that file; QCI never moves, copies, links or merges a store.
-- **`qci doctor`** (`cli/doctor.py`) reports one `ok`, `note` or `problem` line per check:
-  Python version, `bloq-qci` version against `qci.__version__`, core dependencies, the `ibm`
-  extra, the saved account (by name only), and the health of the store `qci where` names, for
-  runs and snapshots separately, plus a legacy `./.qci` store as a note. Stores are summarized
-  read-only (`run_store_summary`, `snapshot_store_summary`, SQLite `mode=ro`). The account
-  check calls `AccountManager.list()` only when the account file exists, since `list()`
-  creates an empty file when there is none; it uses only the returned names, and on an error
-  prints only the exception type. All inputs are injected (`DoctorInputs`).
+- **`qivot where`** prints the absolute `qci.db` path alone on stdout, and on stderr its source
+  (`QIVOT_HOME`, `QCI_HOME` or the per-user default) and whether the file exists. When both
+  variables are set and name different directories, `QIVOT_HOME` wins and `qivot where` says
+  that `QCI_HOME` is ignored. It opens nothing.
+- **The note about stores from earlier versions.** When neither `QIVOT_HOME` nor `QCI_HOME` is set
+  and `./.qci/qci.db` is a file in the current directory (never a parent), or the R1b per-user
+  `qci/qci.db` is a file (ADR 0010), every command prints a note on stderr, once, from the Typer
+  callback, naming each store with its exact `export QIVOT_HOME=...` line. The path is
+  double-quoted, or `shlex.quote`d when it contains a character a shell expands inside double
+  quotes. Only `Path.is_file` touches those files; Qivot never moves, copies, links or merges a
+  store.
+- **`qivot doctor`** (`cli/doctor.py`) reports one `ok`, `note` or `problem` line per check: Python
+  version, `qivot` version against `qivot.__version__`, core dependencies, the `ibm` extra, the
+  saved account (by name only), and the health of the store `qivot where` names, for runs and
+  snapshots separately, plus each store from an earlier version as a note. Stores are summarized
+  read-only (`run_store_summary`, `snapshot_store_summary`, SQLite `mode=ro`). The account check
+  calls `AccountManager.list()` only when the account file exists, since `list()` creates an empty
+  file when there is none; it uses only the returned names, and on an error prints only the
+  exception type. All inputs are injected (`DoctorInputs`).
 - **Selectors** (`core/selectors.py`). `ID | PREFIX | [BACKEND:]latest[~N]`, resolved by a pure
   function over the `(id, backend, sort_key)` lists that `list_runs` and `list_snapshots`
   return: no SQL, no provider import (`tests/test_architecture.py`). An argument equal to a
@@ -172,7 +177,7 @@ presentation only: comparison rules, record schemas and JSON output are unchange
   `calibrated_at`, at the selected position are ambiguous: exit 1 with the candidates (at most
   10, then a count). The CLI resolves selectors on the read-only repositories before calling
   any service.
-- **Summary-first text.** `qci compare`, `qci snapshot compare` and `qci snapshot compare-run`
+- **Summary-first text.** `qivot compare`, `qivot snapshot compare` and `qivot snapshot compare-run`
   print `cli/render_summary.py`'s summary by default; `--verbose` prints the summary, a blank
   line, then the full text of the existing renderers unchanged; `--json` is unaffected by
   `--verbose`. The calibration magnitudes come from `compare/summary.py`: per resource type,
@@ -186,8 +191,8 @@ presentation only: comparison rules, record schemas and JSON output are unchange
 
 - **Backend lookup.** Fake backends are looked up by their class's `backend_name`, so only the
   requested backend is instantiated.
-- **Simulation.** QCI executes workloads on fake backends using the provider's local
-  simulator and that backend's noise model; QCI does not construct noise models of its own.
+- **Simulation.** Qivot executes workloads on fake backends using the provider's local
+  simulator and that backend's noise model; Qivot does not construct noise models of its own.
 - **Execution.** `qiskit.primitives.BackendSamplerV2` runs the circuit with `default_shots`
   and `seed_simulator`. `qiskit_ibm_runtime.SamplerV2` is deprecated as of 0.50. Its local
   testing mode wraps the same class, with identical counts, and it silently ignores
@@ -206,7 +211,7 @@ presentation only: comparison rules, record schemas and JSON output are unchange
 ## M1 compare flow
 
 ```
-qci compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,...]
+qivot compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,...]
   CLI: resolve both selectors on the read-only repository (R1)
   CompareService (read-only)
     repository.get(baseline), repository.get(candidate)          # unmodified schema-v1 records
@@ -232,8 +237,8 @@ qci compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,...]
   `services/compare_service.py` import no provider SDK, and `tests/test_architecture.py`
   enforces it. `openqasm3` is the vendor-neutral OpenQASM reference parser, used only inside
   `compare/footprint.py`.
-- **Lazy adapter import.** `qci.adapters.qiskit_ibm` imports `QiskitIbmAdapter` lazily, so
-  `qci compare` never imports Qiskit. The package `__init__.py` uses a PEP 562 module
+- **Lazy adapter import.** `qivot.adapters.qiskit_ibm` imports `QiskitIbmAdapter` lazily, so
+  `qivot compare` never imports Qiskit. The package `__init__.py` uses a PEP 562 module
   `__getattr__`, with the real import behind `TYPE_CHECKING` for type checkers. Qiskit-free
   modules in the package, such as the calibration reader, can then be imported without
   Qiskit. A new adapter should copy this pattern.
@@ -248,10 +253,10 @@ qci compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,...]
 
 ## M1.3b snapshot capture flow
 
-Read-only. QCI executes nothing on hardware. See [ADR 0005](adr/0005-live-calibration-snapshots.md).
+Read-only. Qivot executes nothing on hardware. See [ADR 0005](adr/0005-live-calibration-snapshots.md).
 
 ```
-qci snapshot capture --backend NAME [--account ACCOUNT]
+qivot snapshot capture --backend NAME [--account ACCOUNT]
   0. check the snapshot store read-only                 → exit 1 if damaged or another version
   1. reject fake_* names                                → exit 2, no client built
   2. QiskitRuntimeService(name=ACCOUNT)                 → saved account only, never env vars
@@ -269,7 +274,7 @@ the real client: a session guard in `tests/conftest.py` blocks `QiskitRuntimeSer
 `AccountManager.get`, `AccountManager.list` and network connections, and every test runs with
 a fresh empty `HOME`.
 
-`qci snapshot export ID --fixture PATH [--account ACCOUNT]` is offline. It redacts again,
+`qivot snapshot export ID --fixture PATH [--account ACCOUNT]` is offline. It redacts again,
 replaces local IDs with placeholders, writes sorted plain JSON, and aborts without writing if
 the text contains the saved account's token, instance or URL verbatim, or if anything outside
 the provider payload matches a redaction rule. It also refuses a snapshot whose source or any
@@ -277,11 +282,11 @@ capture is a historical lookup: backfilled data stays in the local store (ADR 00
 
 ## M1.5c historical backfill flow
 
-Read-only on hardware. The only networked command besides `qci snapshot capture`. See
+Read-only on hardware. The only networked command besides `qivot snapshot capture`. See
 [ADR 0008](adr/0008-historical-backfill.md).
 
 ```
-qci snapshot backfill --backend NAME --days N [--step-hours H] [--max-requests M] [--pause S]
+qivot snapshot backfill --backend NAME --days N [--step-hours H] [--max-requests M] [--pause S]
                       [--account ACCOUNT]
   0. open the snapshot store read-only                  → exit 1 if damaged or another version
   1. fake_* name, no verified depth, or N > depth       → exit 2, no client built
@@ -301,7 +306,7 @@ Backfilled history is documents by provider stamp time, not what a user would ha
 given time: a document stamped before a requested time can have been published after it
 (ADR 0008 Findings). The grid recovers neither documents superseded between grid times nor
 any configuration history. The IBM client's own HTTP session retries some 5xx responses (up
-to 5 times, with backoff); QCI adds no retries. The verified depths are an explicit list in
+to 5 times, with backoff); Qivot adds no retries. The verified depths are an explicit list in
 `adapters/qiskit_ibm/historical.py` (365 days for `ibm_fez`, `ibm_kingston` and
 `ibm_marrakesh`).
 
@@ -310,7 +315,7 @@ to 5 times, with backoff); QCI adds no retries. The verified depths are an expli
 Offline and read-only. See ADR 0005, section 7.
 
 ```
-qci snapshot compare BASE CAND --footprint-run RUN [--allow-footprint-backend-mismatch]
+qivot snapshot compare BASE CAND --footprint-run RUN [--allow-footprint-backend-mismatch]
                      [--json] [--verbose]
   0. resolve the three selectors (R1)                    → exit 1 no match or ambiguous, 2 malformed
   1. load both snapshots and the run                     → exit 1 if an ID is unknown
@@ -333,7 +338,7 @@ Offline and read-only. See ADR 0007. The baseline is a stored run on a fake back
 stored `BackendSnapshot` is the baseline calibration. The candidate is a stored live snapshot.
 
 ```
-qci snapshot compare-run RUN SNAPSHOT [--json] [--verbose]
+qivot snapshot compare-run RUN SNAPSHOT [--json] [--verbose]
   0. resolve both selectors (R1)                         → exit 1 no match or ambiguous, 2 malformed
   1. load the run and the snapshot                       → exit 1 if an ID is unknown
   2. ordered exits, none with parameter comparisons:
@@ -354,13 +359,13 @@ qci snapshot compare-run RUN SNAPSHOT [--json] [--verbose]
 ```
 
 `compare_calibration`, `missing_resources` and `error_values_at_one` are reused unchanged, so
-`qci compare` and `qci snapshot compare` output is unchanged. The run's
-`backend_snapshot.captured_at` is when QCI read the fake, not a calibration date, and is never
+`qivot compare` and `qivot snapshot compare` output is unchanged. The run's
+`backend_snapshot.captured_at` is when Qivot read the fake, not a calibration date, and is never
 used.
 
 ## Storage (M0)
 
-- SQLite through SQLAlchemy 2 Core, at `$QCI_HOME/qci.db` or the per-user default (R1,
+- SQLite through SQLAlchemy 2 Core, at `$QIVOT_HOME/qci.db` or the per-user default (R1,
   above; before R1 the default was `./.qci/qci.db`).
 - The `runs` table has indexed columns for listing (`run_id`, `created_at`, `status`,
   `workload`, `backend_name`, `git_commit`, `schema_version`) plus `record_json`, the complete
@@ -379,10 +384,10 @@ used.
   live and writes nothing. Store checks accept exactly the version 1 table set (three tables)
   with version 1 and the version 2 set (four) with version 2; any other set is
   `DamagedStoreError`.
-- Commands that only read (`qci runs`, `qci show`, `qci compare`, `qci snapshots`,
-  `qci snapshot show`, `qci snapshot export`, `qci snapshot compare`,
-  `qci snapshot compare-run` and `qci doctor`) open their stores with `read_only=True`, and
-  `qci where` opens nothing. SQLite then opens the file with `mode=ro`, so these
+- Commands that only read (`qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`,
+  `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`,
+  `qivot snapshot compare-run` and `qivot doctor`) open their stores with `read_only=True`, and
+  `qivot where` opens nothing. SQLite then opens the file with `mode=ro`, so these
   commands never create the file, a table or a `schema_meta` row. A missing file, or a file
   with none of a store's tables, reads as an empty store, so the result is "No runs recorded
   yet.", "No snapshots recorded yet." or an unknown-ID error. A damaged store is an error,
@@ -391,12 +396,12 @@ used.
   `DamagedStoreError` naming what is missing, and the command exits 1. Detection only reads.
 - Write commands use the same check before writing anything. Opening a writable repository
   first inspects the store read-only: an empty store gets its tables and version row as
-  before, while a damaged or other-version store raises with nothing written. `qci run` opens
+  before, while a damaged or other-version store raises with nothing written. `qivot run` opens
   its repository before `RunService.run`, so the check precedes loading the workload and
-  creating any run record, succeeded or failed. `qci snapshot capture` and `qci snapshot
+  creating any run record, succeeded or failed. `qivot snapshot capture` and `qivot snapshot
   backfill` check the snapshot store read-only before building the client, and again when
   they open the store to save.
-  The check is per store: damage to the snapshot store does not block `qci run`, and damage
+  The check is per store: damage to the snapshot store does not block `qivot run`, and damage
   to the run store does not block capture. A write through a read-only repository
   raises `ReadOnlyStoreError`.
 

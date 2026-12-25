@@ -1,5 +1,7 @@
 # ADR 0008: Historical calibration backfill
 
+> Formerly QCI: written when Qivot was called QCI, so the distribution, commands, module paths and `QCI_HOME` named here use the former names (ADR 0010).
+
 - **Status:** Accepted (2026-10-16), with amendments to the M1.5b protocol: a stricter
   `honored` (within 48 hours, and monotonic across offsets), a ground-truth cross-check
   against stored live snapshots, predictions P1-P4 frozen, and the known rate-limit facts

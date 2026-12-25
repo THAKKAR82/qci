@@ -11,9 +11,9 @@ import math
 from datetime import UTC, datetime
 from typing import Any
 
-from qci.core.ports import CapturedCalibration
-from qci.domain.backend import SnapshotSource
-from qci.domain.snapshot import Measurement
+from qivot.core.ports import CapturedCalibration
+from qivot.domain.backend import SnapshotSource
+from qivot.domain.snapshot import Measurement
 
 SENTINEL_TOKEN = "SENTINELTOKEN0a1b2c3d"
 SENTINEL_CRN = "crn:v1:bluemix:public:quantum-computing:us-east:a/SENTINELACCT::SENTINELINST::"
@@ -209,10 +209,10 @@ def synthetic_fake_fez_fixture_text() -> str:
 
     from qiskit_ibm_runtime.fake_provider import FakeFez
 
-    from qci.adapters.qiskit_ibm.live import build_captured_calibration, capture_environment
-    from qci.adapters.qiskit_ibm.redact import redact_payload
-    from qci.services.snapshot_service import SnapshotService
-    from qci.storage.snapshots import SqliteSnapshotRepository
+    from qivot.adapters.qiskit_ibm.live import build_captured_calibration, capture_environment
+    from qivot.adapters.qiskit_ibm.redact import redact_payload
+    from qivot.services.snapshot_service import SnapshotService
+    from qivot.storage.snapshots import SqliteSnapshotRepository
 
     fake = FakeFez()
     configuration = fake.configuration()

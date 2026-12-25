@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from conftest import RAW_PROPERTIES, make_run
-from qci.core.errors import DuplicateRunError, RunNotFoundError, SchemaVersionError
-from qci.storage.sqlite import SqliteRunRepository
+from qivot.core.errors import DuplicateRunError, RunNotFoundError, SchemaVersionError
+from qivot.storage.sqlite import SqliteRunRepository
 
 
 def test_save_get_round_trip(repo: SqliteRunRepository) -> None:
