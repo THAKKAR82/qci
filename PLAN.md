@@ -7,8 +7,9 @@ done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-2
 amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
 --footprint-run`, built on the same branch by user decision; live check by the user passed
 2026-12-25, ADR 0011 Findings). PR #10 (interactive terminal, an addition approved by the
-user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). Next: M1.6c
-(stored intervals).** Release 0.1.0 is frozen
+user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). Current:
+M1.6c (stored intervals, with amendment e), built on branch `feat/m1.6c-stored-intervals`,
+awaiting the user's live check; then M1.6d (pre-flight).** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1304,37 +1305,37 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 
 ### M1.6c acceptance criteria (approved 2026-12-25; ADR 0011 section 3)
 
-- [ ] `SnapshotRepository` gains one read method returning, for given adapter-defined
+- [x] `SnapshotRepository` gains one read method returning, for given adapter-defined
       resources and parameters of one provider and backend, the rows needed for the series
       (snapshot ID, `calibrated_at`, resource, parameter, `measured_at`). No table, column or
       index is added; a test shows a version 2 store opened read-only is byte-unchanged.
-- [ ] The adapter maps footprint resources to its resource identifiers; core never builds or
+- [x] The adapter maps footprint resources to its resource identifiers; core never builds or
       parses them.
-- [ ] Series use only snapshots with `calibrated_at` at or before `as_of` and dates at or
+- [x] Series use only snapshots with `calibrated_at` at or before `as_of` and dates at or
       before `as_of`. Distinct dates count once: a value carried over to later documents is
       one measurement (test).
-- [ ] A series with 3 distinct dates has no interval figures and the "not enough stored
+- [x] A series with 3 distinct dates has no interval figures and the "not enough stored
       history" message with both counts; with 4 it has minimum, median and maximum intervals
       as calculated `Metric`s.
-- [ ] Every interval is labeled, in text and JSON, as an upper bound on the provider's
+- [x] Every interval is labeled, in text and JSON, as an upper bound on the provider's
       interval, with the series' number of distinct dates and the spacing of the stored
       snapshots (count, largest and median gap) beside it. No output calls an interval the
       provider's cadence or schedule (amendment a, test).
-- [ ] `history_coverage` has the snapshot count, earliest and latest `calibrated_at`, the
+- [x] `history_coverage` has the snapshot count, earliest and latest `calibrated_at`, the
       largest gap, `history_snapshot_set` and `minimum_dates`. Adding a snapshot to a test
       store changes the set hash; `age_report_id` does not change.
-- [ ] No ratio of age to interval, expected next date or threshold exists in the model or the
+- [x] No ratio of age to interval, expected next date or threshold exists in the model or the
       output.
-- [ ] Limitation 5 of ADR 0011 section 9 is emitted. Neutral-wording test, gates and docs as
+- [x] Limitation 5 of ADR 0011 section 9 is emitted. Neutral-wording test, gates and docs as
       in M1.6b. M1.6b's tests pass unmodified, apart from the added history fields, which are
       listed in the report.
-- [ ] `--history-days N` (amendment e, 2026-12-25): a positive whole number, else exit 2. It
+- [x] `--history-days N` (amendment e, 2026-12-25): a positive whole number, else exit 2. It
       limits the history to snapshots whose `calibrated_at` is within N days before `as_of`;
       the default is all stored history. The window used is shown in text and JSON. A test
       with a synthetic store that mixes hourly and 5-day snapshots shows the window's effect.
-- [ ] The history read loads no raw payload (test), and its time on a synthetic store of 500
+- [x] The history read loads no raw payload (test), and its time on a synthetic store of 500
       snapshots is reported.
-- [ ] Default text keeps the "Oldest" line first and the table within 100 columns, with the
+- [x] Default text keeps the "Oldest" line first and the table within 100 columns, with the
       group's range of median intervals in one column labeled as an upper bound; per-series
       detail is in `--verbose`.
 - [ ] Manual check by the user on their own store, recorded in ADR 0011 Findings.

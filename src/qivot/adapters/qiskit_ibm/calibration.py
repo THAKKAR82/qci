@@ -383,6 +383,15 @@ class IbmNonMeasurementIndex:
         return None
 
 
+class IbmMeasurementResourceIndex:
+    """``MeasurementResourceIndex`` for rows written by ``extract_measurements``."""
+
+    def resource(self, operation: str | None, qubits: Sequence[int]) -> str:
+        if operation is None:
+            return f"qubit/{qubits[0]}"
+        return gate_resource(operation, qubits)
+
+
 def footprint_age_support() -> FootprintAgeSupport:
     return FootprintAgeSupport(
         reader=IbmPropertiesCalibrationReader(),
@@ -392,4 +401,5 @@ def footprint_age_support() -> FootprintAgeSupport:
         non_measurements=IbmNonMeasurementIndex(),
         unread_operations=_UNREAD_OPERATIONS,
         reader_source=READER_NAME,
+        measurement_resources=IbmMeasurementResourceIndex(),
     )

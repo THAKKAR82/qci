@@ -1034,17 +1034,29 @@ def snapshot_ages(
             "2027-01-11T06:30:00Z. Default: now, to the second.",
         ),
     ] = None,
+    history_days: Annotated[
+        int | None,
+        typer.Option(
+            "--history-days",
+            min=1,
+            help="Read stored intervals only from snapshots calibrated within this many days "
+            "before the as-of time (a positive whole number). Default: all stored history up "
+            "to the as-of time.",
+        ),
+    ] = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the full report as JSON.")] = False,
     verbose: Annotated[
         bool,
         typer.Option(
             "--verbose",
-            help="Print the summary, then every entry and exclusion. No effect with --json.",
+            help="Print the summary, then every entry, exclusion and stored interval series. "
+            "No effect with --json.",
         ),
     ] = False,
 ) -> None:
     """Report how old each calibration value of a run's footprint is in SNAPSHOT_ID: at the
-    snapshot's first live capture, and as of a stated time.
+    snapshot's first live capture, and as of a stated time, beside the intervals between
+    distinct dates seen in the stored snapshots of the device.
 
     Ages are provider dates subtracted from those times; nothing is judged. Offline and
     read-only; nothing is stored.
@@ -1066,7 +1078,7 @@ def snapshot_ages(
         footprint_run = _select_run(runs, footprint_run, "footprint run")
         report = FootprintAgeService(
             runs, snapshots_repo, {PROVIDER_ID: footprint_age_support()}
-        ).ages(snapshot_id, footprint_run, when)
+        ).ages(snapshot_id, footprint_run, when, history_days)
     except (SnapshotNotFoundError, RunNotFoundError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc

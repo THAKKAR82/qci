@@ -42,6 +42,7 @@ def test_repository_has_no_update_or_delete() -> None:
         "measurements",
         "captures",
         "lookup_times",
+        "measurement_history",
         "close",
     }
 

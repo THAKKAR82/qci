@@ -60,6 +60,7 @@ All ports are `typing.Protocol` classes in `qivot/core/ports.py`.
 | `FakeDeviceIndex` (M1.4b) | For one provider's fake backends: the device a fake was built from, from an explicit list (IBM: `FAKE_DEVICE_SOURCES`), never derived from the fake's name; the device name and version a run's stored payload records; and the footprint resources a run's stored configuration does not have. |
 | `RunSnapshotComparisonSupport` (M1.4b) | A dataclass bundling one provider's `SnapshotComparisonSupport`, its `FakeDeviceIndex`, the name of the mapping list, and the package whose fakes hold the frozen calibration. |
 | `NonMeasurementIndex` (M1.6b) | One provider's explicit list of values that are not physical measurements (D24; IBM: `NON_MEASUREMENT_PARAMETERS`, every `rz` parameter, `gate_length` and `readout_length`): `reason(operation, parameter)` and the list's name. Names are matched exactly. |
+| `MeasurementResourceIndex` (M1.6c) | Maps a footprint qubit or operation to the adapter's stored measurement resource (IBM: `qubit/N`, `gate/NAME/Q,Q`), for the stored history. Core never builds or parses these identifiers. |
 | `FootprintAgeSupport` (M1.6b) | A dataclass bundling one provider's `CalibrationReader`, `SnapshotResourceIndex`, `FakeDeviceIndex`, the name of the mapping list, its `NonMeasurementIndex`, the operations whose calibration the reader does not read (IBM: `measure`, D22, and `delay`) and the reader's name. Core and `qivot.compare` name no provider parameter or operation. |
 | `SnapshotRepository` (M1.3b) | Insert-only snapshot persistence with `save` (deduplicates by content hash and always adds a capture row), `get`, `get_by_hash`, `list_snapshots`, `measurements`, `captures` and `lookup_times` (M1.5c: the `requested_before` of every stored historical lookup of a backend). It has no update or delete. |
 | `HistoricalCalibrationSource`, `HistoricalLookup` (M1.5c) | One provider's historical lookups: an explicit list of verified lookup depths per device, and `open(NAME)`, which resolves the device and rejects fakes and simulators. `lookup(requested_before)` makes one request, never retries, and raises `TooManyRequestsError` at the first too-many-requests response. |
@@ -121,7 +122,7 @@ The exit codes are a contract.
 | `qivot snapshot compare-run` | 1 | The run or the snapshot matches nothing, or a selector is ambiguous. Nothing is stored. |
 | `qivot snapshot ages` | 0 | A report was printed, whatever its status (`complete`, `partial`, `unavailable`, `not_applicable`). Nothing is stored. |
 | `qivot snapshot ages` | 1 | The snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
-| `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, or `--footprint-run` is missing. Checked before the store is opened. |
+| `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, `--history-days` is not a positive whole number, or `--footprint-run` is missing. Checked before the store is opened. |
 | `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
 | `qivot where` | 0 | Always. It prints the path and opens nothing. |
 | `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
@@ -377,8 +378,9 @@ not a comparison: it states, for one stored snapshot, how old each calibration v
 stored run's footprint is, and never judges an age.
 
 ```
-qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--json] [--verbose]
+qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--history-days N] [--json] [--verbose]
   0. parse --as-of (offset required; default now, to the second) → exit 2 if malformed
+     --history-days, if given, must be a whole number of 1 or more  → exit 2 otherwise
      resolve both selectors (R1)                         → exit 1 no match or ambiguous, 2 malformed
   1. load the snapshot, its captures and the run         → exit 1 if an ID is unknown
   2. ordered exits, each a report with no ages (exit 0):
@@ -396,6 +398,14 @@ qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--json] [--verb
      first live capture minus measured_at, and as_of minus measured_at
   4. status: complete, partial (a missing age as of, a parameter not reported, a resource
      without calibration) or unavailable (no in-scope entry)
+  5. stored intervals (M1.6c), only when the report has groups:
+     SnapshotRepository.measurement_history(provider, backend, (resource, parameter) pairs
+       from MeasurementResourceIndex) → snapshot IDs and calibrated_at, and the matching
+       measurement rows (existing (resource, parameter) index; record_json is never read)
+     window: snapshots with calibrated_at from as_of minus N days (or all) to as_of
+     per entry: distinct measured_at at or before as_of; with 4 or more, min, median and
+       max interval (upper bounds); per group, the range of the series' medians;
+       coverage: count, earliest/latest calibrated_at, median and largest gap, set hash
 ```
 
 The first live capture is the earliest `live_capture` row of the snapshot. A snapshot reached

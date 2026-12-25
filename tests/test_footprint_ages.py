@@ -740,26 +740,30 @@ def test_text_summary_puts_the_oldest_value_first() -> None:
 def test_text_summary_table_units_and_short_notes() -> None:
     summary = render_ages_summary(ages())
     assert "as of 2026-10-11 01:12:12Z (given); capture to as-of 24.0 h" in summary
-    table = summary.split("Oldest value per parameter group")[1].split("31 entries")[0]
+    table = summary.split("Oldest age per parameter group")[1].split("stored interval: ")[0]
     rows = table.splitlines()[1:]
     assert rows[0].split() == [
         "group",
         "n",
-        "oldest",
         "at",
         "capture",
-        "oldest",
         "as",
         "of",
-        "oldest",
+        "stored",
+        "interval,",
+        "upper",
+        "bound",
         "held",
         "by",
     ]
     for line in rows[1:]:
         if line.strip():
             assert len(re.findall(r" h\b| days\b", line)) == 2, line
-    assert "median" not in table.lower().replace("medians: --verbose", "")
-    assert "qubit T1                5             25.0 h      2.0 days  all 5 qubits" in summary
+    assert "median" not in table.lower().replace("medians and interval series: --verbose", "")
+    assert (
+        "qubit T1                5      25.0 h  2.0 days  not read"
+        "                      all 5 qubits" in summary
+    )
     assert "qubits 141, 143" in summary
     assert summary.count("note: ") == 1
     assert "note: qubits chosen when compiling for fake_fez, the fake of ibm_fez" in summary

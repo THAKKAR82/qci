@@ -305,6 +305,21 @@ never persisted. It judges no age: there is no threshold, label or score.
   note. `notes` and `limitations` are fixed texts.
 - `age_report_id` is a hash of the method version, the snapshot ID, the footprint source and
   `as_of`. `status` is `complete`, `partial`, `unavailable` or `not_applicable`.
+- Stored intervals (M1.6c, ADR 0011 section 3 and amendments a and e). `history_window`
+  (`HistoryWindow`): `days` (null for all stored history), `start` (null likewise) and `end`
+  (`as_of`); always set. `history_coverage` (`HistoryCoverage`, null when the report has no
+  group): provider, backend, `snapshots_read`, `snapshots_without_calibrated_at` (not read),
+  `earliest_calibrated_at`, `latest_calibrated_at`, `median_gap` and `largest_gap` between
+  consecutive `calibrated_at` (calculated `Metric`s in seconds), `history_snapshot_set`
+  (SHA-256 of the sorted IDs read) and `minimum_dates` (4). Each group's `history`
+  (`GroupHistory`) has `series_with_enough_history`, `median_interval_min` and
+  `median_interval_max` over its series, `bound: "upper"`, and `series` (`IntervalSeries`,
+  one per entry): qubits, the stored `resource`, `snapshots_with_values`, `distinct_dates`,
+  `first_date`, `last_date`, `bound: "upper"`, and `interval_min`, `interval_median`,
+  `interval_max` (calculated, seconds), or `not_enough_history` with both counts when fewer
+  than 4 distinct dates. Distinct dates count once, so a value carried over to later documents
+  is one measurement. No ratio to an age, expected next date or threshold exists. The history
+  is not part of `age_report_id`.
 
 ## R1: where records live, and how they are selected
 

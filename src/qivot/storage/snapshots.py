@@ -34,6 +34,7 @@ from sqlalchemy import (
 )
 
 from qivot.core.errors import ReadOnlyStoreError, SchemaVersionError, SnapshotNotFoundError
+from qivot.core.ports import HistoryRow, HistorySnapshot, MeasurementHistory
 from qivot.domain.snapshot import (
     HISTORICAL_LOOKUP_METHOD_VERSION,
     CalibrationSnapshot,
@@ -359,6 +360,58 @@ class SqliteSnapshotRepository:
         with self._engine.connect() as conn:
             rows = conn.execute(query).all()
         return {datetime.fromisoformat(row.requested_before) for row in rows}
+
+    def measurement_history(
+        self, provider: str, backend_name: str, resources: Sequence[tuple[str, str]]
+    ) -> MeasurementHistory:
+        if self._engine is None:
+            return MeasurementHistory(snapshots=[], rows=[])
+        s, m = snapshots_table.c, measurements_table.c
+        wanted = set(resources)
+        # Only the ID and calibrated_at columns: record_json, the raw payloads, is never read.
+        snapshot_query = (
+            select(s.snapshot_id, s.calibrated_at)
+            .where(s.provider == provider, s.backend_name == backend_name)
+            .order_by(s.snapshot_id)
+        )
+        # The (resource, parameter) index narrows the rows; the exact pairs are kept below.
+        row_query = (
+            select(m.snapshot_id, m.resource, m.parameter, m.measured_at)
+            .select_from(measurements_table.join(snapshots_table, s.snapshot_id == m.snapshot_id))
+            .where(
+                s.provider == provider,
+                s.backend_name == backend_name,
+                m.resource.in_(sorted({r for r, _ in wanted})),
+                m.parameter.in_(sorted({p for _, p in wanted})),
+            )
+            .order_by(m.snapshot_id, m.seq)
+        )
+        with self._engine.connect() as conn:
+            snapshots = conn.execute(snapshot_query).all()
+            rows = conn.execute(row_query).all() if wanted else []
+        return MeasurementHistory(
+            snapshots=[
+                HistorySnapshot(
+                    snapshot_id=row.snapshot_id,
+                    calibrated_at=(
+                        datetime.fromisoformat(row.calibrated_at) if row.calibrated_at else None
+                    ),
+                )
+                for row in snapshots
+            ],
+            rows=[
+                HistoryRow(
+                    snapshot_id=row.snapshot_id,
+                    resource=row.resource,
+                    parameter=row.parameter,
+                    measured_at=(
+                        datetime.fromisoformat(row.measured_at) if row.measured_at else None
+                    ),
+                )
+                for row in rows
+                if (row.resource, row.parameter) in wanted
+            ],
+        )
 
     def close(self) -> None:
         if self._engine is not None:

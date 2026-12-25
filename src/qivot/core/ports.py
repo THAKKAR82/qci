@@ -244,6 +244,16 @@ class NonMeasurementIndex(Protocol):
         ...
 
 
+class MeasurementResourceIndex(Protocol):
+    """Maps a footprint resource to one provider's stored measurement resource identifier
+    (ADR 0011, section 3). Core never builds or parses these identifiers."""
+
+    def resource(self, operation: str | None, qubits: Sequence[int]) -> str:
+        """The ``resource`` of the stored measurement rows of this qubit (operation None) or
+        of this operation on these ordered qubits."""
+        ...
+
+
 @dataclass(frozen=True)
 class FootprintAgeSupport:
     """What a footprint ages report needs from one provider's adapter (ADR 0011)."""
@@ -260,6 +270,35 @@ class FootprintAgeSupport:
     reader_source: str
     """Names the reader, as the source of ``unread_operations`` and of the reader's own
     exclusions."""
+    measurement_resources: MeasurementResourceIndex
+    """Maps footprint resources to stored measurement resources, for the stored history."""
+
+
+@dataclass(frozen=True)
+class HistorySnapshot:
+    """A stored snapshot of one device, without its payloads."""
+
+    snapshot_id: str
+    calibrated_at: datetime | None
+
+
+@dataclass(frozen=True)
+class HistoryRow:
+    """One stored measurement row of a requested resource and parameter."""
+
+    snapshot_id: str
+    resource: str
+    parameter: str
+    measured_at: datetime | None
+
+
+@dataclass(frozen=True)
+class MeasurementHistory:
+    """Every stored snapshot of one provider and backend, and the stored measurement rows of
+    the requested resources and parameters in them. Raw payloads are never read."""
+
+    snapshots: list[HistorySnapshot]
+    rows: list[HistoryRow]
 
 
 class CalibrationSource(Protocol):
@@ -331,4 +370,12 @@ class SnapshotRepository(Protocol):
 
     def lookup_times(self, provider: str, backend_name: str) -> set[datetime]:
         """The ``requested_before`` of every stored historical lookup capture of a backend."""
+        ...
+
+    def measurement_history(
+        self, provider: str, backend_name: str, resources: Sequence[tuple[str, str]]
+    ) -> MeasurementHistory:
+        """Every stored snapshot of the backend (ID and ``calibrated_at``), and the stored
+        measurement rows of the given ``(resource, parameter)`` pairs in them. Reads no raw
+        payload, and adds no table, column or index."""
         ...

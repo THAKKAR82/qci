@@ -8,7 +8,7 @@ are never stored, so no upcast exists.
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import AwareDatetime, Field, NonNegativeInt
+from pydantic import AwareDatetime, Field, NonNegativeInt, PositiveInt
 
 from qivot.domain.backend import SnapshotSource
 from qivot.domain.base import DomainModel
@@ -17,8 +17,13 @@ from qivot.domain.metric import Metric
 from qivot.domain.snapshot import DeviceMapping
 
 FOOTPRINT_AGES_METHOD_VERSION = "qivot.footprint_ages.1"
-"""Covers the age definitions, the exclusion list, the status rules and the median definition
-(ADR 0011, section 8). Hashed into ``age_report_id``."""
+"""Covers the age definitions, the exclusion list, the status rules, the median definition and
+the stored-interval rules with their minimum of 4 dates (ADR 0011, section 8). Hashed into
+``age_report_id``."""
+
+MINIMUM_DATES = 4
+"""Distinct measurement dates a series needs for interval figures (ADR 0011, section 3). A
+constant of the method version, not a user option."""
 
 AsOfSource = Literal["given", "now"]
 CaptureAgeUnavailable = Literal["no_date", "date_after_capture", "no_live_capture"]
@@ -92,6 +97,71 @@ class OldestAge(DomainModel):
     """All resources with this date, sorted; none is picked over another."""
 
 
+class HistoryWindow(DomainModel):
+    """The stored snapshots read for intervals: those whose ``calibrated_at`` is from
+    ``start`` (inclusive) to ``end`` (``as_of``, inclusive). ``days`` and ``start`` are None
+    when all stored history up to ``as_of`` is read (amendment e)."""
+
+    days: PositiveInt | None
+    start: AwareDatetime | None
+    end: AwareDatetime
+
+
+class IntervalSeries(DomainModel):
+    """The distinct dates of one footprint resource's parameter in the stored snapshots read.
+
+    Each interval is the gap between consecutive distinct dates seen in stored snapshots. A
+    re-measurement between two stored snapshots is not seen, so every interval is an upper
+    bound on the provider's interval (amendment a)."""
+
+    qubits: tuple[int, ...]
+    resource: str
+    """The adapter's stored measurement resource."""
+    snapshots_with_values: NonNegativeInt
+    """Snapshots read that hold a row of this resource and parameter."""
+    distinct_dates: NonNegativeInt
+    first_date: AwareDatetime | None
+    last_date: AwareDatetime | None
+    bound: Literal["upper"] = "upper"
+    """Every interval of this series is an upper bound on the provider's interval."""
+    interval_min: Metric | None
+    interval_median: Metric | None
+    interval_max: Metric | None
+    not_enough_history: str | None
+    """Set, with both counts, when the series has fewer than ``MINIMUM_DATES`` dates."""
+
+
+class GroupHistory(DomainModel):
+    """Stored intervals of a group's series. No ratio, expected date or threshold exists."""
+
+    series_with_enough_history: NonNegativeInt
+    series: list[IntervalSeries]
+    bound: Literal["upper"] = "upper"
+    """The range below is of upper bounds on the provider's interval."""
+    median_interval_min: Metric | None
+    """The smallest median interval over series with enough history."""
+    median_interval_max: Metric | None
+    """The largest median interval over series with enough history."""
+
+
+class HistoryCoverage(DomainModel):
+    """The stored snapshots read for the intervals, and their spacing."""
+
+    provider: str
+    backend_name: str
+    snapshots_read: NonNegativeInt
+    snapshots_without_calibrated_at: NonNegativeInt
+    """Stored snapshots of the device with no ``calibrated_at``: they cannot be placed in the
+    window and are not read."""
+    earliest_calibrated_at: AwareDatetime | None
+    latest_calibrated_at: AwareDatetime | None
+    median_gap: Metric | None
+    largest_gap: Metric | None
+    history_snapshot_set: str
+    """SHA-256 of the sorted IDs of the snapshots read."""
+    minimum_dates: PositiveInt = MINIMUM_DATES
+
+
 class AgeGroup(DomainModel):
     """One parameter of one resource kind (and operation) across the footprint."""
 
@@ -115,6 +185,8 @@ class AgeGroup(DomainModel):
     oldest_at_as_of: OldestAge | None
     median_at_capture: Metric | None
     median_at_as_of: Metric | None
+    history: GroupHistory | None = None
+    """Stored intervals (M1.6c). None when no history was read."""
 
 
 class OldestOverall(DomainModel):
@@ -177,5 +249,9 @@ class FootprintAgeReport(DomainModel):
     oldest_overall: list[OldestOverall] = Field(default_factory=list)
     excluded: list[ExcludedEntry] = Field(default_factory=list)
     unavailable_resources: list[UnavailableResource] = Field(default_factory=list)
+    history_window: HistoryWindow | None = None
+    """The window of stored snapshots for intervals, always set by the service (amendment e)."""
+    history_coverage: HistoryCoverage | None = None
+    """None when the report has no parameter group, so no history is read."""
     notes: list[str] = Field(default_factory=list)
     limitations: list[str]
