@@ -583,7 +583,12 @@ qci snapshot compare-run latest ibm_fez:latest
   Then the user tags `v0.1.0`, uploads the two files whose hashes R1c recorded, and repeats
   the quickstart's offline steps from PyPI in a fresh environment. A packaged file that
   changes after R1c (for example README links once visibility is settled) means a
-  new build, and R1c is repeated on it before R1d.
+  new build, and R1c is repeated on it before R1d. (Clarified 2026-12-25 by user decision:
+  D29 is split into five questions in `PLAN.md`; only D29(a), publishing the package on
+  PyPI, gates R1d, and the repository stays private until D29(c), the `ibm_fez` fixture in
+  a public repository, is resolved. Immediately before the PyPI upload, the full name check
+  is made and recorded: `qivot` unclaimed on PyPI, the TestPyPI project the user's own, and
+  a search of PyPI for a top-level `qivot` package.)
 
 ### 9. Out of scope for R1
 
@@ -595,7 +600,7 @@ qci snapshot compare-run latest ibm_fez:latest
   store or manifest in any package, and no change to D29's limits. The repository's
   committed `ibm_fez` fixture is outside the packages; the repository is made private until
   D29 is resolved, and whether a public repository may hold the fixture is part of that
-  review. A mitigating fact, not a resolution: Qiskit's own fake backends distribute
+  review (since 2026-12-25, D29(c) in `PLAN.md`). A mitigating fact, not a resolution: Qiskit's own fake backends distribute
   equivalent IBM calibration snapshots under Apache-2.0.
 - New providers, a Windows-specific installer, conda packages, and a `qci` example command
   (the quickstart writes the workload file instead).
@@ -773,6 +778,9 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 #### R1d acceptance criteria (approved 2026-10-20; run by the user)
 
 - [ ] D29 is resolved for a public release, with the date and the outcome in `PLAN.md`.
+      (2026-12-25: only D29(a), publishing the package on PyPI, gates R1d; section 8.)
+- [ ] Immediately before the PyPI upload, the full name check of section 8 is recorded
+      (added 2026-12-25).
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
@@ -1075,8 +1083,11 @@ uploaded by the agent and no IBM service was called.
   `twine check --strict` rendered it with `readme-renderer` without warnings. The rendered
   project page could not be read here: a plain HTTP request received a browser challenge, and
   the page was not viewed in a browser. The user checks the page.
-- **Name.** The check "immediately before the first upload" (section 10) was not recorded
-  before the upload. Afterwards, on 2026-12-24 at about 23:50 EST,
+- **Name.** The check "immediately before the first upload" (section 10) was not complete:
+  shortly before the upload, at about 23:30 EST on 2026-12-24, PyPI returned 404 for `qivot`
+  (checked by the user), but TestPyPI and the top-level-package search were not checked then.
+  The criterion stays unticked, and the full check is an R1d precondition (section 8).
+  Afterwards, on 2026-12-24 at about 23:50 EST,
   `https://pypi.org/pypi/qivot/json` and `https://pypi.org/simple/qivot/` returned 404: no project named `qivot` on PyPI then.
   No search of PyPI for a distribution shipping a top-level `qivot` package was made.
 
