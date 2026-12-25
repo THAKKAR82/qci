@@ -121,6 +121,44 @@ def test_menu_draws_a_compact_panel_with_the_selected_description() -> None:
     assert menu.startswith(" ")
 
 
+def test_backspace_leaves_a_submenu_but_not_the_hub() -> None:
+    calls: list[str] = []
+    screens: list[str] = []
+    keys = iter(["ENTER", "BACKSPACE", "BACKSPACE", "DOWN", "ENTER", "q"])
+
+    def submenu(ui: interactive.InteractiveUI) -> None:
+        calls.append("open")
+        ui.menu("Sub", [interactive.Action("Inner", "inner action", lambda _: None)])
+        calls.append("left")
+
+    actions = [
+        interactive.Action("Open", "open the submenu", submenu),
+        interactive.Action("Second", "second action", lambda _: calls.append("second")),
+    ]
+
+    interactive.run_interactive(actions, key_reader=lambda: next(keys), writer=screens.append)
+
+    assert calls == ["open", "left", "second"]
+    joined = "".join(screens)
+    assert "Up/Down select | Enter open | Backspace returns" in joined
+    assert "Up/Down select | Enter open | q exit" in joined
+
+
+def test_ctrl_c_ends_the_hub_quietly_and_restores_the_cursor() -> None:
+    screens: list[str] = []
+
+    def interrupted() -> str:
+        raise KeyboardInterrupt
+
+    interactive.run_interactive(
+        [interactive.Action("First", "first action", lambda _: None)],
+        key_reader=interrupted,
+        writer=screens.append,
+    )
+
+    assert screens[-1] == "\x1b[?25h\n"
+
+
 def test_cursor_is_restored_when_input_raises() -> None:
     screens: list[str] = []
 

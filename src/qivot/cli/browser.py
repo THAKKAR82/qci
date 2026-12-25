@@ -1,10 +1,12 @@
 """Keyboard driven terminal browser for persisted run records."""
 
 import importlib
+import os
 import select
 import sys
 import textwrap
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 
 KeyReader = Callable[[], str]
 ScreenWriter = Callable[[str], None]
@@ -31,36 +33,107 @@ def read_key() -> str:
             return "ENTER"
         return key
 
-    tty = importlib.import_module("tty")
-    termios = importlib.import_module("termios")
-    stream = sys.stdin
-    descriptor = stream.fileno()
-    previous = termios.tcgetattr(descriptor)
+    descriptor = sys.stdin.fileno()
+    with terminal_keys():
+        while True:
+            key = _read_posix_key(descriptor)
+            if key:
+                return key
+
+
+_ESCAPE_WAIT = 0.05
+"""Seconds to wait for the rest of an escape sequence before treating ESC as a key."""
+
+_SEQUENCES = {
+    "[A": "UP",
+    "[B": "DOWN",
+    "OA": "UP",
+    "OB": "DOWN",
+    "[5~": "PGUP",
+    "[6~": "PGDN",
+}
+
+_active_descriptors: set[int] = set()
+
+
+@contextmanager
+def terminal_keys() -> Iterator[None]:
+    """Keep a POSIX terminal unbuffered and silent until the block exits, then restore it.
+
+    Input that is already waiting is kept: the mode changes apply immediately and never flush.
+    Nested use, and use without an interactive POSIX terminal, change nothing.
+    """
+    if sys.platform == "win32":
+        yield
+        return
     try:
-        tty.setcbreak(descriptor)
-        current = termios.tcgetattr(descriptor)
-        current[3] &= ~termios.ECHO
-        termios.tcsetattr(descriptor, termios.TCSANOW, current)
-        key = stream.read(1)
-        if key == "\x1b":
-            if select.select([stream], [], [], 0.05)[0]:
-                sequence = stream.read(2)
-                if sequence in ("[5", "[6"):
-                    sequence += stream.read(1)
-                return {
-                    "[A": "UP",
-                    "[B": "DOWN",
-                    "[5~": "PGUP",
-                    "[6~": "PGDN",
-                }.get(sequence, "ESC")
-            return "ESC"
-        if key in ("\x7f", "\x08"):
-            return "BACKSPACE"
-        if key in ("\r", "\n"):
-            return "ENTER"
-        return key
+        descriptor = sys.stdin.fileno()
+    except (AttributeError, OSError, ValueError):
+        yield
+        return
+    if descriptor in _active_descriptors or not os.isatty(descriptor):
+        yield
+        return
+    termios = importlib.import_module("termios")
+    previous = termios.tcgetattr(descriptor)
+    current = termios.tcgetattr(descriptor)
+    current[3] &= ~(termios.ICANON | termios.ECHO)
+    current[6] = list(current[6])
+    current[6][termios.VMIN] = 1
+    current[6][termios.VTIME] = 0
+    termios.tcsetattr(descriptor, termios.TCSANOW, current)
+    _active_descriptors.add(descriptor)
+    try:
+        yield
     finally:
-        termios.tcsetattr(descriptor, termios.TCSADRAIN, previous)
+        _active_descriptors.discard(descriptor)
+        termios.tcsetattr(descriptor, termios.TCSANOW, previous)
+
+
+def _read_byte(descriptor: int, timeout: float | None = None) -> bytes:
+    """Read one byte; empty when the timeout passes first. Raises EOFError on closed input."""
+    if timeout is not None and not select.select([descriptor], [], [], timeout)[0]:
+        return b""
+    try:
+        data = os.read(descriptor, 1)
+    except OSError as exc:
+        raise EOFError from exc
+    if not data:
+        raise EOFError
+    return data
+
+
+def _read_posix_key(descriptor: int) -> str:
+    """Decode one key from raw terminal bytes; an empty string means an ignored sequence."""
+    first = _read_byte(descriptor)
+    if first == b"\x1b":
+        introducer = _read_byte(descriptor, _ESCAPE_WAIT)
+        if not introducer:
+            return "ESC"
+        if introducer not in (b"[", b"O"):
+            return ""
+        sequence = introducer.decode()
+        while len(sequence) < 16:
+            byte = _read_byte(descriptor, _ESCAPE_WAIT)
+            if not byte:
+                return ""
+            sequence += byte.decode("latin-1")
+            if 0x40 <= byte[0] <= 0x7E and (introducer == b"O" or byte != b"["):
+                return _SEQUENCES.get(sequence, "")
+        return ""
+    if first in (b"\x7f", b"\x08"):
+        return "BACKSPACE"
+    if first in (b"\r", b"\n"):
+        return "ENTER"
+    lead = first[0]
+    length = 2 if 0xC0 <= lead < 0xE0 else 3 if 0xE0 <= lead < 0xF0 else 4 if lead >= 0xF0 else 1
+    raw = first
+    while len(raw) < length:
+        byte = _read_byte(descriptor, _ESCAPE_WAIT)
+        if not byte:
+            break
+        raw += byte
+    return raw.decode("utf-8", errors="ignore")
 
 
 def panel_body_rows(height: int) -> int:
@@ -143,7 +216,7 @@ class InlinePanel:
                 position = 0
                 for start, end, side in sorted(spans):
                     painted.append(body[position : start + 2])
-                    color = "41" if side == "baseline" else "42"
+                    color = "44" if side == "baseline" else "45"
                     painted.append(f"\x1b[{color};97m{body[start + 2 : end + 2]}\x1b[0m")
                     position = end + 2
                 painted.append(body[position:])
@@ -151,7 +224,7 @@ class InlinePanel:
             elif highlighted:
                 baseline, separator, candidate = body.partition(" │ ")
                 body = (
-                    f"\x1b[1;31m{baseline}\x1b[0m{separator}\x1b[1;32m{candidate}\x1b[0m"
+                    f"\x1b[1;34m{baseline}\x1b[0m{separator}\x1b[1;35m{candidate}\x1b[0m"
                     if separator
                     else f"\x1b[1;36m{body}\x1b[0m"
                 )

@@ -3,7 +3,7 @@
 import sys
 import textwrap
 from collections.abc import Callable, Sequence
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from io import StringIO
 from shutil import get_terminal_size
@@ -11,7 +11,14 @@ from typing import TextIO
 
 import typer
 
-from qivot.cli.browser import InlinePanel, KeyReader, ScreenWriter, panel_body_rows, read_key
+from qivot.cli.browser import (
+    InlinePanel,
+    KeyReader,
+    ScreenWriter,
+    panel_body_rows,
+    read_key,
+    terminal_keys,
+)
 from qivot.cli.compare_view import comparison_rows, difference_spans
 from qivot.domain.comparison import Comparison
 
@@ -138,8 +145,8 @@ class InteractiveUI:
                     comparison.candidate_run_id,
                 )
                 footer_help = (
-                    "red/green blocks: changed text  ↑/↓ PgUp/PgDn  "
-                    "f expand/shrink  Backspace return"
+                    "* changed row; changed text: blue baseline, magenta candidate  "
+                    "↑/↓ PgUp/PgDn  f expand/shrink  Backspace return"
                 )
                 footer_rows = len(textwrap.wrap(f"9999-9999/9999  {footer_help}", panel_width - 4))
                 page_size = (
@@ -187,7 +194,8 @@ class InteractiveUI:
             captured.write(f"error: {type(exc).__name__}: {exc}\n")
         self.show_output(title, captured.getvalue())
 
-    def menu(self, title: str, actions: Sequence[Action]) -> None:
+    def menu(self, title: str, actions: Sequence[Action], *, submenu: bool = True) -> None:
+        """Choose and run actions until q or Esc, or Backspace in a submenu."""
         if not actions:
             return
         selected = 0
@@ -200,14 +208,15 @@ class InteractiveUI:
                 marker = ">" if index == selected else " "
                 lines.append(f"{marker} {action.label}")
             selected_action = actions[selected]
+            leave = "Backspace returns" if submenu else "q exit"
             footer = (
                 f"{selected + 1}/{len(actions)}  {selected_action.description}  "
-                "Up/Down select | Enter open | q exit"
+                f"Up/Down select | Enter open | {leave}"
             )
             self._draw(title, lines, footer)
 
             key = self.key_reader()
-            if key in ("q", "Q", "ESC"):
+            if key in ("q", "Q", "ESC") or (submenu and key == "BACKSPACE"):
                 return
             if key in ("UP", "DOWN", "PGUP", "PGDN"):
                 delta = {"UP": -1, "DOWN": 1, "PGUP": -page_size, "PGDN": page_size}[key]
@@ -264,16 +273,22 @@ def run_interactive(
     writer: ScreenWriter | None = None,
     height: int | None = None,
 ) -> None:
-    """Run the command hub below the shell output, redrawing one panel in place."""
+    """Run the command hub below the shell output, redrawing one panel in place.
+
+    Ctrl-C and closed input end the session quietly; the cursor, the main screen and the
+    terminal settings are restored first.
+    """
     ui = InteractiveUI(key_reader=key_reader, writer=writer, height=height)
-    ui.writer("\x1b[?25l\n")
-    try:
-        if start_action is None:
-            ui.menu("Qivot command hub", actions)
-        else:
-            action = next((item for item in actions if item.label == start_action), None)
-            if action is None:
-                raise ValueError(f"unknown interactive action: {start_action}")
-            action.handler(ui)
-    finally:
-        ui.writer("\x1b[?25h\n")
+    if start_action is not None and all(item.label != start_action for item in actions):
+        raise ValueError(f"unknown interactive action: {start_action}")
+    with terminal_keys() if key_reader is read_key else nullcontext():
+        ui.writer("\x1b[?25l\n")
+        try:
+            if start_action is None:
+                ui.menu("Qivot command hub", actions, submenu=False)
+            else:
+                next(item for item in actions if item.label == start_action).handler(ui)
+        except (KeyboardInterrupt, EOFError):
+            pass
+        finally:
+            ui.writer("\x1b[?25h\n")
