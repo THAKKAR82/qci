@@ -1193,7 +1193,8 @@ without judging it; later, an estimated success probability that is clearly labe
 model prediction.
 
 Designed in [ADR 0011](docs/adr/0011-footprint-calibration-ages.md) (accepted 2026-12-25
-with the user's answers and amendments a to d). Summary of the design:
+with the user's answers and amendments a to d; amendment e, the history window, added
+2026-12-25 with M1.6c). Summary of the design:
 
 - Two calculated ages per in-scope value, never merged: at capture (the snapshot's first
   live capture minus `measured_at`) and at an explicit `as_of` (default now, set with
@@ -1327,6 +1328,15 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 - [ ] Limitation 5 of ADR 0011 section 9 is emitted. Neutral-wording test, gates and docs as
       in M1.6b. M1.6b's tests pass unmodified, apart from the added history fields, which are
       listed in the report.
+- [ ] `--history-days N` (amendment e, 2026-12-25): a positive whole number, else exit 2. It
+      limits the history to snapshots whose `calibrated_at` is within N days before `as_of`;
+      the default is all stored history. The window used is shown in text and JSON. A test
+      with a synthetic store that mixes hourly and 5-day snapshots shows the window's effect.
+- [ ] The history read loads no raw payload (test), and its time on a synthetic store of 500
+      snapshots is reported.
+- [ ] Default text keeps the "Oldest" line first and the table within 100 columns, with the
+      group's range of median intervals in one column labeled as an upper bound; per-series
+      detail is in `--verbose`.
 - [ ] Manual check by the user on their own store, recorded in ADR 0011 Findings.
 
 ### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7)
