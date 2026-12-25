@@ -439,6 +439,94 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              142,
+              141
+            ],
+            "resource": "gate/cz/142,141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T03:44:23Z",
+            "last_date": "2026-10-09T03:44:23Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of cz(142,141) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142,
+              143
+            ],
+            "resource": "gate/cz/142,143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T03:44:24Z",
+            "last_date": "2026-10-09T03:44:24Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of cz(142,143) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143,
+              136
+            ],
+            "resource": "gate/cz/143,136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T03:44:26Z",
+            "last_date": "2026-10-09T03:44:26Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of cz(143,136) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143,
+              142
+            ],
+            "resource": "gate/cz/143,142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T03:44:24Z",
+            "last_date": "2026-10-09T03:44:24Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of cz(143,142) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143,
+              144
+            ],
+            "resource": "gate/cz/143,144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T03:44:25Z",
+            "last_date": "2026-10-09T03:44:25Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of cz(143,144) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -652,6 +740,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "gate/sx/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:55:18Z",
+            "last_date": "2026-10-09T00:55:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of sx(136) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "gate/sx/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:55:16Z",
+            "last_date": "2026-10-09T00:55:16Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of sx(141) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "gate/sx/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:55:18Z",
+            "last_date": "2026-10-09T00:55:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of sx(142) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "gate/sx/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:55:16Z",
+            "last_date": "2026-10-09T00:55:16Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of sx(143) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "gate/sx/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:55:18Z",
+            "last_date": "2026-10-09T00:55:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of sx(144) gate_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -883,6 +1054,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:21Z",
+            "last_date": "2026-10-09T00:12:21Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 T1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:21Z",
+            "last_date": "2026-10-09T00:12:21Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 T1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:21Z",
+            "last_date": "2026-10-09T00:12:21Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 T1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:21Z",
+            "last_date": "2026-10-09T00:12:21Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 T1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:21Z",
+            "last_date": "2026-10-09T00:12:21Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 T1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -1096,6 +1350,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:25Z",
+            "last_date": "2026-10-09T00:12:25Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 T2 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:23Z",
+            "last_date": "2026-10-09T00:12:23Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 T2 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:25Z",
+            "last_date": "2026-10-09T00:12:25Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 T2 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:23Z",
+            "last_date": "2026-10-09T00:12:23Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 T2 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T00:12:25Z",
+            "last_date": "2026-10-09T00:12:25Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 T2 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -1309,6 +1646,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T21:17:03Z",
+            "last_date": "2026-10-09T21:17:03Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 init_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T21:17:03Z",
+            "last_date": "2026-10-09T21:17:03Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 init_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T21:17:04Z",
+            "last_date": "2026-10-09T21:17:04Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 init_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T21:17:04Z",
+            "last_date": "2026-10-09T21:17:04Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 init_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T21:17:04Z",
+            "last_date": "2026-10-09T21:17:04Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 init_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -1516,6 +1936,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:54:16Z",
+            "last_date": "2026-10-09T23:54:16Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 prob_meas0_prep1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:54:18Z",
+            "last_date": "2026-10-09T23:54:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 prob_meas0_prep1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:54:18Z",
+            "last_date": "2026-10-09T23:54:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 prob_meas0_prep1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:54:18Z",
+            "last_date": "2026-10-09T23:54:18Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 prob_meas0_prep1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:54:19Z",
+            "last_date": "2026-10-09T23:54:19Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 prob_meas0_prep1 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -1723,6 +2226,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:04Z",
+            "last_date": "2026-10-09T23:55:04Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 prob_meas1_prep0 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:06Z",
+            "last_date": "2026-10-09T23:55:06Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 prob_meas1_prep0 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:06Z",
+            "last_date": "2026-10-09T23:55:06Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 prob_meas1_prep0 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:06Z",
+            "last_date": "2026-10-09T23:55:06Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 prob_meas1_prep0 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:06Z",
+            "last_date": "2026-10-09T23:55:06Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 prob_meas1_prep0 in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     },
     {
@@ -1930,6 +2516,89 @@
         "method": "statistics.median of age_at_as_of over the group's entries",
         "method_version": "1",
         "uncertainty": null
+      },
+      "history": {
+        "series_with_enough_history": 0,
+        "series": [
+          {
+            "qubits": [
+              136
+            ],
+            "resource": "qubit/136",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:56Z",
+            "last_date": "2026-10-09T23:55:56Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 136 readout_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              141
+            ],
+            "resource": "qubit/141",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:58Z",
+            "last_date": "2026-10-09T23:55:58Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 141 readout_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              142
+            ],
+            "resource": "qubit/142",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:58Z",
+            "last_date": "2026-10-09T23:55:58Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 142 readout_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              143
+            ],
+            "resource": "qubit/143",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:58Z",
+            "last_date": "2026-10-09T23:55:58Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 143 readout_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          },
+          {
+            "qubits": [
+              144
+            ],
+            "resource": "qubit/144",
+            "snapshots_with_values": 2,
+            "distinct_dates": 1,
+            "first_date": "2026-10-09T23:55:59Z",
+            "last_date": "2026-10-09T23:55:59Z",
+            "bound": "upper",
+            "interval_min": null,
+            "interval_median": null,
+            "interval_max": null,
+            "not_enough_history": "not enough stored history: 1 distinct measurement date of qubit 144 readout_error in 2 stored snapshots of ibm_fez; at least 4 are needed."
+          }
+        ],
+        "bound": "upper",
+        "median_interval_min": null,
+        "median_interval_max": null
       }
     }
   ],
@@ -2292,6 +2961,39 @@
     }
   ],
   "unavailable_resources": [],
+  "history_window": {
+    "days": null,
+    "start": null,
+    "end": "2026-10-11T01:12:12Z"
+  },
+  "history_coverage": {
+    "provider": "qiskit_ibm",
+    "backend_name": "ibm_fez",
+    "snapshots_read": 2,
+    "snapshots_without_calibrated_at": 0,
+    "earliest_calibrated_at": "2026-10-09T23:19:17Z",
+    "latest_calibrated_at": "2026-10-10T00:19:17Z",
+    "median_gap": {
+      "name": "stored_snapshot_median_gap",
+      "value": 3600.0,
+      "unit": "s",
+      "kind": "calculated",
+      "method": "statistics.median of gaps between consecutive calibrated_at of the snapshots read",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    "largest_gap": {
+      "name": "stored_snapshot_largest_gap",
+      "value": 3600.0,
+      "unit": "s",
+      "kind": "calculated",
+      "method": "maximum of gaps between consecutive calibrated_at of the snapshots read",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    "history_snapshot_set": "sha256:03ae9990b0011aa4791d70cf55ae21664e5d5793e7651a9f0b5cf85b331b37f2",
+    "minimum_dates": 4
+  },
   "notes": [
     "fake_fez is the fake built from ibm_fez calibration (qiskit_ibm FAKE_DEVICE_SOURCES)",
     "This footprint was chosen when compiling for fake_fez, whose layout stage read the fake's frozen calibration (calibrated 2025-02-26). A compilation for ibm_fez now can choose other qubits. The ages describe these qubits only."
@@ -2301,6 +3003,7 @@
     "An age says when the provider dated a value. It does not say how close the value is to the device's present behavior: an old value can still describe the device, and a recent one may not.",
     "Ages at capture use the first live capture of this snapshot. Ages as of use the stated as-of time. The two differ by the same amount for every value and are never combined.",
     "Values that are not physical measurements, such as virtual gates and configured durations, are listed as excluded, with the list they come from, and have no age.",
+    "Stored re-measurement intervals come only from snapshots in this store. Documents that were not stored are not seen, so an observed interval can be longer than the provider's. They are not a schedule, and the provider can re-measure at any time.",
     "Relevant hardware means calibration data for the physical resources of the footprint. It does not mean a parameter is known to affect workload performance.",
     "This report is never stored."
   ]

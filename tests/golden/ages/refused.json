@@ -226,12 +226,19 @@
   "oldest_overall": [],
   "excluded": [],
   "unavailable_resources": [],
+  "history_window": {
+    "days": null,
+    "start": null,
+    "end": "2026-10-11T01:12:12Z"
+  },
+  "history_coverage": null,
   "notes": [],
   "limitations": [
     "Ages are calculated from provider dates. Each date is the provider's timestamp for a value, shown as given. Qivot cannot check when, or whether, a value was measured.",
     "An age says when the provider dated a value. It does not say how close the value is to the device's present behavior: an old value can still describe the device, and a recent one may not.",
     "Ages at capture use the first live capture of this snapshot. Ages as of use the stated as-of time. The two differ by the same amount for every value and are never combined.",
     "Values that are not physical measurements, such as virtual gates and configured durations, are listed as excluded, with the list they come from, and have no age.",
+    "Stored re-measurement intervals come only from snapshots in this store. Documents that were not stored are not seen, so an observed interval can be longer than the provider's. They are not a schedule, and the provider can re-measure at any time.",
     "Relevant hardware means calibration data for the physical resources of the footprint. It does not mean a parameter is known to affect workload performance.",
     "This report is never stored."
   ]

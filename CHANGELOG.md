@@ -21,6 +21,16 @@ the package version; an entry names any of them that change.
   checked in the device's configuration. Read-only, offline, never stored. New method
   identifier `qivot.footprint_ages.1`; `ComparisonPolicy.version`, `ENGINE_VERSION`, every
   existing method identifier and both store schemas are unchanged.
+- Stored re-measurement intervals in `qivot snapshot ages` (M1.6c, ADR 0011 section 3 and
+  amendment e): per footprint value, the distinct provider dates across the stored snapshots
+  of the device up to the as-of time, and, with at least 4 dates, the minimum, median and
+  maximum interval between them, each labeled as an upper bound on the provider's interval.
+  The summary adds one column with the range of each group's median intervals; `--verbose`
+  lists every series. `history_coverage` gives the snapshots read, their earliest and latest
+  `calibrated_at`, median and largest gap, and `history_snapshot_set`. `--history-days N`
+  (a positive whole number) limits the history to snapshots calibrated in the N days before
+  the as-of time; `history_window` is always shown. A new read method reads no raw payload
+  and adds no table, column or index. `age_report_id` is unchanged.
 - An interactive terminal (PR #10, by dhruvhptl, an addition approved by the user): `qivot`
   without arguments and `qivot browse` open a keyboard-driven command hub to run a workload,
   browse runs and snapshots, compare runs and snapshots, capture a snapshot and export a

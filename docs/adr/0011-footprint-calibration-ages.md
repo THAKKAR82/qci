@@ -654,6 +654,36 @@ limitations in `--json`.
 No calibration value is recorded here. The report states the dates and ages only; it does not
 say why one value carried an older date than the others.
 
+### M1.6c implementation (2026-12-25)
+
+Built on the branch `feat/m1.6c-stored-intervals`, with amendment e. Offline tests use
+synthetic history snapshots beside the committed `ibm_fez` capture. Choices made where
+section 3 left room, none changing a decision above:
+
+- **Window selects snapshots only.** `--history-days` limits which snapshots are read; the
+  dates those snapshots carry are kept as given, also when earlier than the window's start.
+- **Series per entry.** A series is formed for each resource of a group that reports the
+  parameter in the report's snapshot; `not_reported` resources get none.
+- **Spacing beside the intervals.** Each series gives its distinct dates and
+  `snapshots_with_values`; the spacing of the snapshots read (count, median and largest gap)
+  is in `history_coverage`, and in the text beside the table.
+- **Snapshots without `calibrated_at`** cannot be placed in the window. They are not read and
+  are counted in `snapshots_without_calibrated_at`.
+- **`age_report_id` is unchanged** by the window and by the history, as section 6 says it
+  does not cover the store's history.
+- **No history without groups.** A report with no parameter group reads no history:
+  `history_coverage` is null, and `history_window` is still shown.
+- **Default text.** The table drops the word "oldest" from its age headings (its title says
+  "Oldest age per parameter group") and adds the column "stored interval, upper bound" before
+  "held by", with the range of the group's series medians and "(k of n)" series with enough
+  history. Per-series figures are in `--verbose`.
+
+The read takes the snapshot IDs and `calibrated_at` from `calibration_snapshots` and the rows
+from `calibration_measurements` through the existing `(resource, parameter)` index; it never
+selects `record_json` (test). On a synthetic store of 500 `ibm_fez` snapshots, each with the
+full committed payload and all 6,652 measurement rows (1.06 GB), it returned 20,000 rows in
+2.4 s on the first call and 0.66 s on later calls; the whole command took 0.45 to 1.3 s.
+
 ## Decisions of 2026-12-25
 
 The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the

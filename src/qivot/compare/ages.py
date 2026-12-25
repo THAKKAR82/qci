@@ -54,12 +54,14 @@ LIMITATIONS = [
     "as-of time. The two differ by the same amount for every value and are never combined.",
     "Values that are not physical measurements, such as virtual gates and configured "
     "durations, are listed as excluded, with the list they come from, and have no age.",
+    "Stored re-measurement intervals come only from snapshots in this store. Documents that "
+    "were not stored are not seen, so an observed interval can be longer than the provider's. "
+    "They are not a schedule, and the provider can re-measure at any time.",
     "Relevant hardware means calibration data for the physical resources of the footprint. It "
     "does not mean a parameter is known to affect workload performance.",
     "This report is never stored.",
 ]
-"""ADR 0011 section 9, items 1 to 4, 6 and 7, in order. Item 5 (stored intervals) comes
-with the intervals in M1.6c."""
+"""ADR 0011 section 9, items 1 to 7, in order."""
 
 LOOKUP_ONLY_REASON = (
     "This snapshot was obtained only by historical lookup. Its captured_at is the request "

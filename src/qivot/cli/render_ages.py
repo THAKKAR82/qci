@@ -1,19 +1,25 @@
 """Human-readable rendering of a FootprintAgeReport (ADR 0011, section 6).
 
 The summary puts the oldest value first and prints ages of 48 h or more in days, shorter ones
-in hours, each with one decimal. ``--verbose`` adds every entry, median, resource and
-exclusion, with hours and seconds as in the JSON. Every age carries its unit.
+in hours, each with one decimal. Its table fits in 100 columns for typical holders, with the
+range of the group's median stored intervals in one column labeled as an upper bound.
+``--verbose`` adds every entry, median, resource, exclusion and interval series, with hours
+and seconds as in the JSON. Every age and interval carries its unit.
 """
 
 from collections.abc import Sequence
 from datetime import datetime
 
 from qivot.domain.ages import (
+    MINIMUM_DATES,
     AgeEntry,
     AgeGroup,
     AgeReportStatus,
     ExcludedEntry,
     FootprintAgeReport,
+    HistoryCoverage,
+    HistoryWindow,
+    IntervalSeries,
     OldestAge,
     UnavailableResource,
 )
@@ -21,7 +27,15 @@ from qivot.domain.comparison import ResourceKind
 from qivot.domain.metric import Metric
 
 FOOTER = "Full detail: rerun with --verbose. Machine-readable: --json."
-HEADINGS = ("group", "n", "oldest at capture", "oldest as of", "oldest held by")
+HEADINGS = ("group", "n", "at capture", "as of", "stored interval, upper bound", "held by")
+LEFT = {0, 4}
+"""Text columns; the others are right-aligned."""
+INTERVAL_NOTE = (
+    "stored interval: range of the median intervals between distinct dates of the group's",
+    f"  series with at least {MINIMUM_DATES} dates (k of n series); each is an upper bound on "
+    "the provider's interval.",
+)
+NOT_SEEN = "a re-measurement between two stored snapshots is not seen"
 DAYS_FROM_SECONDS = 48 * 3600
 AGE_NOTE = (
     "An age says when the provider dated a value, not how close the value is to the device's "
@@ -201,6 +215,21 @@ def _header(report: FootprintAgeReport) -> list[str]:
     return lines
 
 
+def interval_range(g: AgeGroup) -> str:
+    """The range of the group's median stored intervals, with how many of its series have
+    enough history: ``24.5 h to 25.8 h (5 of 5)``."""
+    h = g.history
+    if h is None:
+        return "not read"
+    counts = f"({h.series_with_enough_history} of {len(h.series)})"
+    low, high = h.median_interval_min, h.median_interval_max
+    if low is None or high is None:
+        return f"not enough history {counts}"
+    if _age(low) == _age(high):
+        return f"{_age(low)} {counts}"
+    return f"{_age(low)} to {_age(high)} {counts}"
+
+
 def _table(groups: Sequence[AgeGroup]) -> list[str]:
     rows = [HEADINGS] + [
         (
@@ -208,6 +237,7 @@ def _table(groups: Sequence[AgeGroup]) -> list[str]:
             str(len(g.entries)),
             _age(g.oldest_at_capture.age if g.oldest_at_capture else None),
             _age(g.oldest_at_as_of.age if g.oldest_at_as_of else None),
+            interval_range(g),
             _short_holders(g, g.oldest_at_as_of or g.oldest_at_capture),
         )
         for g in groups
@@ -215,8 +245,51 @@ def _table(groups: Sequence[AgeGroup]) -> list[str]:
     widths = [max(len(r[i]) for r in rows) for i in range(len(HEADINGS) - 1)]
     lines = []
     for r in rows:
-        cells = [r[0].ljust(widths[0])] + [r[i].rjust(widths[i]) for i in range(1, len(widths))]
+        cells = [
+            r[i].ljust(widths[i]) if i in LEFT else r[i].rjust(widths[i])
+            for i in range(len(widths))
+        ]
         lines.append(("  " + "  ".join(cells) + "  " + r[-1]).rstrip())
+    return lines
+
+
+def window_line(window: HistoryWindow | None) -> str:
+    if window is None:
+        return "stored history window: not set"
+    if window.days is None or window.start is None:
+        return (
+            "stored history window: all stored snapshots calibrated up to as of "
+            f"{_time(window.end)}"
+        )
+    return (
+        f"stored history window: {_plural(window.days, 'day')} before as of "
+        f"({_time(window.start)} to {_time(window.end)})"
+    )
+
+
+def _coverage_lines(c: HistoryCoverage) -> list[str]:
+    if not c.snapshots_read:
+        lines = [f"  no stored snapshot of {c.backend_name} in this window"]
+    else:
+        lines = [
+            f"  {_plural(c.snapshots_read, 'snapshot')} of {c.backend_name} read, calibrated "
+            f"{_time(c.earliest_calibrated_at)} to {_time(c.latest_calibrated_at)}",
+            f"  median gap {_age(c.median_gap)}, largest gap {_age(c.largest_gap)}; {NOT_SEEN}",
+        ]
+    if c.snapshots_without_calibrated_at:
+        lines.append(
+            f"  {_plural(c.snapshots_without_calibrated_at, 'stored snapshot')} without "
+            "calibrated_at, not read"
+        )
+    return lines
+
+
+def _history_lines(report: FootprintAgeReport) -> list[str]:
+    if report.history_window is None:
+        return []
+    lines = [window_line(report.history_window)]
+    if report.history_coverage is not None:
+        lines += _coverage_lines(report.history_coverage)
     return lines
 
 
@@ -267,8 +340,9 @@ def _oldest_overall(report: FootprintAgeReport) -> list[str]:
 def render_ages_summary(report: FootprintAgeReport) -> str:
     lines = _header(report)
     if report.groups:
-        lines += ["", "Oldest value per parameter group (medians: --verbose):"]
+        lines += ["", "Oldest age per parameter group (medians and interval series: --verbose):"]
         lines += _table(report.groups)
+        lines += INTERVAL_NOTE
         gaps = [f"  {group_label(g)}: {'; '.join(_gaps(g))}" for g in report.groups if _gaps(g)]
         if gaps:
             lines += ["without an age or not reported:", *gaps]
@@ -277,6 +351,7 @@ def render_ages_summary(report: FootprintAgeReport) -> str:
         lines.append(f"resources with no calibration entry: {names}")
     if report.excluded:
         lines.append(excluded_line(report.excluded))
+    lines += _history_lines(report)
     if report.status in (AgeReportStatus.COMPLETE, AgeReportStatus.PARTIAL):
         lines.append(AGE_NOTE)
     lines.append(FOOTER)
@@ -303,6 +378,36 @@ def _entry_line(g: AgeGroup, e: AgeEntry) -> str:
         f"{_time(e.measured_at) if e.measured_at else 'no date'}; age at capture {capture}; "
         f"age as of {as_of}"
     )
+
+
+def _series_line(g: AgeGroup, s: IntervalSeries) -> str:
+    where = resource_label(g.resource_kind, g.operation, s.qubits)
+    if s.not_enough_history:
+        return f"      {where}: {s.not_enough_history}"
+    return (
+        f"      {where}: {s.distinct_dates} distinct dates in {s.snapshots_with_values} "
+        f"snapshots, {_time(s.first_date)} to {_time(s.last_date)}; stored interval, upper "
+        f"bound: min {_hours_and_seconds(s.interval_min)}, median "
+        f"{_hours_and_seconds(s.interval_median)}, max {_hours_and_seconds(s.interval_max)}"
+    )
+
+
+def _group_history_lines(g: AgeGroup) -> list[str]:
+    h = g.history
+    if h is None:
+        return ["    stored intervals: not read"]
+    low, high = h.median_interval_min, h.median_interval_max
+    median_range = (
+        f"; range of series medians {_hours_and_seconds(low)} to {_hours_and_seconds(high)}"
+        if low is not None and high is not None
+        else ""
+    )
+    return [
+        f"    stored intervals, upper bound on the provider's interval: "
+        f"{h.series_with_enough_history} of {_plural(len(h.series), 'series', 'series')} with "
+        f"at least {MINIMUM_DATES} dates{median_range}",
+        *(_series_line(g, s) for s in h.series),
+    ]
 
 
 def _oldest_line(label: str, g: AgeGroup, oldest: OldestAge | None) -> str:
@@ -369,6 +474,7 @@ def render_ages(report: FootprintAgeReport) -> str:
             f"    median at capture: {_hours_and_seconds(g.median_at_capture)}; median as of: "
             f"{_hours_and_seconds(g.median_at_as_of)}"
         )
+        lines += _group_history_lines(g)
     lines += ["", "Oldest overall (every resource):"]
     lines += [f"  {line.removeprefix('oldest overall: ')}" for line in _oldest_overall(report)]
     if not report.oldest_overall:
@@ -384,6 +490,16 @@ def render_ages(report: FootprintAgeReport) -> str:
         lines.append("  none")
     for u in report.unavailable_resources:
         lines.append(f"  {_unavailable(u)}: {u.note or 'no note'}")
+    lines += ["", "Stored history:", f"  {window_line(report.history_window)}"]
+    c = report.history_coverage
+    if c is None:
+        lines.append("  not read: the report has no parameter group")
+    else:
+        lines += [f"  {line}" for line in _coverage_lines(c)]
+        lines += [
+            f"  provider {c.provider}; snapshot set {c.history_snapshot_set}",
+            f"  minimum distinct dates per series: {c.minimum_dates}",
+        ]
     lines += ["", "Limitations:"]
     lines += [f"  - {line}" for line in report.limitations]
     return "\n".join(lines)
