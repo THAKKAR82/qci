@@ -9,6 +9,11 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+### Changed
+
+- The version on `main` is `0.2.0.dev0`. Release 0.1.0 is frozen at commit `d7fe531` and the
+  two files recorded for it (ADR 0009, section 8, clarification of 2026-12-25).
+
 ## [0.1.0] - 2026-12-24
 
 Release 1 (R1, ADR 0009): packaging and first-run usability. Comparison rules, record schemas

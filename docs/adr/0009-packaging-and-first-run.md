@@ -589,6 +589,12 @@ qci snapshot compare-run latest ibm_fez:latest
   a public repository, is resolved. Immediately before the PyPI upload, the full name check
   is made and recorded: `qivot` unclaimed on PyPI, the TestPyPI project the user's own, and
   a search of PyPI for a top-level `qivot` package.)
+  (Clarified 2026-12-25 by user decision: release 0.1.0 is frozen. Its release content is
+  commit `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/` (wheel
+  `015b27a0…06847cf8`, sdist `643db890…e728a6`). R1d uploads those exact files and tags
+  `v0.1.0` on `d7fe531`, whatever `main` contains by then; a later change on `main` does not
+  require a new build or a repeat of R1c. The version on `main` is `0.2.0.dev0`, and
+  `CHANGELOG.md` keeps an Unreleased section.)
 
 ### 9. Out of scope for R1
 
@@ -786,8 +792,13 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
       has no `site/` exclusion, so no NOTICE change is needed.
 - [ ] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
+      (Clarified 2026-12-25 by user decision: 0.1.0 is frozen. Its release content is commit
+      `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/`; this criterion is
+      checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
-      recorded; the hashes PyPI reports equal R1c's.
+      recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
+      `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
+      by then.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
 - [ ] `PLAN.md` marks R1 done.
