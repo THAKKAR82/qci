@@ -8,7 +8,9 @@
   (section 2); and stale docs are updated in R1b. Acceptance criteria are in section 10.
 - **Date:** 2026-10-20 (proposed), 2026-10-20 (accepted), 2026-10-20 (`LICENSE` and `NOTICE`
   merged in PR #5 with both license agreements, recorded in Findings; R1c split into a local
-  test and the TestPyPI upload, section 8)
+  test and the TestPyPI upload, section 8), 2026-10-20 (R1b: the IBM-data statement moved out
+  of the README and the README written for users, by user decision, sections 1, 7 and 10;
+  clarifications from implementation in sections 1, 4, 5 and 10, recorded in Findings)
 - **Milestone:** R1, release 1 (`PLAN.md`). This ADR is R1a. R1b implements it, R1c is the
   clean-machine install test and the TestPyPI release, and R1d is the PyPI release.
 - **Resolves:** D5 in `PLAN.md` (project-local or user-global store), once R1b ships it.
@@ -101,8 +103,9 @@ Copyright 2026 The QCI Authors
 
 The NOTICE needs no `site/` exclusion: both agreements are recorded (below). The statement
 that the IBM data under `tests/fixtures/` is not licensed by this project, and is provided by
-IBM under IBM's own terms, is not in the NOTICE; R1b puts it in the README's "Development"
-section.
+IBM under IBM's own terms, is not in the NOTICE. R1b puts it next to the data, in
+`tests/fixtures/snapshots/README.md`, and in `CONTRIBUTING.md`, not in the user-facing
+`README.md` (user decision, 2026-10-20).
 
 `AUTHORS` (R1b) is a short file saying that the QCI Authors are the commit authors in the
 git history, which `git shortlog -sne` lists. It names no one itself, so it never goes out of
@@ -137,8 +140,10 @@ metadata has no `[project.urls]` until its visibility is settled.
 
 **sdist contents.** Exactly `pyproject.toml`, `README.md`, `CHANGELOG.md`, `LICENSE`,
 `NOTICE`, `AUTHORS`, `PKG-INFO`, `src/qci/**/*.py` and `src/qci/py.typed`, set with hatchling's
-`[tool.hatch.build.targets.sdist] only-include`. An allow-list, not an exclude list: a new
-top-level file or directory stays out unless it is added on purpose.
+`[tool.hatch.build.targets.sdist] only-include`, plus `.gitignore` (clarified 2026-10-20 in
+R1b: hatchling always adds the VCS ignore file to an sdist, whatever `only-include` says, and
+it holds no data; Findings). An allow-list, not an exclude list: a new top-level file or
+directory stays out unless it is added on purpose.
 
 **Excluded from both:** `tests/` (including `tests/fixtures/snapshots/ibm_fez.json` and
 `tests/golden/`), `experiments/`, `docs/` (including the M1.5d manifest), `site/`,
@@ -155,8 +160,11 @@ with an assertion error, when any of these holds for either archive:
    `experiments/`, `docs/`, `site/`, `examples/` or `scripts/`;
 2. a member is not on the allow-list above;
 3. a member is byte-identical (SHA-256) to any file under `tests/fixtures/`;
-4. a member's bytes match `"last_update_date"\s*:\s*"\d{4}-\d{2}-\d{2}`,
-   `\{"\$datetime"\s*:\s*"\d{4}-`, or contain `SQLite format 3\x00`;
+4. a member's bytes match
+   `"last_update_date"\s*:\s*(?:\{\s*"\$datetime"\s*:\s*)?"\d{4}-\d{2}-\d{2}` or
+   `\{\s*"\$datetime"\s*:\s*"\d{4}-`, or contain `SQLite format 3\x00` (widened 2026-10-20 in
+   R1b to tolerate whitespace and a tagged date, so they match the indented committed fixture;
+   a test asserts they do; Findings);
 5. a member contains the committed fixture's own `last_update_date` value.
 
 Checks 1 and 2 keep data files out by path; checks 3 to 5 catch a payload pasted into a
@@ -262,7 +270,10 @@ command for that reason, and it gives the exact command to keep the old store.
 | Store | for the store `qci where` names, separately for runs and snapshots: `empty` (no file, or none of that store's tables) or `healthy` (its schema version, and the number of runs or snapshots) | `./.qci/qci.db` exists and `QCI_HOME` is unset: its path and its health | `damaged` (`DamagedStoreError`, with what is missing) or `other schema version` (the version found and the one supported) |
 
 **Accounts.** The check calls `AccountManager.list()` from `adapters/qiskit_ibm/live.py`,
-inside the existing quiet-logging context, and uses only the returned keys. It never reads
+inside the existing quiet-logging context, and uses only the returned keys. It calls it only
+when the account file exists: `list()` creates an empty account file when there is none
+(clarified 2026-10-20 in R1b; Findings), and `qci doctor` writes nothing. A missing file is
+the `note` "no account file". It never reads
 an `Account`'s fields and never prints a token, instance, CRN, URL, channel or any other
 account detail beyond its name. It reads no environment variable for credentials. If the
 file cannot be parsed, it prints only the exception type, not its message, which could quote
@@ -287,7 +298,9 @@ accepts a selector:
 SELECTOR := ID | PREFIX | [BACKEND ":"] "latest" ["~" N]
 ```
 
-- **`ID`**: a full 26-character ID. Exact match, as today.
+- **`ID`**: a full 26-character ID. Exact match, as today. An argument equal to a stored ID
+  selects it whatever its length (clarified 2026-10-20 in R1b: real IDs are 26-character
+  ULIDs, but test stores use shorter IDs such as `BASE`; a selector form is matched first).
 - **`PREFIX`**: 8 to 25 characters of an ID, matched case-sensitively against the start of
   every stored ID. Exactly one match selects it.
 - **`latest`, `latest~N`** (N an integer, 1 or more; `latest` is `latest~0`): the entry at
@@ -395,9 +408,21 @@ the text path, and it is neither persisted nor part of `--json`.
 
 ### 7. Quickstart for the README
 
-R1b replaces the README's "Quick start" with this, and moves the developer install to a
-"Development" section. The offline part needs no IBM account and no network after the
-install.
+R1b replaces the README's "Quick start" with this. The offline part needs no IBM account and
+no network after the install.
+
+**A README for users (user decision, 2026-10-20).** The README is written for users of the
+package, in this order: what QCI is; install (core and the `ibm` extra); this quickstart;
+core ideas in plain language (runs, comparisons, the sampling floor, observables, footprints,
+snapshots, re-measured versus carried over); a command reference; what QCI deliberately does
+not do; data and privacy; license and contributing. Developer material (the editable install,
+milestones, the step workflow, internal troubleshooting) moves to `CONTRIBUTING.md` and
+`docs/`, and the landing-page section to `site/README.md`. A test extracts the quickstart's
+offline commands from `README.md` and runs them in a temporary store, so the README cannot
+drift from the code. (The Python block below gained a blank line after its import on
+2026-10-20 in R1b, as `ruff format` requires for code blocks in Markdown, and the selectors
+containing `~` are quoted, `'latest~1'`, since in zsh with `EXTENDED_GLOB` an unquoted `~`
+is a pattern operator; user decision, 2026-10-20.)
 
 **Self-contained for PyPI (accepted 2026-10-20).** The README is the package's long
 description, so it must read completely on PyPI, where links into the repository do not
@@ -446,9 +471,9 @@ then compare the two runs (baseline first):
 qci run bell.py --backend fake_fez --seed 7
 qci run bell.py --backend fake_fez --seed 7 --seed-simulator 8
 qci runs
-qci compare latest~1 latest
-qci compare latest~1 latest --observable bell=00,11
-qci compare latest~1 latest --verbose
+qci compare 'latest~1' latest
+qci compare 'latest~1' latest --observable bell=00,11
+qci compare 'latest~1' latest --verbose
 ```
 
 `fake_fez` runs on your machine with a frozen copy of IBM's calibration as its noise model.
@@ -460,6 +485,7 @@ shell history:
 
 ```python
 from qiskit_ibm_runtime import QiskitRuntimeService
+
 QiskitRuntimeService.save_account(token="...", instance="...", name="default-ibm-quantum-platform")
 ```
 
@@ -506,7 +532,7 @@ qci snapshot compare-run latest ibm_fez:latest
      record every command's output and exit code; `qci where` must name a path under the
      temporary `HOME`, and `qci doctor` must exit 0 with the account check as a note;
   3. in a second fresh environment, install the wheel without the extra: `qci doctor` exits
-     0 and reports the extra missing, `qci runs` and `qci compare latest~1 latest` read the
+     0 and reports the extra missing, `qci runs` and `qci compare 'latest~1' latest` read the
      store from step 2, and `qci run bell.py --backend fake_fez` exits 2 with the extra
      message and the store bytes unchanged;
   4. (part 2) upload both files to TestPyPI and repeat steps 1 and 2 installing from TestPyPI, with
@@ -543,16 +569,16 @@ qci snapshot compare-run latest ibm_fez:latest
 
 Commit order and provenance:
 
-- [ ] The first R1b commit changes no file under `src/` and adds the CLI-level golden files
+- [x] The first R1b commit changes no file under `src/` and adds the CLI-level golden files
       of section 6 (`--json` and text, for `qci compare` over the runs of the 13
       service-level cases, and for `qci snapshot compare` and `qci snapshot compare-run` over
       their existing test cases on the committed fixture), in `tests/golden/cli/`, compared
       byte for byte. They are green on unmodified `src/`.
-- [ ] Every R1b commit carries a `Signed-off-by:` line (DCO 1.1).
+- [x] Every R1b commit carries a `Signed-off-by:` line (DCO 1.1).
 
 Distribution and license:
 
-- [ ] `pyproject.toml`: name `bloq-qci`; `dynamic = ["version"]` read from
+- [x] `pyproject.toml`: name `bloq-qci`; `dynamic = ["version"]` read from
       `src/qci/__init__.py`, where `__version__ = "0.1.0"`; `license = "Apache-2.0"` and
       `license-files = ["LICENSE", "NOTICE"]`; build requirement `hatchling>=1.27`;
       `requires-python = ">=3.12"`; classifiers for Python 3.12 and 3.13 only; no
@@ -560,48 +586,51 @@ Distribution and license:
       section 2, with `qiskit-ibm-runtime>=0.50,<0.51`.
 - [x] `LICENSE` is the unmodified Apache License 2.0 text and `NOTICE` is the two lines in
       section 1 (on `main` since PR #5, 2026-10-20; Findings). R1b leaves both unchanged.
-- [ ] `AUTHORS` says the QCI Authors are the commit authors in the git history and names no
-      one. The README's "Development" section says the IBM data under `tests/fixtures/` is
-      not licensed by this project and is provided by IBM under IBM's own terms.
-- [ ] `CONTRIBUTING.md` adopts the Developer Certificate of Origin 1.1, includes its text, and
+- [x] `AUTHORS` says the QCI Authors are the commit authors in the git history and names no
+      one. `tests/fixtures/snapshots/README.md` and `CONTRIBUTING.md` say the IBM data under
+      `tests/fixtures/` is not licensed by this project and is provided by IBM under IBM's
+      own terms (moved from the README by user decision, 2026-10-20).
+- [x] `CONTRIBUTING.md` adopts the Developer Certificate of Origin 1.1, includes its text, and
       asks for `git commit -s`. `CLAUDE.md`'s step workflow requires a `Signed-off-by:` line
       on every commit, including commits made through Claude Code.
-- [ ] `src/qci/py.typed` exists and is in the wheel.
-- [ ] `provenance/environment.py` reads the version of the distribution `bloq-qci` and
+- [x] `src/qci/py.typed` exists and is in the wheel.
+- [x] `provenance/environment.py` reads the version of the distribution `bloq-qci` and
       records it under the package key `qci`; a test shows the key and a non-null version
       with the package installed.
-- [ ] `tests/test_distribution_contents.py` builds the sdist and the wheel from that sdist
+- [x] `tests/test_distribution_contents.py` builds the sdist and the wheel from that sdist
       with `python -m build --no-isolation` into a temporary directory, and reports every
       member that meets any of the five conditions of section 1; no member does. The wheel
       and the sdist hold exactly the allow-listed members. A scanner self-test reports a
       synthetic archive holding `ibm_fez.json` under `tests/fixtures/`, and one holding the
       fixture's text inside a `.py` file.
-- [ ] The build test writes nothing in the working tree (`git status` is clean afterwards).
+- [x] The build test writes nothing in the working tree (`git status` is clean afterwards).
 
 Extras:
 
-- [ ] With an import hook that blocks `qiskit`, `qiskit_ibm_runtime` and `qiskit_aer`, in a
+- [x] With an import hook that blocks `qiskit`, `qiskit_ibm_runtime` and `qiskit_aer`, in a
       subprocess over a store prepared in the test session: `qci runs`, `qci show`,
       `qci compare`, `qci snapshots`, `qci snapshot show`, `qci snapshot compare`,
       `qci snapshot compare-run`, `qci where` and `qci doctor` print the same stdout and
-      exit with the same code as with the SDKs; `qci run`, `qci snapshot capture`,
+      exit with the same code as with the SDKs (for `qci doctor`, every line except the
+      `ibm` extra and saved-account lines, which report the extra missing by design; clarified
+      2026-10-20 in R1b); `qci run`, `qci snapshot capture`,
       `qci snapshot backfill` and `qci snapshot export` exit 2 with the message in
       section 2, before opening the store or loading a workload, and the store bytes are
       unchanged.
-- [ ] The extra check lives in `adapters/qiskit_ibm/` and uses `importlib.util.find_spec`
+- [x] The extra check lives in `adapters/qiskit_ibm/` and uses `importlib.util.find_spec`
       without importing the SDKs. The architecture test still holds.
 
 Store location:
 
-- [ ] The per-user directory is tested for `darwin`, `win32` with and without
+- [x] The per-user directory is tested for `darwin`, `win32` with and without
       `LOCALAPPDATA`, and another platform with `XDG_DATA_HOME` absolute, relative and unset,
       by patching the platform and environment. `QCI_HOME` overrides it; an empty `QCI_HOME`
       counts as unset.
-- [ ] Read-only commands on a missing per-user directory create nothing and read an empty
+- [x] Read-only commands on a missing per-user directory create nothing and read an empty
       store. The first write creates the directory, with mode `0o700` on POSIX.
-- [ ] `qci where` prints exactly the absolute `qci.db` path on stdout, its source and whether
+- [x] `qci where` prints exactly the absolute `qci.db` path on stdout, its source and whether
       the file exists on stderr, opens no store, and exits 0.
-- [ ] The `./.qci` note of section 3 is printed to stderr exactly when `QCI_HOME` is unset and
+- [x] The `./.qci` note of section 3 is printed to stderr exactly when `QCI_HOME` is unset and
       `./.qci/qci.db` is a file in the current directory, by every command that opens a store
       and by `qci where` and `qci doctor`; never for a parent directory. stdout and exit codes
       are identical with and without it. The legacy file's bytes and modification time are
@@ -609,63 +638,67 @@ Store location:
 
 `qci doctor`:
 
-- [ ] Each check of section 4 has a test for each of its `ok`, `note` and `problem` outcomes,
+- [x] Each check of section 4 has a test for each of its `ok`, `note` and `problem` outcomes,
       with the account lister and the environment injected.
-- [ ] A stub saved account whose token, instance, URL and channel are sentinel strings: none of
+- [x] A stub saved account whose token, instance, URL and channel are sentinel strings: none of
       them appears in stdout or stderr; the account name does. An unparseable account file
       prints only the exception type.
-- [ ] Store outcomes `empty`, `healthy` (with schema versions and counts), `damaged` and
+- [x] Store outcomes `empty`, `healthy` (with schema versions and counts), `damaged` and
       `other schema version` are each tested, for runs and snapshots separately; the store
       bytes are unchanged after every case.
-- [ ] Exit 0 with notes only, exit 1 with any `problem`. No IBM client is constructed and no
+- [x] Exit 0 with notes only, exit 1 with any `problem`. No IBM client is constructed and no
       connection is opened (the session guard).
 
 Selectors:
 
-- [ ] `qci/core/selectors.py` is a pure function over `(id, backend, sort_key)` lists with no
+- [x] `qci/core/selectors.py` is a pure function over `(id, backend, sort_key)` lists with no
       provider import and no SQL; the architecture test covers it.
-- [ ] Every argument listed in section 5 accepts each form: full ID, unique prefix of 8 to 25
+- [x] Every argument listed in section 5 accepts each form: full ID, unique prefix of 8 to 25
       characters, `latest`, `latest~N`, and `BACKEND:latest[~N]`. For runs, the order is
       `run_id` descending and includes every status. For snapshots, it is `calibrated_at`
       descending, a snapshot without `calibrated_at` is never selected, and `BACKEND:` is
       required.
-- [ ] Each ambiguity of section 5 (a prefix with two or more matches, a run sharing its
+- [x] Each ambiguity of section 5 (a prefix with two or more matches, a run sharing its
       millisecond with a neighbor, a snapshot sharing its `calibrated_at` with a neighbor)
       exits 1, selects nothing and lists the candidates, at most 10 and then a count.
-- [ ] No match exits 1. Each malformed form of section 5 exits 2.
-- [ ] A selector echoes `<role>: <selector> -> <ID>` on stderr. For each command, stdout with a
+- [x] No match exits 1. Each malformed form of section 5 exits 2.
+- [x] A selector echoes `<role>: <selector> -> <ID>` on stderr. For each command, stdout with a
       selector is byte-identical to stdout with the full ID it resolved to.
 
 Summary-first output:
 
-- [ ] Default text output of the three commands is the summary of section 6. `--verbose`
+- [x] Default text output of the three commands is the summary of section 6. `--verbose`
       output is that summary followed by exactly the text golden of the first commit.
-- [ ] `git diff` from the first R1b commit to the last over `tests/golden/` is empty for every
+- [x] `git diff` from the first R1b commit to the last over `tests/golden/` is empty for every
       JSON file, the 13 service-level ones and the CLI-level ones.
-- [ ] `--json` and `--json --verbose` print identical bytes for every golden case.
-- [ ] Magnitudes: for each parameter name and unit, counts compared and changed, median and
+- [x] `--json` and `--json --verbose` print identical bytes for every golden case.
+- [x] Magnitudes: for each parameter name and unit, counts compared and changed, median and
       largest absolute delta with unit, median and largest relative delta, each largest one
       naming its resource. Tests cover a baseline of exactly 0 (left out of relative figures,
       counted as "baseline 0", no infinite value) and `unavailable` and `not_comparable`
       parameters (counted, never entered as 0).
-- [ ] Each figure is a `Metric` with `EvidenceKind.CALCULATED`, method
+- [x] Each figure is a `Metric` with `EvidenceKind.CALCULATED`, method
       `qci.summary.magnitude`, version 1, built in `qci/compare/summary.py` from the existing
       models. `ComparisonPolicy.version` (`qci.compare.v3`) and `ENGINE_VERSION` are
       unchanged.
-- [ ] The existing neutral-wording tests of the three commands cover the default summary,
+- [x] The existing neutral-wording tests of the three commands cover the default summary,
       with the M1.4b word list.
 
 Docs:
 
-- [ ] README is self-contained as in section 7: the quickstart verbatim, the essential
-      explanations inline, a "Development" section with the editable install, and no relative
-      link (checked by a test).
-- [ ] `CLAUDE.md`, `AGENTS.md`, `docs/architecture.md` and `docs/data-model.md` describe the
+- [x] README is self-contained as in section 7, written for users in the order of section 7:
+      the quickstart verbatim, the essential explanations inline, a "License and
+      contributing" section pointing to `CONTRIBUTING.md` (which has the editable install),
+      and no relative link (checked by a test). A test runs the quickstart's offline commands,
+      extracted from `README.md`, in a temporary store. Developer material is in
+      `CONTRIBUTING.md` or `docs/`, and the landing-page section in `site/README.md`. The
+      README has no hit in the neutral-wording check, over the whole file.
+- [x] `CLAUDE.md`, `AGENTS.md`, `docs/architecture.md` and `docs/data-model.md` describe the
       per-user store, `QCI_HOME`, the extras, `qci where`, `qci doctor`, selectors, the
       summary and `--verbose`, and the exit-code rows for the extra check, `qci doctor`,
       selectors and `qci where`. `CHANGELOG.md` exists with an `Unreleased` section describing
       R1. `PLAN.md` marks D5 resolved.
-- [ ] All gates are clean, and every neutral-wording hit is justified.
+- [x] All gates are clean, and every neutral-wording hit is justified.
 
 #### R1c acceptance criteria (approved 2026-10-20, split 2026-10-20; run by the user)
 
@@ -728,6 +761,34 @@ Checked offline on `main` at `384fd06`:
 
 Consequences: the NOTICE needs no `site/` exclusion, the licensing gate on the TestPyPI
 upload and on R1d is met, and R1d stays gated on D29.
+
+### R1b implementation (2026-10-20)
+
+Found while implementing R1b, offline, with `hatchling` 1.32.4, `build` 1.6.1 and
+`qiskit-ibm-runtime` 0.50.0. Each led to a dated clarification above.
+
+- **The sdist always holds `.gitignore`.** hatchling's sdist builder force-includes the VCS
+  ignore file (`SdistBuilder.get_default_build_data`, from `vcs_exclusion_files`), and
+  `only-include` and `ignore-vcs` do not remove it. It holds no data. The allow-list and the
+  archive test include it; excluding it would need a build hook, itself shipped in the sdist.
+- **`AccountManager.list()` writes.** `read_config` calls `_ensure_file_exists`, which creates
+  `~/.qiskit/qiskit-ibm.json` (and its directory) when absent. `qci doctor` checks that the
+  file exists first. The test session guard now also blocks `AccountManager.list`, and every
+  test runs with a fresh `HOME` (and `USERPROFILE`, which `Path.home()` reads on Windows).
+- **An unknown channel raises with the channel in the message.** `Account.from_saved_format`
+  raises `InvalidAccountError` quoting the saved channel. `qci doctor` prints only the
+  exception type, so a sentinel channel never appears; a test covers it.
+- **Check 4 did not match the committed fixture as first written.** Both payload patterns
+  needed no whitespace where the indented fixture has a newline, and its `last_update_date` is
+  a tagged object (`"last_update_date": {` then, on the next line, `"$datetime": ...`), so
+  neither matched anywhere in `ibm_fez.json`. By user decision (2026-10-20) the patterns were
+  widened to tolerate whitespace and the tagged form (section 1), and
+  `test_payload_markers_match_the_committed_fixture` asserts that both match the fixture's
+  text and that the scanner reports it inside a packaged file. Check 5 (the fixture's own
+  `last_update_date` value) still also reports the fixture's text in any file.
+- **Short unknown IDs.** CLI tests that gave short unknown IDs (`NOPE`, `RUN`, `SNAP`) and
+  expected exit 1 now give 26-character unknown IDs, as the selector grammar makes short text
+  that is not a stored ID a usage error (user decision, 2026-10-20).
 
 ## Consequences
 

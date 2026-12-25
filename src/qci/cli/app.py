@@ -1,8 +1,8 @@
 """QCI command-line interface: run, runs, show, compare, and calibration snapshots."""
 
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -10,6 +10,7 @@ import typer
 from pydantic import ValidationError
 
 from qci.adapters.qiskit_ibm import live as ibm_live
+from qci.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, missing_sdk_modules
 from qci.core.errors import (
     BackfillRejectedError,
     CaptureRejectedError,
@@ -24,6 +25,14 @@ from qci.core.errors import (
     TooManyRequestsError,
     WorkloadLoadError,
 )
+from qci.core.selectors import (
+    Entry,
+    Kind,
+    SelectorAmbiguousError,
+    SelectorNotFoundError,
+    SelectorUsageError,
+    resolve,
+)
 from qci.domain.circuit import CircuitSummary, CompileConfig
 from qci.domain.comparison import ObservableSpec
 from qci.domain.execution import ExecutionConfig
@@ -31,6 +40,13 @@ from qci.domain.run import Run, RunStatus
 from qci.domain.snapshot import CalibrationSnapshot, SnapshotCapture
 from qci.services.run_service import RunRequest, RunService, sanitize_error_message
 from qci.services.snapshot_service import SnapshotService
+from qci.storage.location import (
+    DB_FILENAME,
+    create_store_directory,
+    legacy_note,
+    legacy_store,
+    store_location,
+)
 from qci.storage.snapshots import SqliteSnapshotRepository
 from qci.storage.sqlite import SqliteRunRepository
 
@@ -40,13 +56,20 @@ app = typer.Typer(
     add_completion=False,
 )
 
-DB_FILENAME = "qci.db"
+
+@app.callback()
+def _legacy_store_note() -> None:
+    # Every command opens a store or reports on it (where, doctor), so the note about a
+    # ./.qci store from before R1 is printed once per invocation, on stderr (ADR 0009,
+    # section 3). It only checks that the file exists.
+    legacy = legacy_store(Path.cwd())
+    if legacy is not None:
+        typer.echo(legacy_note(legacy, store_location()), err=True)
 
 
 def store_dir() -> Path:
-    """``$QCI_HOME`` if set, otherwise ``./.qci``."""
-    home = os.environ.get("QCI_HOME")
-    return Path(home) if home else Path.cwd() / ".qci"
+    """``$QCI_HOME`` if set and non-empty, otherwise the per-user store directory."""
+    return store_location().directory
 
 
 def _open[T](open_store: Callable[[], T]) -> T:
@@ -58,13 +81,93 @@ def _open[T](open_store: Callable[[], T]) -> T:
         raise typer.Exit(code=1) from exc
 
 
+def _store_db(*, read_only: bool) -> Path:
+    directory = store_dir()
+    if not read_only:
+        create_store_directory(directory)
+    return directory / DB_FILENAME
+
+
 def _repository(*, read_only: bool = False) -> SqliteRunRepository:
-    return _open(lambda: SqliteRunRepository(store_dir() / DB_FILENAME, read_only=read_only))
+    return _open(lambda: SqliteRunRepository(_store_db(read_only=read_only), read_only=read_only))
 
 
 def _snapshot_repository(*, read_only: bool = False) -> SqliteSnapshotRepository:
     """``read_only`` for commands that only read: they never create or write the store."""
-    return _open(lambda: SqliteSnapshotRepository(store_dir() / DB_FILENAME, read_only=read_only))
+    return _open(
+        lambda: SqliteSnapshotRepository(_store_db(read_only=read_only), read_only=read_only)
+    )
+
+
+def _require_ibm_extra() -> None:
+    """Exit 2 without the provider SDKs, before any store is opened or workload loaded."""
+    if missing_sdk_modules():
+        typer.echo(f"error: {EXTRA_MESSAGE}", err=True)
+        raise typer.Exit(code=2)
+
+
+def _calibration_stamp(value: datetime | None) -> str | None:
+    """A fixed-width UTC string, so stamps order as text in the same order as in time."""
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f") if value else None
+
+
+def _run_entries(repository: SqliteRunRepository) -> list[Entry]:
+    return [(item.run_id, item.backend_name, item.run_id) for item in repository.list_runs()]
+
+
+def _snapshot_entries(repository: SqliteSnapshotRepository) -> list[Entry]:
+    return [
+        (item.snapshot_id, item.backend_name, _calibration_stamp(item.calibrated_at))
+        for item in repository.list_snapshots()
+    ]
+
+
+def _select(selector: str, entries: list[Entry], kind: Kind, role: str) -> str:
+    """Resolve a selector (ADR 0009, section 5). Prints ``role: selector -> ID`` on stderr
+    when the argument was not the ID itself; stdout is never touched."""
+    try:
+        chosen = resolve(selector, entries, kind)
+    except SelectorUsageError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    except (SelectorNotFoundError, SelectorAmbiguousError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if chosen != selector:
+        typer.echo(f"{role}: {selector} -> {chosen}", err=True)
+    return chosen
+
+
+def _select_run(repository: SqliteRunRepository, selector: str, role: str) -> str:
+    return _select(selector, _run_entries(repository), "run", role)
+
+
+def _select_snapshot(repository: SqliteSnapshotRepository, selector: str, role: str) -> str:
+    return _select(selector, _snapshot_entries(repository), "snapshot", role)
+
+
+VerboseOption = Annotated[
+    bool,
+    typer.Option(
+        "--verbose",
+        help="Print the summary, then the full comparison text. No effect with --json.",
+    ),
+]
+
+
+def _comparison_text(summary: str, full: Callable[[], str], verbose: bool) -> str:
+    """The summary, or with --verbose the summary, a blank line and the full text."""
+    return f"{summary}\n\n{full()}" if verbose else summary
+
+
+RUN_SELECTOR = (
+    "a run ID, a unique ID prefix of 8 or more characters, or [BACKEND:]latest[~N] "
+    "(latest is the newest run, latest~1 the one before)"
+)
+SNAPSHOT_SELECTOR = (
+    "a snapshot ID, a unique ID prefix of 8 or more characters, or BACKEND:latest[~N] "
+    "(by calibrated_at: the newest calibration, then the one before)"
+)
 
 
 snapshot_app = typer.Typer(
@@ -151,6 +254,7 @@ def run(
     Seed precedence, per stage: the specific flag, then --seed, then unseeded. An unseeded
     stage lets Qiskit choose its own randomness, so its output may differ between runs.
     """
+    _require_ibm_extra()
     # Imported here so that `qci runs` / `qci show` do not pay Qiskit's import cost.
     from qci.adapters.qiskit_ibm import QiskitIbmAdapter
 
@@ -324,8 +428,11 @@ def render_run(r: Run) -> str:
 
 @app.command()
 def compare(
-    baseline: Annotated[str, typer.Argument(help="Baseline run ID (the reference).")],
-    candidate: Annotated[str, typer.Argument(help="Candidate run ID (compared against baseline).")],
+    baseline: Annotated[str, typer.Argument(help=f"Baseline run (the reference): {RUN_SELECTOR}.")],
+    candidate: Annotated[
+        str,
+        typer.Argument(help="Candidate run (compared against baseline), selected the same way."),
+    ],
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the full comparison as JSON.")
     ] = False,
@@ -338,6 +445,7 @@ def compare(
             "classical bit 0 is the rightmost character). Repeatable.",
         ),
     ] = None,
+    verbose: VerboseOption = False,
 ) -> None:
     """Report what changed from BASELINE to CANDIDATE. Deltas are candidate minus baseline.
 
@@ -348,10 +456,13 @@ def compare(
     from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
     from qci.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
     from qci.cli.render_compare import render_comparison
+    from qci.cli.render_summary import render_comparison_summary
     from qci.services.compare_service import CompareService
 
     repository = _repository(read_only=True)
     try:
+        baseline = _select_run(repository, baseline, "baseline")
+        candidate = _select_run(repository, candidate, "candidate")
         result = CompareService(
             repository, {PROVIDER_ID: IbmPropertiesCalibrationReader()}
         ).compare(baseline, candidate, specs)
@@ -363,18 +474,24 @@ def compare(
         raise typer.Exit(code=2) from exc
     finally:
         repository.close()
-    typer.echo(result.model_dump_json(indent=2) if as_json else render_comparison(result))
+    typer.echo(
+        result.model_dump_json(indent=2)
+        if as_json
+        else _comparison_text(
+            render_comparison_summary(result), lambda: render_comparison(result), verbose
+        )
+    )
 
 
 @app.command()
 def show(
-    run_id: Annotated[str, typer.Argument(help="Run ID.")],
+    run_id: Annotated[str, typer.Argument(help=f"The run: {RUN_SELECTOR}.")],
     as_json: Annotated[bool, typer.Option("--json", help="Print the full record as JSON.")] = False,
 ) -> None:
     """Display a persisted run."""
     repository = _repository(read_only=True)
     try:
-        record = repository.get(run_id)
+        record = repository.get(_select_run(repository, run_id, "run"))
     except RunNotFoundError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
@@ -408,6 +525,7 @@ def snapshot_capture(
     Uses the network. Runs once: no retries, polling or scheduling. Content identical to an
     existing snapshot adds only a capture record. On any error nothing is stored.
     """
+    _require_ibm_extra()
     # Check the store before the network read: a damaged or other-version store exits 1
     # with no client built. Read-only, so an absent store is not created here.
     _snapshot_repository(read_only=True).close()
@@ -494,6 +612,7 @@ def snapshot_backfill(
     ] = 10.0,
     account: AccountOption = ibm_live.DEFAULT_ACCOUNT,
 ) -> None:
+    _require_ibm_extra()
     from qci.adapters.qiskit_ibm.historical import IbmHistoricalCalibrationSource
     from qci.services.backfill_service import BackfillService, LookupResult
 
@@ -637,12 +756,13 @@ def render_snapshot(
 
 @snapshot_app.command("show")
 def snapshot_show(
-    snapshot_id: Annotated[str, typer.Argument(help="Snapshot ID.")],
+    snapshot_id: Annotated[str, typer.Argument(help=f"The snapshot: {SNAPSHOT_SELECTOR}.")],
     as_json: Annotated[bool, typer.Option("--json", help="Print the full record as JSON.")] = False,
 ) -> None:
     """Display a stored calibration snapshot."""
     repository = _snapshot_repository(read_only=True)
     try:
+        snapshot_id = _select_snapshot(repository, snapshot_id, "snapshot")
         snap = repository.get(snapshot_id)
         captures = repository.captures(snapshot_id)
         measurement_count = len(repository.measurements(snapshot_id))
@@ -660,7 +780,7 @@ def snapshot_show(
 
 @snapshot_app.command("export")
 def snapshot_export(
-    snapshot_id: Annotated[str, typer.Argument(help="Snapshot ID.")],
+    snapshot_id: Annotated[str, typer.Argument(help=f"The snapshot: {SNAPSHOT_SELECTOR}.")],
     fixture: Annotated[Path, typer.Option(help="Path of the fixture JSON file to write.")],
     account: AccountOption = ibm_live.DEFAULT_ACCOUNT,
 ) -> None:
@@ -669,6 +789,7 @@ def snapshot_export(
     Redacts again, replaces local IDs with placeholders, and aborts without writing if the
     output contains the saved account's token, instance or URL verbatim.
     """
+    _require_ibm_extra()
     from qci.adapters.qiskit_ibm.redact import redact_payload
 
     try:
@@ -682,6 +803,7 @@ def snapshot_export(
         raise typer.Exit(code=1) from exc
     repository = _snapshot_repository(read_only=True)
     try:
+        snapshot_id = _select_snapshot(repository, snapshot_id, "snapshot")
         text = SnapshotService(repository).export_fixture(
             snapshot_id, redact=redact_payload, secrets=secrets
         )
@@ -697,13 +819,15 @@ def snapshot_export(
 
 @snapshot_app.command("compare")
 def snapshot_compare(
-    baseline: Annotated[str, typer.Argument(help="Baseline snapshot ID (the reference).")],
-    candidate: Annotated[str, typer.Argument(help="Candidate snapshot ID.")],
+    baseline: Annotated[
+        str, typer.Argument(help=f"Baseline snapshot (the reference): {SNAPSHOT_SELECTOR}.")
+    ],
+    candidate: Annotated[str, typer.Argument(help="Candidate snapshot, selected the same way.")],
     footprint_run: Annotated[
         str,
         typer.Option(
             help="Run whose physical footprint selects the resources to compare. The run is "
-            "not compared with either snapshot."
+            f"not compared with either snapshot. {RUN_SELECTOR[0].upper()}{RUN_SELECTOR[1:]}."
         ),
     ],
     allow_footprint_backend_mismatch: Annotated[
@@ -717,6 +841,7 @@ def snapshot_compare(
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the full comparison as JSON.")
     ] = False,
+    verbose: VerboseOption = False,
 ) -> None:
     """Report what differs from BASELINE to CANDIDATE snapshot, for one run's footprint.
 
@@ -725,6 +850,7 @@ def snapshot_compare(
     from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
     from qci.adapters.qiskit_ibm.calibration import snapshot_comparison_support
     from qci.cli.render_snapshot_compare import render_snapshot_comparison
+    from qci.cli.render_summary import render_snapshot_comparison_summary
     from qci.services.snapshot_compare_service import SnapshotCompareService
 
     runs = _repository(read_only=True)
@@ -734,6 +860,9 @@ def snapshot_compare(
         runs.close()
         raise
     try:
+        baseline = _select_snapshot(snapshots_repo, baseline, "baseline")
+        candidate = _select_snapshot(snapshots_repo, candidate, "candidate")
+        footprint_run = _select_run(runs, footprint_run, "footprint run")
         result = SnapshotCompareService(
             runs, snapshots_repo, {PROVIDER_ID: snapshot_comparison_support()}
         ).compare(
@@ -748,23 +877,36 @@ def snapshot_compare(
     finally:
         snapshots_repo.close()
         runs.close()
-    typer.echo(result.model_dump_json(indent=2) if as_json else render_snapshot_comparison(result))
+    typer.echo(
+        result.model_dump_json(indent=2)
+        if as_json
+        else _comparison_text(
+            render_snapshot_comparison_summary(result),
+            lambda: render_snapshot_comparison(result),
+            verbose,
+        )
+    )
 
 
 @snapshot_app.command("compare-run")
 def snapshot_compare_run(
     run_id: Annotated[
-        str, typer.Argument(help="Baseline: a stored run on a fake backend (the reference).")
+        str,
+        typer.Argument(
+            help=f"Baseline: a stored run on a fake backend (the reference); {RUN_SELECTOR}."
+        ),
     ],
     snapshot_id: Annotated[
         str,
         typer.Argument(
-            help="Candidate: a stored live snapshot of the device the fake was built from."
+            help="Candidate: a stored live snapshot of the device the fake was built from; "
+            f"{SNAPSHOT_SELECTOR}."
         ),
     ],
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the full comparison as JSON.")
     ] = False,
+    verbose: VerboseOption = False,
 ) -> None:
     """Report what differs from the calibration stored in RUN_ID's fake backend to SNAPSHOT_ID,
     for the run's footprint.
@@ -775,6 +917,7 @@ def snapshot_compare_run(
     from qci.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
     from qci.adapters.qiskit_ibm.calibration import run_snapshot_comparison_support
     from qci.cli.render_run_snapshot_compare import render_run_snapshot_comparison
+    from qci.cli.render_summary import render_run_snapshot_comparison_summary
     from qci.services.run_snapshot_compare_service import RunSnapshotCompareService
 
     runs = _repository(read_only=True)
@@ -784,6 +927,8 @@ def snapshot_compare_run(
         runs.close()
         raise
     try:
+        run_id = _select_run(runs, run_id, "run")
+        snapshot_id = _select_snapshot(snapshots_repo, snapshot_id, "snapshot")
         result = RunSnapshotCompareService(
             runs, snapshots_repo, {PROVIDER_ID: run_snapshot_comparison_support()}
         ).compare(run_id, snapshot_id)
@@ -794,8 +939,48 @@ def snapshot_compare_run(
         snapshots_repo.close()
         runs.close()
     typer.echo(
-        result.model_dump_json(indent=2) if as_json else render_run_snapshot_comparison(result)
+        result.model_dump_json(indent=2)
+        if as_json
+        else _comparison_text(
+            render_run_snapshot_comparison_summary(result),
+            lambda: render_run_snapshot_comparison(result),
+            verbose,
+        )
     )
+
+
+@app.command()
+def where() -> None:
+    """Print the path of the qci.db file that commands use. Opens nothing.
+
+    stdout is the path alone, so that shasum -a 256 "$(qci where)" works. stderr says where
+    the path came from and whether the file exists.
+    """
+    location = store_location()
+    typer.echo(str(location.db))
+    typer.echo(f"source: {location.source}", err=True)
+    typer.echo(
+        "file: exists"
+        if location.db.is_file()
+        else "file: does not exist yet (the first command that writes creates it)",
+        err=True,
+    )
+
+
+@app.command()
+def doctor() -> None:
+    """Check the installation, the saved IBM account and the store, one line per check.
+
+    Local and read-only: no network, no IBM client, nothing written. Exit 0 when no check
+    reports a problem (notes allowed), 1 otherwise.
+    """
+    from qci.cli import doctor as checks
+
+    results = checks.run_checks(checks.default_inputs())
+    for check in results:
+        typer.echo(check.line())
+    if any(check.outcome == "problem" for check in results):
+        raise typer.Exit(code=1)
 
 
 def main() -> None:
