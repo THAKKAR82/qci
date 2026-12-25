@@ -616,7 +616,8 @@ Choices made where this ADR's abridged JSON left room, none changing a decision 
 
 On the fixture, at `as_of` 24 h after the capture, every group of the five-qubit GHZ-star
 footprint has all five entries with both ages; `T1` holds the earliest date on all five
-qubits (25.0 h at capture). The live check on the user's own store is pending.
+qubits (25.0 h at capture). The live check on the user's own store passed on 2026-12-25
+(below).
 
 **Default text layout (user decision, 2026-12-25, before the live check).** The summary now
 differs from the illustration in section 6; JSON, identifiers and calculations are unchanged.
@@ -628,6 +629,20 @@ gives the exclusions as one line (values that are not physical measurements, and
 not read for a footprint resource), and merges the mapping and fake-layout notes into one
 line. `--verbose` keeps every entry, median, resource, exclusion and the full notes and
 limitations in `--json`.
+
+### M1.6b live check (2026-12-25, run by the user on their own store)
+
+- Run `01M53WS95J24M0GKV7TW2QHV4G` (`fake_fez`) against snapshot `01M53VD2ZQWXPP8FZYKN4SJEEE`
+  (`ibm_fez`), with `--as-of 2026-12-25T12:00:00Z`: status `complete`, capture to as-of
+  69.4 days.
+- The store's SHA-256 was `9be8d4bd12e9cfac29b3e5f66ab94dcb38ff557ec665becfa790246c6e205b1b`
+  before and after the commands. The two `--json` outputs were byte-identical.
+- Oldest value: `init_error` on qubit 141, 6.5 days at capture and 75.9 days as of. The oldest
+  value in every other group was 5.8 to 16.7 h at capture.
+- 31 entries were excluded.
+
+No calibration value is recorded here. The report states the dates and ages only; it does not
+say why one value carried an older date than the others.
 
 ## Decisions of 2026-12-25
 

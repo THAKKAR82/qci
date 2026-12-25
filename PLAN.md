@@ -4,10 +4,10 @@
 (PyPI release, by the user), gated on D29(a), publishing the package on PyPI, and waiting
 only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below). M1.6a is
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
-amendments, branch `docs/m1.6a-staleness-design`). M1.6 is open at M1.6b (`qivot snapshot
-ages --footprint-run`, built on the same branch by user decision): implemented 2026-12-25,
-every criterion met except the user's live check on their own store; M1.6c (stored
-intervals) is next.** Release 0.1.0 is frozen
+amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
+--footprint-run`, built on the same branch by user decision; live check by the user passed
+2026-12-25, ADR 0011 Findings). Next: PR #10 (interactive terminal, an addition approved by
+the user), then M1.6c (stored intervals).** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1264,9 +1264,11 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 - [x] `docs/architecture.md`, `docs/data-model.md`, README, `CLAUDE.md` (command list) and
       `CHANGELOG.md` (Unreleased) describe the command. All gates pass, and the
       neutral-wording check has no unexplained hit.
-- [ ] Manual check by the user on their own store: one fake-backend run against a stored live
+- [x] Manual check by the user on their own store: one fake-backend run against a stored live
       snapshot of its mapped device, with `--as-of`, text and twice JSON, store hash before and
-      after, recorded in ADR 0011 Findings.
+      after, recorded in ADR 0011 Findings. (Passed 2026-12-25: `fake_fez` run against an
+      `ibm_fez` snapshot, status `complete`, store hash unchanged, both JSON outputs identical;
+      ADR 0011 Findings.)
 
 ### M1.6c acceptance criteria (approved 2026-12-25; ADR 0011 section 3)
 
