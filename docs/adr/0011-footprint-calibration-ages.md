@@ -193,8 +193,10 @@ The IBM adapter gets an explicit list, in `adapters/qiskit_ibm/calibration.py`:
 
 ```python
 NON_MEASUREMENT_PARAMETERS: Mapping[tuple[str | None, str | None], str] = {
-    ("rz", None): "virtual gate: rz is applied in software and every rz parameter carries "
-                  "the document stamp (D24, M1.5d P4)",
+    ("rz", None): (
+        "virtual gate: rz is applied in software and every rz parameter carries "
+        "the document stamp (D24, M1.5d P4)"
+    ),
     (None, "gate_length"): "configured duration, not a measured value (D24)",
     (None, "readout_length"): "configured duration, not a measured value (D24)",
 }
