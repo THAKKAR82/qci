@@ -5,7 +5,9 @@
 only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below). M1.6a is
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
 amendments, branch `docs/m1.6a-staleness-design`). M1.6 is open at M1.6b (`qivot snapshot
-ages --footprint-run`, built on the same branch by user decision).** R1c is done
+ages --footprint-run`, built on the same branch by user decision).** Release 0.1.0 is frozen
+(user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
+`d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
 check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
 afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
@@ -1140,8 +1142,13 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
       has no `site/` exclusion, so no NOTICE change is needed.
 - [ ] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
+      (Clarified 2026-12-25 by user decision: 0.1.0 is frozen. Its release content is commit
+      `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/`; this criterion is
+      checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
-      recorded; the hashes PyPI reports equal R1c's.
+      recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
+      `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
+      by then.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings.
 - [ ] `PLAN.md` marks R1 done.
