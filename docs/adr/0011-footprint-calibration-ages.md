@@ -1,6 +1,6 @@
 # ADR 0011: Footprint calibration ages and pre-flight
 
-- **Status:** Accepted (2026-12-25, with the user's answers and amendments a to d; see
+- **Status:** Accepted (2026-12-25, with the user's answers and amendments a to e; see
   "Decisions of 2026-12-25" at the end)
 - **Date:** 2026-12-25 (proposed and accepted)
 - **Milestone:** M1.6 (`PLAN.md`). This ADR is M1.6a, design only. It resolves D25 and the
@@ -162,6 +162,14 @@ this only from the user's own stored snapshots, never from a built-in cadence.
   backend, live or historical, whose `calibrated_at` is at or before `as_of`, keeping dates at
   or before `as_of`. Distinct dates count as distinct measurements, as in M1.5d: a value
   carried over to later documents with the same date is one measurement.
+- **History window (amendment e, 2026-12-25).** `--history-days N`, a positive whole number,
+  limits the history to stored snapshots whose `calibrated_at` is within N days before
+  `as_of` (`as_of` minus N days, inclusive, to `as_of`). The default is all stored history up
+  to `as_of`. The window used is always shown, in text and JSON (`history_window`: the number
+  of days or null, its start or null, and its end, `as_of`). Reason: a store can mix dense and
+  sparse sampling, and the median interval then mostly reflects how often snapshots were
+  stored. The window selects snapshots only; the dates those snapshots carry are kept as
+  given, as in the series rule above.
 - **Minimum history.** At least 4 distinct dates (3 intervals) per series. Below that, the
   series has no interval figures, and the report says, for example: "not enough stored
   history: 2 distinct measurement dates of cz(1,2) gate_error in 12 stored snapshots of
@@ -276,10 +284,11 @@ own report-level reason.
 footprint as a selector**, mirroring `qivot snapshot compare ... --footprint-run RUN`:
 
 ```text
-qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json] [--verbose]
+qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--history-days N]
+                    [--json] [--verbose]
 qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N]
                     [--seed-transpiler N] [--optimization-level L] [--as-of TIME]
-                    [--json] [--verbose]                                        (M1.6d)
+                    [--history-days N] [--json] [--verbose]                     (M1.6d)
 ```
 
 - `<SNAPSHOT>` and `<RUN>` take the existing selectors (ADR 0009 section 5): full ID, unique
@@ -301,7 +310,8 @@ qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N]
 
 **Exit codes:** 0 when a report is printed, whatever its status; 1 when a selector matches
 nothing or several entries, a store cannot be read, or the pre-flight compilation raises;
-2 for usage errors (malformed selector, `--as-of` without an offset or unparsable, both or
+2 for usage errors (malformed selector, `--as-of` without an offset or unparsable,
+`--history-days` not a positive whole number (amendment e), both or
 neither footprint source, compile options without `--workload`, `--workload` without the
 `ibm` extra, or a workload that does not load, as for `qivot run`).
 
@@ -665,6 +675,8 @@ proposal. The decision sections above are amended in place; this section records
 | 12 | New identifier prefix | `qivot.` for new identifiers; every existing `qci.` identifier stays. |
 | 13 | Live check | Yes, run by the user inside each implementation step. |
 
+Amendment e was added on 2026-12-25 with the M1.6c step, before its code.
+
 Amendments:
 
 - **a. Intervals are upper bounds (M1.6c, section 3).** Intervals are gaps between distinct
@@ -688,6 +700,12 @@ Amendments:
   whatever `main` contains by then (`PLAN.md` R1d and ADR 0009 section 8, dated
   clarification). The version on `main` is `0.2.0.dev0`, and `CHANGELOG.md` keeps an
   Unreleased section.
+- **e. History window (M1.6c, section 3; added 2026-12-25 with the M1.6c step).**
+  `--history-days N`, a positive whole number, limits the history to snapshots whose
+  `calibrated_at` is within N days before `as_of`. The default is all stored history. The
+  window used is always shown, in text and JSON. Reason: a store can mix dense and sparse
+  sampling, and the median interval then mostly reflects how often snapshots were stored.
+  Tested with a synthetic store that mixes hourly and 5-day snapshots.
 
 Interpretations made when accepting, stated so they can be corrected:
 
