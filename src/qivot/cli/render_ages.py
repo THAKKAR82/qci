@@ -1,7 +1,8 @@
 """Human-readable rendering of a FootprintAgeReport (ADR 0011, section 6).
 
-The summary prints ages in hours with one decimal; ``--verbose`` adds every entry, with
-seconds as in the JSON. Every age line carries its unit.
+The summary puts the oldest value first and prints ages of 48 h or more in days, shorter ones
+in hours, each with one decimal. ``--verbose`` adds every entry, median, resource and
+exclusion, with hours and seconds as in the JSON. Every age carries its unit.
 """
 
 from collections.abc import Sequence
@@ -20,14 +21,11 @@ from qivot.domain.comparison import ResourceKind
 from qivot.domain.metric import Metric
 
 FOOTER = "Full detail: rerun with --verbose. Machine-readable: --json."
-HEADINGS = (
-    "group",
-    "n",
-    "oldest at capture",
-    "oldest as of",
-    "median at capture",
-    "median as of",
-    "oldest held by",
+HEADINGS = ("group", "n", "oldest at capture", "oldest as of", "oldest held by")
+DAYS_FROM_SECONDS = 48 * 3600
+AGE_NOTE = (
+    "An age says when the provider dated a value, not how close the value is to the device's "
+    "present behavior."
 )
 
 
@@ -37,6 +35,15 @@ def _time(value: datetime | None) -> str:
 
 def _hours(m: Metric | None) -> str:
     return "none" if m is None else f"{m.value / 3600:.1f} h"
+
+
+def _age(m: Metric | None) -> str:
+    """Days with one decimal from 48 h on, otherwise hours with one decimal."""
+    if m is None:
+        return "none"
+    if abs(m.value) >= DAYS_FROM_SECONDS:
+        return f"{m.value / 86400:.1f} days"
+    return f"{m.value / 3600:.1f} h"
 
 
 def _hours_and_seconds(m: Metric | None) -> str:
@@ -65,10 +72,33 @@ def _holders(g: AgeGroup, oldest: OldestAge | None) -> str:
     return ", ".join(resource_label(g.resource_kind, g.operation, r) for r in oldest.resources)
 
 
+def held_by(
+    kind: ResourceKind, operation: str | None, resources: Sequence[Sequence[int]], total: int
+) -> str:
+    """``all 5 qubits`` when every footprint resource of the group holds it, otherwise the
+    resources, as ``qubits 141, 143`` or ``cz(142,141), cz(143,144)``."""
+    if total > 1 and len(resources) == total:
+        return (
+            f"all {total} qubits"
+            if kind == ResourceKind.QUBIT
+            else f"all {total} {operation} gates"
+        )
+    if kind == ResourceKind.QUBIT:
+        numbers = ", ".join(str(r[0]) for r in resources)
+        return f"qubit {numbers}" if len(resources) == 1 else f"qubits {numbers}"
+    return ", ".join(resource_label(kind, operation, r) for r in resources)
+
+
+def _short_holders(g: AgeGroup, oldest: OldestAge | None) -> str:
+    if oldest is None:
+        return "none"
+    return held_by(g.resource_kind, g.operation, oldest.resources, g.footprint_resources)
+
+
 def _gaps(g: AgeGroup) -> list[str]:
     found = []
     if g.not_reported:
-        holders = ", ".join(resource_label(g.resource_kind, g.operation, r) for r in g.not_reported)
+        holders = held_by(g.resource_kind, g.operation, g.not_reported, g.footprint_resources)
         found.append(f"not reported by {holders}")
     for count, what in (
         (g.no_date, "no date"),
@@ -106,24 +136,67 @@ def _first_live(report: FootprintAgeReport) -> str:
     return _time(first) if first else "none"
 
 
+def _oldest_lines(report: FootprintAgeReport) -> list[str]:
+    """The answer first: the oldest value, its age as of, its age at capture, its holders."""
+    if not report.oldest_overall:
+        return [f"Oldest: none reported (status {report.status.value})."]
+    groups = {(g.resource_kind, g.operation, g.parameter): g for g in report.groups}
+    lines = []
+    for o in report.oldest_overall:
+        g = groups[(o.resource_kind, o.operation, o.parameter)]
+        capture = (
+            f"{_age(o.age_at_capture)} at capture" if o.age_at_capture else "no age at capture"
+        )
+        lines.append(
+            f"Oldest: {o.operation or 'qubit'} {o.parameter}, {_age(o.age_at_as_of)} old as of "
+            f"{_time(report.as_of)} ({capture}), on "
+            f"{held_by(o.resource_kind, o.operation, o.resources, g.footprint_resources)}."
+        )
+    return lines
+
+
+def _fake_note(report: FootprintAgeReport) -> tuple[str | None, set[str]]:
+    """One short line for the mapping and fake-layout notes, and the notes it replaces."""
+    src, device = report.footprint_source, report.snapshot.backend_name
+    mapping = src.device_mapping
+    replaced = {n for n in report.notes if n.startswith("This footprint was chosen when compiling")}
+    if mapping:
+        replaced.add(
+            f"{mapping.fake} is the fake built from {mapping.device} calibration ({mapping.source})"
+        )
+    if not replaced:
+        return None, replaced
+    calibrated = src.calibrated_at.strftime("%Y-%m-%d") if src.calibrated_at else "date unknown"
+    built = f", the fake of {mapping.device} in {mapping.source}" if mapping else ""
+    return (
+        f"note: qubits chosen when compiling for {src.backend_name}{built}, from the fake's "
+        f"calibration ({calibrated}); a compilation for {device} now can choose others.",
+        replaced,
+    )
+
+
 def _header(report: FootprintAgeReport) -> list[str]:
     s, src = report.snapshot, report.footprint_source
+    fake_note, replaced = _fake_note(report)
     lines = [
         f"Calibration ages for the footprint of run {src.run_id} "
         f"({src.backend_name or 'no backend'})",
+        *_oldest_lines(report),
         f"snapshot {s.snapshot_id}: {s.backend_name} {s.backend_version or ''}".rstrip()
         + f", calibrated {_time(s.calibrated_at)}",
         f"  first live capture {_first_live(report)} "
         f"({_plural(s.live_captures, 'live capture')}, {_plural(s.lookup_captures, 'lookup')})",
         f"as of {_time(report.as_of)} ({report.as_of_source}); capture to as-of "
-        f"{_hours(report.capture_to_as_of)}",
+        f"{_age(report.capture_to_as_of)}",
         f"status: {report.status.value}",
     ]
     if report.reason:
         lines.append(f"reason: {report.reason}")
     if report.age_at_capture_unavailable_reason:
         lines.append(f"ages at capture: {report.age_at_capture_unavailable_reason}")
-    lines += [f"note: {n}" for n in report.notes]
+    if fake_note:
+        lines.append(fake_note)
+    lines += [f"note: {n}" for n in report.notes if n not in replaced]
     lines.append(_footprint_line(report))
     return lines
 
@@ -133,11 +206,9 @@ def _table(groups: Sequence[AgeGroup]) -> list[str]:
         (
             group_label(g),
             str(len(g.entries)),
-            _hours(g.oldest_at_capture.age if g.oldest_at_capture else None),
-            _hours(g.oldest_at_as_of.age if g.oldest_at_as_of else None),
-            _hours(g.median_at_capture),
-            _hours(g.median_at_as_of),
-            _holders(g, g.oldest_at_as_of or g.oldest_at_capture),
+            _age(g.oldest_at_capture.age if g.oldest_at_capture else None),
+            _age(g.oldest_at_as_of.age if g.oldest_at_as_of else None),
+            _short_holders(g, g.oldest_at_as_of or g.oldest_at_capture),
         )
         for g in groups
     ]
@@ -149,22 +220,36 @@ def _table(groups: Sequence[AgeGroup]) -> list[str]:
     return lines
 
 
-def _excluded_summary(excluded: Sequence[ExcludedEntry]) -> list[str]:
+def _excluded_label(entries: Sequence[ExcludedEntry]) -> str:
+    """The operation when all entries share one, otherwise the parameter names."""
+    operations = {e.operation for e in entries}
+    if len(operations) == 1 and None not in operations:
+        return str(operations.pop())
+    if all(e.resource_kind == "unscoped" for e in entries):
+        return "data not scoped to resources"
+    return ", ".join(sorted({e.parameter or "data not scoped to resources" for e in entries}))
+
+
+def excluded_line(excluded: Sequence[ExcludedEntry]) -> str:
+    """One line: the total, then values that are not physical measurements (a named
+    parameter excluded by the adapter's list) and calibration not read for a resource (a whole
+    operation or unscoped data)."""
     by_reason: dict[tuple[str, str], list[ExcludedEntry]] = {}
     for e in excluded:
         by_reason.setdefault((e.reason, e.source), []).append(e)
-    lines = []
-    for (reason, source), entries in sorted(by_reason.items()):
-        names = sorted(
-            {
-                f"{e.operation} {e.parameter}"
-                if e.operation and e.parameter
-                else e.parameter or e.operation or "data not scoped to resources"
-                for e in entries
-            }
+    values = [v for v in by_reason.values() if v[0].parameter is not None]
+    unread = [v for v in by_reason.values() if v[0].parameter is None]
+    parts = []
+    if values:
+        labels = ", ".join(sorted(_excluded_label(v) for v in values))
+        parts.append(f"{sum(map(len, values))} are not physical measurements ({labels})")
+    if unread:
+        labels = ", ".join(sorted(_excluded_label(v) for v in unread))
+        parts.append(
+            f"{sum(map(len, unread))} have no calibration read for a footprint resource ({labels})"
         )
-        lines.append(f"  {len(entries)} ({', '.join(names)}): {reason} [{source}]")
-    return lines
+    entries = _plural(len(excluded), "entry", "entries")
+    return f"{entries} excluded, no age: {'; '.join(parts)}; see --verbose."
 
 
 def _oldest_overall(report: FootprintAgeReport) -> list[str]:
@@ -182,20 +267,18 @@ def _oldest_overall(report: FootprintAgeReport) -> list[str]:
 def render_ages_summary(report: FootprintAgeReport) -> str:
     lines = _header(report)
     if report.groups:
-        lines += ["", "Ages per parameter group (oldest and median over the footprint):"]
+        lines += ["", "Oldest value per parameter group (medians: --verbose):"]
         lines += _table(report.groups)
         gaps = [f"  {group_label(g)}: {'; '.join(_gaps(g))}" for g in report.groups if _gaps(g)]
         if gaps:
             lines += ["without an age or not reported:", *gaps]
-        lines += _oldest_overall(report)
     if report.unavailable_resources:
         names = ", ".join(_unavailable(u) for u in report.unavailable_resources)
         lines.append(f"resources with no calibration entry: {names}")
     if report.excluded:
-        lines += ["excluded, no age (count, parameter names, reason, list):"]
-        lines += _excluded_summary(report.excluded)
+        lines.append(excluded_line(report.excluded))
     if report.status in (AgeReportStatus.COMPLETE, AgeReportStatus.PARTIAL):
-        lines.append(report.limitations[1])
+        lines.append(AGE_NOTE)
     lines.append(FOOTER)
     return "\n".join(lines)
 
@@ -286,6 +369,10 @@ def render_ages(report: FootprintAgeReport) -> str:
             f"    median at capture: {_hours_and_seconds(g.median_at_capture)}; median as of: "
             f"{_hours_and_seconds(g.median_at_as_of)}"
         )
+    lines += ["", "Oldest overall (every resource):"]
+    lines += [f"  {line.removeprefix('oldest overall: ')}" for line in _oldest_overall(report)]
+    if not report.oldest_overall:
+        lines.append("  none")
     lines += ["", "Excluded, no age:"]
     if not report.excluded:
         lines.append("  none")

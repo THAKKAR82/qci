@@ -81,6 +81,9 @@ Entries per parameter group:
     oldest as of: 25.3 h (90976 s), dated 2026-10-09 23:55:56Z, held by qubit 136
     median at capture: 1.3 h (4575 s); median as of: 25.3 h (90974 s)
 
+Oldest overall (every resource):
+  qubit T1 on qubit 136, qubit 141, qubit 142, qubit 143, qubit 144, dated 2026-10-09 00:12:21Z: 25.0 h at capture, 49.0 h as of
+
 Excluded, no age:
   cz(142,141) gate_length: configured duration, not a measured value (D24) [qiskit_ibm NON_MEASUREMENT_PARAMETERS]
   cz(142,143) gate_length: configured duration, not a measured value (D24) [qiskit_ibm NON_MEASUREMENT_PARAMETERS]

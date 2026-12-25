@@ -618,6 +618,17 @@ On the fixture, at `as_of` 24 h after the capture, every group of the five-qubit
 footprint has all five entries with both ages; `T1` holds the earliest date on all five
 qubits (25.0 h at capture). The live check on the user's own store is pending.
 
+**Default text layout (user decision, 2026-12-25, before the live check).** The summary now
+differs from the illustration in section 6; JSON, identifiers and calculations are unchanged.
+It opens with the answer ("Oldest: qubit T1, 2.0 days old as of TIME (25.0 h at capture), on
+all 5 qubits."), prints ages and capture-to-as-of of 48 h or more in days and shorter ones in
+hours, each with one decimal, keeps group, n, both oldest ages and the holders in its table
+(medians move to `--verbose`), shortens holders to "all 5 qubits" or "qubits 141, 143",
+gives the exclusions as one line (values that are not physical measurements, and calibration
+not read for a footprint resource), and merges the mapping and fake-layout notes into one
+line. `--verbose` keeps every entry, median, resource, exclusion and the full notes and
+limitations in `--json`.
+
 ## Decisions of 2026-12-25
 
 The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the
