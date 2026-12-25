@@ -28,12 +28,14 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot snapshot export <SNAPSHOT> --fixture PATH [--account NAME]
 .venv/bin/qivot snapshot compare <BASELINE_SNAPSHOT> <CANDIDATE_SNAPSHOT> --footprint-run <RUN> [--allow-footprint-backend-mismatch] [--json] [--verbose]
 .venv/bin/qivot snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
+.venv/bin/qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json] [--verbose]
 ```
 
 `<RUN>` and `<SNAPSHOT>` are selectors (ADR 0009, section 5): a full ID, a unique ID prefix of
 8 or more characters, or `[BACKEND:]latest[~N]` (`BACKEND:` is required for snapshots, which
-are ordered by `calibrated_at`). The three comparison commands print a summary; `--verbose`
-adds the full text. `run`, `snapshot capture`, `snapshot backfill` and `snapshot export` need
+are ordered by `calibrated_at`). The three comparison commands and `snapshot ages` print a
+summary; `--verbose` adds the full text. `snapshot ages` (ADR 0011) needs `--as-of` with an
+explicit UTC offset for reproducible output; without it, ages are as of now. `run`, `snapshot capture`, `snapshot backfill` and `snapshot export` need
 the `ibm` extra.
 
 The store is per user (`~/Library/Application Support/qivot/qci.db` on macOS; see ADR 0009,

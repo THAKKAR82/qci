@@ -589,6 +589,35 @@ Acceptance criteria for M1.6b to M1.6e are in `PLAN.md`.
 - **Revisit when:** another provider is added (its own exclusion list), IBM adds or renames
   parameters, or M2 introduces a meaningfulness policy that might use ages.
 
+## Findings
+
+### M1.6b implementation (2026-12-25)
+
+Built on the branch `docs/m1.6a-staleness-design` after the acceptance commits (user
+decision). Offline tests use the committed `ibm_fez` fixture and the seeded `fake_fez` run.
+Choices made where this ADR's abridged JSON left room, none changing a decision above:
+
+- **Per-age reasons.** Each entry has `age_at_capture_unavailable_reason` (`no_date`,
+  `date_after_capture`, `no_live_capture`) and `age_at_as_of_unavailable_reason` (`no_date`,
+  `date_after_as_of`) instead of one `age_unavailable_reason`, since one date can fall after
+  both times. A lookup-only snapshot also keeps its report-level reason.
+- **Oldest per age.** `oldest_at_capture` and `oldest_at_as_of` each carry their own date and
+  holders. They name the same date whenever every entry has both ages.
+- **`oldest_overall` is a list:** one item per group holding the earliest date, so a date
+  shared by two parameters (for example `T1` and `T2`) names both and picks neither.
+- **`unscoped` exclusions.** The reader's `general` exclusion (D14) is reported with
+  `resource_kind="unscoped"`, so core and the domain name no IBM block. Whole operations
+  whose calibration the reader does not read (`measure`, D22, and `delay`) come from the
+  adapter, with the reader as their source.
+- **Limitation 5** (stored intervals) is emitted with the intervals in M1.6c; M1.6b emits
+  items 1 to 4, 6 and 7.
+- **`capture_to_as_of`** is a difference of two times, not an age: it is negative when
+  `as_of` is before the first live capture, beside the note of section 5.
+
+On the fixture, at `as_of` 24 h after the capture, every group of the five-qubit GHZ-star
+footprint has all five entries with both ages; `T1` holds the earliest date on all five
+qubits (25.0 h at capture). The live check on the user's own store is pending.
+
 ## Decisions of 2026-12-25
 
 The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the
