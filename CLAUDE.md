@@ -148,8 +148,13 @@ Never start the next step without explicit approval.
 ## Troubleshooting
 
 - **`ModuleNotFoundError: No module named 'qivot'` from `.venv/bin/qivot`.** On this macOS setup,
-  something sets the `hidden` file flag on files inside `.venv`. Python 3.13 skips hidden
-  `.pth` files, so the editable install disappears. Tests are unaffected because pytest sets
-  `pythonpath = ["src"]`. For the CLI, run `PYTHONPATH=src .venv/bin/qivot ...`, or clear the
-  flag with `chflags nohidden .venv/lib/python3.13/site-packages/_editable_impl_qivot.pth`. The
-  flag can come back.
+  something sets the `hidden` file flag on files inside `.venv` (on 2026-12-24, on every
+  entry of its `site-packages`). The repository is under `~/Documents`, which syncs to iCloud
+  Drive; that may be the source, but it is unconfirmed. Python 3.12 and 3.13 skip hidden
+  `.pth` files (`python -v` prints `Skipping hidden .pth file`), so the editable install
+  disappears. Tests are unaffected because pytest sets `pythonpath = ["src"]`. For the CLI,
+  use `PYTHONPATH=src .venv/bin/qivot ...`, which works. `chflags nohidden` on the `.pth` file
+  is not a reliable fix here: on 2026-12-24 the install still could not import `qivot`
+  afterwards, and the flag was set again when checked later. A non-editable install (a built
+  wheel or sdist, as users install) writes no `.pth` file and works with the flag set (ADR
+  0009, R1c findings).

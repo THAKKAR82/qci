@@ -1,7 +1,11 @@
 # PLAN
 
 **Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1c
-(clean-machine install test and TestPyPI release, run by the user).** The rename to Qivot is
+(clean-machine install test and TestPyPI release, run by the user).** R1c part 1's rehearsal
+is done (2026-12-24, branch `chore/r1c-clean-install`: changelog dated, branch build tested
+on Python 3.12 and 3.13, results in ADR 0009 Findings). Next in R1c part 1: after the merge,
+build the release files once from a clean clone of `main` and compare their hashes with the
+rehearsal's. The rename to Qivot is
 done (2026-12-24, branch `chore/rename-qivot`, [ADR 0010](docs/adr/0010-rename-to-qivot.md)):
 the distribution, the command and the import package are `qivot`, the store variable is
 `QIVOT_HOME` (`QCI_HOME` still honored), and every stored or hashed identifier is unchanged.
@@ -1071,14 +1075,20 @@ Part 1, local clean-machine test (no gate):
 - [ ] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
-      SHA-256 hashes are recorded.
+      SHA-256 hashes are recorded. (2026-12-24, user decision: a branch rehearsal may come
+      first, and its results carry over when the `main` build's hashes equal its own; ADR 0009
+      section 8. The changelog entry is dated 2026-12-24; if a packaged file changes before
+      the PyPI release, the date is revisited then.)
 - [ ] The clean-machine test of ADR 0009 section 8, steps 1 to 3, on Python 3.12 and on 3.13,
       outside the repository, with `PYTHONPATH` unset and `HOME` a new empty directory, from the
       locally built wheel and, separately, the locally built sdist: every command and exit code
       is recorded; `qivot where` names a path under that `HOME`; `qivot doctor` exits 0 with the
       account check as a note; the core-only environment reads the store, and `qivot run` there
-      exits 2 with the extra message and the store bytes unchanged.
-- [ ] Whether the hidden `.pth` problem appeared is recorded.
+      exits 2 with the extra message and the store bytes unchanged. (Rehearsal done 2026-12-24
+      on branch build wheel `1431be78…69fa551`, sdist `6ca55914…d755dd383`: every criterion
+      held on 3.12 and 3.13, wheel and sdist; ADR 0009 Findings. Open until the `main` build's
+      hashes are compared.)
+- [x] Whether the hidden `.pth` problem appeared is recorded (2026-12-24, ADR 0009 Findings).
 
 Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated on D29):
 
