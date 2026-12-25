@@ -322,3 +322,22 @@ def test_help_names_no_mismatch_flag() -> None:
     assert result.exit_code == 0
     assert "--footprint-run" in result.stdout and "--as-of" in result.stdout
     assert "--allow-footprint-backend-mismatch" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    "sql",
+    ["drop table snapshot_captures", "delete from schema_meta where key = 'db_schema'"],
+)
+def test_a_damaged_store_exits_1_and_is_not_written(home: Path, sql: str) -> None:
+    import sqlite3
+
+    db = home / "qci.db"
+    connection = sqlite3.connect(db)
+    connection.execute(sql)
+    connection.commit()
+    connection.close()
+    before = db.read_bytes()
+    result = invoke(LIVE_ID, "--footprint-run", RUN_ID, "--as-of", AS_OF)
+    assert result.exit_code == 1, result.output
+    assert "store is damaged" in result.stderr
+    assert db.read_bytes() == before
