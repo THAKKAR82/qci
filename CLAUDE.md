@@ -16,6 +16,8 @@ python3.13 -m venv .venv && .venv/bin/pip install -e '.[ibm,dev]'
 MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv/bin/mypy --strict experiments
 .venv/bin/pytest -q
 .venv/bin/qivot run examples/bell.py --backend fake_sherbrooke --seed 7
+.venv/bin/qivot
+.venv/bin/qivot browse
 .venv/bin/qivot runs
 .venv/bin/qivot show <RUN> [--json]
 .venv/bin/qivot compare <BASELINE_RUN> <CANDIDATE_RUN> [--json] [--verbose] [--observable NAME=BITS,...]
@@ -30,6 +32,10 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
 .venv/bin/qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json] [--verbose]
 ```
+
+`qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
+terminal (`browse` exits 1 without one); in a terminal, `qivot compare` without selectors
+opens its run picker. The hub calls the commands above and adds no behavior of its own.
 
 `<RUN>` and `<SNAPSHOT>` are selectors (ADR 0009, section 5): a full ID, a unique ID prefix of
 8 or more characters, or `[BACKEND:]latest[~N]` (`BACKEND:` is required for snapshots, which

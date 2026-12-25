@@ -21,6 +21,17 @@ the package version; an entry names any of them that change.
   checked in the device's configuration. Read-only, offline, never stored. New method
   identifier `qivot.footprint_ages.1`; `ComparisonPolicy.version`, `ENGINE_VERSION`, every
   existing method identifier and both store schemas are unchanged.
+- An interactive terminal (PR #10, by dhruvhptl, an addition approved by the user): `qivot`
+  without arguments and `qivot browse` open a keyboard-driven command hub to run a workload,
+  browse runs and snapshots, compare runs and snapshots, capture a snapshot and export a
+  fixture, through the existing commands. In a terminal, `qivot compare` without selectors
+  opens the run picker. The comparison screen shows baseline and candidate side by side,
+  marks changed rows with `*` and changed text in blue (baseline) and magenta (candidate),
+  shows every limitation and the evidence kind of every metric, and summarizes sets of more
+  than 10 entries. Ctrl-C and closed input end the session with the terminal restored.
+  `qivot browse` outside a terminal prints a note and exits 1. Direct command output, JSON,
+  goldens, `ComparisonPolicy.version`, `ENGINE_VERSION`, comparison IDs and both store
+  schemas are unchanged.
 
 ### Changed
 
