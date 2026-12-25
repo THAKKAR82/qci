@@ -5,7 +5,9 @@
 only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below). M1.6a is
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
 amendments, branch `docs/m1.6a-staleness-design`). M1.6 is open at M1.6b (`qivot snapshot
-ages --footprint-run`, built on the same branch by user decision).** Release 0.1.0 is frozen
+ages --footprint-run`, built on the same branch by user decision): implemented 2026-12-25,
+every criterion met except the user's live check on their own store; M1.6c (stored
+intervals) is next.** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1210,34 +1212,34 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 
 ### M1.6b acceptance criteria (approved 2026-12-25; ADR 0011)
 
-- [ ] `qivot/domain/ages.py` defines `FootprintAgeReport` and its parts as in ADR 0011
+- [x] `qivot/domain/ages.py` defines `FootprintAgeReport` and its parts as in ADR 0011
       section 6: frozen, `extra="forbid"`, no provider import (architecture test covers it).
-- [ ] `core/ports.py` gains `NonMeasurementIndex` (`reason(operation, parameter)` and
+- [x] `core/ports.py` gains `NonMeasurementIndex` (`reason(operation, parameter)` and
       `source`) and a `FootprintAgeSupport` dataclass bundling the existing reader, resource
       index and fake-device index with it. `qivot.compare` and `qivot.core` name no provider
       parameter or gate.
-- [ ] `NON_MEASUREMENT_PARAMETERS` in `adapters/qiskit_ibm/calibration.py` has exactly the
+- [x] `NON_MEASUREMENT_PARAMETERS` in `adapters/qiskit_ibm/calibration.py` has exactly the
       three keys of ADR 0011 section 4, tested key by key and for exact size. Names are never
       matched by substring; a test shows that an unlisted parameter (for example
       `rz_like`) gets an age. `rz` `gate_length` is reported once, with the `rz` reason.
-- [ ] `qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json]
+- [x] `qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--json]
       [--verbose]` accepts every selector form; there is no backend-mismatch flag;
       both repositories open read-only; the store bytes are unchanged after the command; no
       IBM client is constructed (existing guard).
-- [ ] `age_at_capture` uses the earliest `live_capture` of the snapshot: a test with two live
+- [x] `age_at_capture` uses the earliest `live_capture` of the snapshot: a test with two live
       captures and one lookup capture of one snapshot shows it. A lookup-only snapshot has
       every `age_at_capture` null and the report-level reason of ADR 0011 section 1, and its
       status is unaffected.
-- [ ] `--as-of` with no offset, or unparsable, exits 2. Without `--as-of`, the injected clock's
+- [x] `--as-of` with no offset, or unparsable, exits 2. Without `--as-of`, the injected clock's
       time truncated to whole seconds is used and printed with `as_of_source="now"`; with it,
       `as_of_source="given"`, and two `--json` invocations are byte-identical.
-- [ ] `capture_to_as_of` equals `age_at_as_of - age_at_capture` for every entry that has both.
-- [ ] Per group: entries, counts, `oldest_at_capture` and `oldest_at_as_of` with
+- [x] `capture_to_as_of` equals `age_at_as_of - age_at_capture` for every entry that has both.
+- [x] Per group: entries, counts, `oldest_at_capture` and `oldest_at_as_of` with
       `oldest_measured_at` and every tied resource, and `median_*` by `statistics.median`.
       Tests cover one entry, an even count, ties for the oldest, and a group with no ages.
-- [ ] `oldest_overall` names its group and every resource holding it. No footprint-wide
+- [x] `oldest_overall` names its group and every resource holding it. No footprint-wide
       median, mean or score exists in the model.
-- [ ] Each edge case in ADR 0011 section 5 has a test asserting its reason, the null ages
+- [x] Each edge case in ADR 0011 section 5 has a test asserting its reason, the null ages
       (never 0, never negative) and the status: no date, date after `as_of`, date after the
       capture, `as_of` before the capture and before `calibrated_at` (notes), unavailable
       value with a date, `not_reported`, an unavailable resource, footprint unavailable,
@@ -1246,18 +1248,20 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       a mapped fake with every resource present, with missing resources (each named), and
       against a snapshot without configuration (presence not checked, said in a note), and
       the fake-run note.
-- [ ] `excluded` lists every excluded footprint entry with its reason and source, including
+- [x] `excluded` lists every excluded footprint entry with its reason and source, including
       `general` (D14), `measure` (D22) and `delay`; none of them appears in a group.
-- [ ] Exit codes as in ADR 0011 section 6: 0 for any report, 1 for selector and store errors,
+- [x] Exit codes as in ADR 0011 section 6: 0 for any report, 1 for selector and store errors,
       2 for usage errors.
-- [ ] Text summary and `--verbose` as in ADR 0011 section 6, with units on every line. The
-      limitations are exactly those of section 9.
-- [ ] Rendered and JSON output contain none of the words in ADR 0011 section 9, checked by a
+- [x] Text summary and `--verbose` as in ADR 0011 section 6, with units on every line. The
+      limitations are exactly those of section 9. (Met 2026-12-25 with items 1 to 4, 6 and 7;
+      item 5, on stored intervals, is emitted with the intervals in M1.6c, as its criterion
+      says.)
+- [x] Rendered and JSON output contain none of the words in ADR 0011 section 9, checked by a
       test.
-- [ ] `ComparisonPolicy.version`, `ENGINE_VERSION`, every existing method identifier, every
+- [x] `ComparisonPolicy.version`, `ENGINE_VERSION`, every existing method identifier, every
       file under `tests/golden/`, the run schema and the snapshot schema are unchanged, and
       all existing tests pass unmodified.
-- [ ] `docs/architecture.md`, `docs/data-model.md`, README, `CLAUDE.md` (command list) and
+- [x] `docs/architecture.md`, `docs/data-model.md`, README, `CLAUDE.md` (command list) and
       `CHANGELOG.md` (Unreleased) describe the command. All gates pass, and the
       neutral-wording check has no unexplained hit.
 - [ ] Manual check by the user on their own store: one fake-backend run against a stored live
