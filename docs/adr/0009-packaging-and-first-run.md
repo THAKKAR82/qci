@@ -426,7 +426,11 @@ offline commands from `README.md` and runs them in a temporary store, so the REA
 drift from the code. (The Python block below gained a blank line after its import on
 2026-10-20 in R1b, as `ruff format` requires for code blocks in Markdown, and the selectors
 containing `~` are quoted, `'latest~1'`, since in zsh with `EXTENDED_GLOB` an unquoted `~`
-is a pattern operator; user decision, 2026-10-20.)
+is a pattern operator; user decision, 2026-10-20. On 2026-12-24, in R1c, by user decision,
+the quickstart's first paragraph became a `python3 --version` check, saying that 3.12 or
+3.13 is needed, how to use `python3.12` or `python3.13` by name, and that the `python3` that
+comes with macOS is too old: in the R1c rehearsal, macOS's `python3` 3.9.6 stopped with a pip
+error that did not name the Python version; Findings.)
 
 **Self-contained for PyPI (accepted 2026-10-20).** The README is the package's long
 description, so it must read completely on PyPI, where links into the repository do not
@@ -442,7 +446,15 @@ ADRs as files in the source repository, without links.
 ````markdown
 ## Quickstart (about five minutes)
 
-Install into a fresh virtual environment (Python 3.12 or 3.13):
+Qivot needs Python 3.12 or 3.13. Check which version `python3` is:
+
+```bash
+python3 --version
+```
+
+If it is older than 3.12, use `python3.12` or `python3.13` by name in place of `python3` in the
+next block, for example `python3.13 -m venv qci-env`. The `python3` that comes with macOS is
+too old. Install into a fresh virtual environment:
 
 ```bash
 python3 -m venv qci-env
@@ -520,7 +532,14 @@ qci snapshot compare-run latest ibm_fez:latest
   committed tip of the R1c branch. After the merge, the release files are built once from a
   clean clone of `main`. If their two hashes equal the rehearsal's, the rehearsal's results
   carry over; otherwise the clean-machine test is repeated on them. Only files built from
-  `main` are uploaded.)
+  `main` are uploaded. Also by user decision, 2026-12-24: every R1c and R1d build, the
+  rehearsal and the rebuild from `main` alike, uses a dedicated build environment with
+  `hatchling` pinned and no build isolation, so the build backend cannot change between
+  builds. From an empty directory outside the checkout, with Homebrew Python 3.13:
+  `python3.13 -m venv build-env`, then
+  `build-env/bin/python -m pip install build==1.6.1 hatchling==1.33.0`, then, in the fresh
+  clone, `<build-env>/bin/python -m build --no-isolation --outdir <dist> .`, which builds the
+  sdist and then the wheel from it.)
 - **Credentials.** The user uploads, with `twine` or PyPI trusted publishing. API tokens live
   in the user's keyring or PyPI settings, never in the repository, a command line or a log.
   No agent uploads, tags or pushes.

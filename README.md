@@ -16,7 +16,8 @@ the devices themselves. Its core is provider-neutral.
 
 ## Install
 
-Install into a virtual environment. With the `ibm` extra, Qivot can run workloads on local IBM
+Qivot needs Python 3.12 or 3.13; the quickstart below shows how to check which version you
+have. Install into a virtual environment. With the `ibm` extra, Qivot can run workloads on local IBM
 simulators and read IBM calibration data:
 
 ```bash
@@ -38,7 +39,15 @@ named `qivot`. Qivot was called QCI before version 0.1.0 was released.
 
 ## Quickstart (about five minutes)
 
-Install into a fresh virtual environment (Python 3.12 or 3.13):
+Qivot needs Python 3.12 or 3.13. Check which version `python3` is:
+
+```bash
+python3 --version
+```
+
+If it is older than 3.12, use `python3.12` or `python3.13` by name in place of `python3` in the
+next block, for example `python3.13 -m venv qivot-env`. The `python3` that comes with macOS is
+too old. Install into a fresh virtual environment:
 
 ```bash
 python3 -m venv qivot-env
@@ -144,7 +153,9 @@ sampling alone: Qivot pools both runs' counts as one shared distribution, draws 
 samples of the observed sizes from it, and reports the 50th, 95th and 99th percentiles of
 their TVD, plus a Monte Carlo p-value: (1 + the number of resampled TVDs at least as large
 as the observed one) / 2001. The resampling is seeded from the comparison, so the numbers
-are reproducible. When both runs were simulated with the same simulator seed, their samples
+are reproducible. Adding `--observable` makes a different comparison with a different seed,
+so for the same two runs the floor percentiles and the Monte Carlo p-value can shift slightly.
+When both runs were simulated with the same simulator seed, their samples
 are not independent, and Qivot does not compute the floor; the output says why. The
 Hellinger distance is reported without a floor.
 

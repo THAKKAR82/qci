@@ -89,7 +89,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "experiments/calibration_history"]
-# Import from src/ directly: on this macOS setup the editable-install .pth can be hidden
-# and skipped by Python 3.13 (see CLAUDE.md, Troubleshooting).
+# Import from src/ directly: on macOS the editable install's .pth file can get the hidden
+# flag, and Python 3.12 and 3.13 skip hidden .pth files (see CLAUDE.md, Troubleshooting).
 pythonpath = ["src"]
 addopts = "-ra"
