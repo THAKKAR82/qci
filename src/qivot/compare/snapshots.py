@@ -55,7 +55,7 @@ LIMITATIONS = [
     "and configured durations (such as gate_length), the provider can update the date without "
     "a physical measurement, so 're-measured' may not mean physically re-measured.",
     "Error-type parameters with a value of exactly 1 are listed as the provider reported them. "
-    "QCI does not interpret them.",
+    "Qivot does not interpret them.",
     "Pairwise general parameters (D14) and measure gate entries (D22) are not compared.",
     "Snapshot comparisons are never stored.",
 ]

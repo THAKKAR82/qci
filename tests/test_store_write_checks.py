@@ -1,9 +1,9 @@
 """Write commands check the store before writing anything (empty, damaged or other version).
 
-A damaged or other-version store makes ``qci run``, ``qci snapshot capture`` and ``qci snapshot
-backfill`` exit 1 with the database file byte-identical: no tables, version rows, runs or
-snapshots are written. Capture and backfill use the stub client only. Their store checks run
-before the client is built.
+A damaged or other-version store makes ``qivot run``, ``qivot snapshot capture`` and
+``qivot snapshot backfill`` exit 1 with the database file byte-identical: no tables, version
+rows, runs or snapshots are written. Capture and backfill use the stub client only. Their
+store checks run before the client is built.
 """
 
 import re
@@ -32,13 +32,13 @@ WRONG_VERSION: list[tuple[str, list[str], set[str], str]] = [
         "run_store_other_version",
         ["update schema_meta set value = '99' where key = 'db_schema'"],
         {"runs"},
-        "has db_schema 99; this QCI supports 1",
+        "has db_schema 99; this Qivot supports 1",
     ),
     (
         "snapshot_store_other_version",
         ["update schema_meta set value = '99' where key = 'snapshot_db_schema'"],
         {"snapshots"},
-        "has snapshot_db_schema 99; this QCI supports 1",
+        "has snapshot_db_schema 99; this Qivot supports 1",
     ),
 ]
 SHAPES = DAMAGE + WRONG_VERSION
@@ -51,7 +51,7 @@ CAPTURE = ["snapshot", "capture", "--backend", "ibm_stub"]
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "store"
-    monkeypatch.setenv("QCI_HOME", str(path))
+    monkeypatch.setenv("QIVOT_HOME", str(path))
     return path
 
 

@@ -2,10 +2,10 @@
 
 Usage (from the repository root, after run_experiment.py):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp \
         .venv/bin/python experiments/repeated_sampling/analyze.py > .qci-exp/results.md
 
-Writes Markdown tables to stdout and the full numbers to ``$QCI_HOME/results.json``. Pairwise
+Writes Markdown tables to stdout and the full numbers to ``$QIVOT_HOME/results.json``. Pairwise
 comparisons go through ``CompareService``. The pooled comparison and the P5 recomputation call
 ``tvd_sampling_floor`` directly with the fixed seeds in ``common.py``.
 """

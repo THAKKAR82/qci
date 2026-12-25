@@ -41,7 +41,7 @@ def _mask(record: dict[str, Any]) -> dict[str, Any]:
 
 @pytest.fixture
 def runner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CliRunner:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return CliRunner()
 
 

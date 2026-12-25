@@ -2,7 +2,7 @@
 
 Usage (from the repository root, on a clean, committed tree):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp-addendum \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp-addendum \
         .venv/bin/python experiments/repeated_sampling/run_addendum.py
 
 Refuses to run if the git working tree is dirty (or its state is unknown), so every run records
@@ -62,7 +62,7 @@ def main() -> int:
         return 2
     if db_path(ADDENDUM_STORE).exists() or manifest_path(ADDENDUM_STORE).exists():
         print(
-            f"error: {store_dir(ADDENDUM_STORE)} is not empty; use a fresh QCI_HOME",
+            f"error: {store_dir(ADDENDUM_STORE)} is not empty; use a fresh QIVOT_HOME",
             file=sys.stderr,
         )
         return 2

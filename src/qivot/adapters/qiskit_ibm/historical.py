@@ -3,12 +3,12 @@
 ``backend.properties(datetime=T)`` returns the latest properties document stamped before
 ``T``. ``configuration()`` has no history, so a lookup stores ``configuration: null`` and the
 current configuration is never paired with an older document. The client is built only as
-``QiskitRuntimeService(name=ACCOUNT)`` through the same factory as ``qci snapshot capture``.
+``QiskitRuntimeService(name=ACCOUNT)`` through the same factory as ``qivot snapshot capture``.
 
 The client reinterprets a datetime whose offset is not zero as local time (``local_to_utc``),
-so a lookup sends only aware UTC datetimes with a zero offset. QCI retries nothing. The
+so a lookup sends only aware UTC datetimes with a zero offset. Qivot retries nothing. The
 client's own HTTP session retries some 5xx responses (up to 5 times, with backoff); 429 is not
-among them and reaches QCI at once.
+among them and reaches Qivot at once.
 """
 
 from collections.abc import Mapping

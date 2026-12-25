@@ -1,4 +1,4 @@
-"""``qci snapshot ...`` and ``qci snapshots`` through the CLI, with stub clients only."""
+"""``qivot snapshot ...`` and ``qivot snapshots`` through the CLI, with stub clients only."""
 
 import json
 from pathlib import Path
@@ -24,7 +24,7 @@ from snapshot_stubs import (
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     return tmp_path / "store"
 
 

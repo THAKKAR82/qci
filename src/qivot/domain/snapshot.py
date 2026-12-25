@@ -53,7 +53,7 @@ class CalibrationSnapshot(DomainModel):
     backend_version: str | None
     source: SnapshotSource
     captured_at: AwareDatetime
-    """When QCI first read this content."""
+    """When Qivot first read this content."""
     calibrated_at: AwareDatetime | None
     """The provider's last update date, in UTC."""
     capture_options: dict[str, JsonValue]
@@ -70,7 +70,7 @@ class SnapshotCapture(DomainModel):
     """One successful capture, which returned an existing or a new snapshot.
 
     A ``historical_lookup`` capture is one request for the latest document published before
-    ``requested_before``. Its ``captured_at`` is when QCI made the request, not a calibration
+    ``requested_before``. Its ``captured_at`` is when Qivot made the request, not a calibration
     time.
     """
 
@@ -158,7 +158,7 @@ class UnchangedValue(DomainModel):
 
 class ErrorValueAtOne(DomainModel):
     """A listed error-type parameter of a footprint resource whose provider-reported value is
-    exactly 1. Stated as the provider gave it; QCI does not interpret it."""
+    exactly 1. Stated as the provider gave it; Qivot does not interpret it."""
 
     side: Literal["baseline", "candidate"]
     resource_kind: ResourceKind
@@ -217,7 +217,7 @@ class FakeRunSide(DomainModel):
     backend_version: str | None
     snapshot_source: SnapshotSource | None
     calibrated_at: AwareDatetime | None
-    """The fake calibration document's own timestamp. The run's ``captured_at`` (when QCI read
+    """The fake calibration document's own timestamp. The run's ``captured_at`` (when Qivot read
     the fake) is not a calibration date and is never used."""
     recorded_device: str | None
     """The device name the run's stored calibration payload records."""

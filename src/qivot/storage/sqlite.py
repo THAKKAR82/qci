@@ -113,7 +113,7 @@ def open_read_only(
         if version not in versions:
             supported = " and ".join(str(v) for v in sorted(versions))
             raise SchemaVersionError(
-                f"{db_path} has {schema_key} {row.value}; this QCI supports {supported}"
+                f"{db_path} has {schema_key} {row.value}; this Qivot supports {supported}"
             )
         expected = versions[version]
         if found != expected:
@@ -184,7 +184,7 @@ class SqliteRunRepository:
                 )
             elif int(row.value) != DB_SCHEMA_VERSION:
                 raise SchemaVersionError(
-                    f"{db_path} has DB schema {row.value}; this QCI supports {DB_SCHEMA_VERSION}"
+                    f"{db_path} has DB schema {row.value}; this Qivot supports {DB_SCHEMA_VERSION}"
                 )
 
     def save(self, run: Run) -> None:

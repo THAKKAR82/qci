@@ -8,7 +8,7 @@ Every scenario uses one shared simulator seed, so the TVD sampling floor is with
 records the installed numpy version, and pinning that here would tie the files to one
 environment. The floor has its own tests.
 
-To regenerate deliberately (never in the refactor commit): ``QCI_REGENERATE_GOLDEN=1 pytest
+To regenerate deliberately (never in the refactor commit): ``QIVOT_REGENERATE_GOLDEN=1 pytest
 tests/test_compare_golden.py``.
 """
 
@@ -135,7 +135,7 @@ def _output(name: str, repo: SqliteRunRepository) -> str:
 def test_run_comparison_matches_golden_file(name: str, repo: SqliteRunRepository) -> None:
     path = GOLDEN / f"{name}.json"
     text = _output(name, repo) + "\n"
-    if os.environ.get("QCI_REGENERATE_GOLDEN") == "1":
+    if os.environ.get("QIVOT_REGENERATE_GOLDEN") == "1":
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     assert path.read_text(encoding="utf-8") == text

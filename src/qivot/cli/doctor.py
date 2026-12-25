@@ -1,4 +1,4 @@
-"""``qci doctor``: local checks of the installation and the store (ADR 0009, section 4).
+"""``qivot doctor``: local checks of the installation and the store (ADR 0009, section 4).
 
 Each check reports one line, ``ok``, ``note`` or ``problem``. Nothing here makes a network
 call, constructs an IBM client or writes a file: stores are opened read-only (SQLite
@@ -17,7 +17,7 @@ import qivot
 from qivot.adapters.qiskit_ibm import extra
 from qivot.adapters.qiskit_ibm import live as ibm_live
 from qivot.core.errors import DamagedStoreError, SchemaVersionError
-from qivot.storage.location import StoreLocation, legacy_store, store_location
+from qivot.storage.location import DB_FILENAME, StoreLocation, legacy_stores, store_location
 from qivot.storage.snapshots import snapshot_store_summary
 from qivot.storage.sqlite import run_store_summary
 
@@ -26,7 +26,7 @@ VersionLookup = Callable[[str], str | None]
 AccountLister = Callable[[], list[str] | None]
 """Saved account names, or None when there is no account file."""
 
-DISTRIBUTION = "bloq-qci"
+DISTRIBUTION = "qivot"
 CORE_DISTRIBUTIONS = ("pydantic", "typer", "sqlalchemy", "numpy", "openqasm3")
 TESTED_PYTHON = ((3, 12), (3, 13))
 
@@ -49,8 +49,9 @@ class DoctorInputs:
     missing_sdk_modules: Callable[[], list[str]]
     account_lister: AccountLister
     location: StoreLocation
-    legacy: Path | None
-    """``./.qci`` when its ``qci.db`` exists and ``QCI_HOME`` is unset."""
+    legacy: list[Path]
+    """Stores from earlier versions (``legacy_stores``): ``./.qci`` and the R1b per-user ``qci``
+    directory, each when its ``qci.db`` exists and neither home variable is set."""
 
 
 def installed_version(distribution: str) -> str | None:
@@ -68,7 +69,7 @@ def default_inputs() -> DoctorInputs:
         missing_sdk_modules=extra.missing_sdk_modules,
         account_lister=ibm_live.saved_account_names,
         location=store_location(),
-        legacy=legacy_store(Path.cwd()),
+        legacy=legacy_stores(Path.cwd()),
     )
 
 
@@ -77,8 +78,8 @@ def check_python(version: tuple[int, int, int]) -> Check:
     if version[:2] in TESTED_PYTHON:
         return Check("ok", "Python", text)
     if version[:2] > (3, 12):
-        return Check("note", "Python", f"{text} (untested; QCI is tested on 3.12 and 3.13)")
-    return Check("problem", "Python", f"{text} (QCI needs 3.12 or later)")
+        return Check("note", "Python", f"{text} (untested; Qivot is tested on 3.12 and 3.13)")
+    return Check("problem", "Python", f"{text} (Qivot needs 3.12 or later)")
 
 
 def check_package(version_of: VersionLookup) -> Check:
@@ -89,7 +90,7 @@ def check_package(version_of: VersionLookup) -> Check:
     return Check(
         "problem",
         "package",
-        f"{found}, but the imported qci is {qivot.__version__} (a stale or mixed install; "
+        f"{found}, but the imported qivot is {qivot.__version__} (a stale or mixed install; "
         f"reinstall {DISTRIBUTION})",
     )
 
@@ -115,13 +116,12 @@ def check_ibm_extra(missing_modules: list[str], version_of: VersionLookup) -> Ch
         return Check(
             "note",
             "ibm extra",
-            f"not installed; {', '.join(extra.EXTRA_COMMANDS)} need it: "
-            "pip install 'bloq-qci[ibm]'",
+            f"not installed; {', '.join(extra.EXTRA_COMMANDS)} need it: pip install 'qivot[ibm]'",
         )
     return Check(
         "problem",
         "ibm extra",
-        f"partly installed, {', '.join(missing_modules)} missing: pip install 'bloq-qci[ibm]'",
+        f"partly installed, {', '.join(missing_modules)} missing: pip install 'qivot[ibm]'",
     )
 
 
@@ -138,7 +138,7 @@ def check_account(extra_check: Check, lister: AccountLister) -> Check:
         return Check(
             "note",
             name,
-            "no account file; qci snapshot capture and backfill need an account saved with "
+            "no account file; qivot snapshot capture and backfill need an account saved with "
             "QiskitRuntimeService.save_account",
         )
     if ibm_live.DEFAULT_ACCOUNT in names:
@@ -180,17 +180,21 @@ def check_store(location: StoreLocation) -> list[Check]:
     ]
 
 
-def check_legacy(legacy: Path | None) -> list[Check]:
-    if legacy is None:
-        return []
-    health = "; ".join(detail for _, detail in store_health(legacy / "qci.db"))
-    return [
-        Check(
-            "note",
-            "legacy store",
-            f"./.qci/qci.db exists and QCI_HOME is unset ({legacy / 'qci.db'}): {health}",
+def check_legacy(legacy: list[Path]) -> list[Check]:
+    """One note per store from an earlier version, with its health."""
+    checks = []
+    for directory in legacy:
+        db = directory / DB_FILENAME
+        health = "; ".join(detail for _, detail in store_health(db))
+        checks.append(
+            Check(
+                "note",
+                "legacy store",
+                f"{db} is from an earlier version and neither QIVOT_HOME nor QCI_HOME is set: "
+                f"{health}",
+            )
         )
-    ]
+    return checks
 
 
 def run_checks(inputs: DoctorInputs) -> list[Check]:

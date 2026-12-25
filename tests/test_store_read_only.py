@@ -53,7 +53,7 @@ def _tables(db: Path) -> set[str]:
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "store"
-    monkeypatch.setenv("QCI_HOME", str(path))
+    monkeypatch.setenv("QIVOT_HOME", str(path))
     monkeypatch.setattr(live, "load_account_secrets", lambda name: [])
     return path
 

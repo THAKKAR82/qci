@@ -1,63 +1,63 @@
-"""Errors shared across QCI layers."""
+"""Errors shared across Qivot layers."""
 
 
-class QCIError(Exception):
-    """Base class for QCI errors."""
+class QivotError(Exception):
+    """Base class for Qivot errors."""
 
 
-class WorkloadLoadError(QCIError):
+class WorkloadLoadError(QivotError):
     """The workload could not be loaded into a circuit."""
 
 
-class UnknownBackendError(QCIError):
+class UnknownBackendError(QivotError):
     """The requested backend is not available from the provider adapter."""
 
 
-class RunNotFoundError(QCIError):
+class RunNotFoundError(QivotError):
     """No run with the given ID exists."""
 
 
-class DuplicateRunError(QCIError):
+class DuplicateRunError(QivotError):
     """A run with the given ID already exists. Runs are immutable."""
 
 
-class SchemaVersionError(QCIError):
-    """The store or record uses a schema version this QCI cannot read."""
+class SchemaVersionError(QivotError):
+    """The store or record uses a schema version this Qivot cannot read."""
 
 
-class InvalidObservableError(QCIError):
+class InvalidObservableError(QivotError):
     """A requested observable does not fit the runs being compared."""
 
 
-class SnapshotNotFoundError(QCIError):
+class SnapshotNotFoundError(QivotError):
     """No calibration snapshot with the given ID exists."""
 
 
-class CaptureRejectedError(QCIError):
+class CaptureRejectedError(QivotError):
     """The backend cannot be captured as live calibration, e.g. a fake or a simulator."""
 
 
-class FixtureExportError(QCIError):
+class FixtureExportError(QivotError):
     """A fixture could not be exported safely. Nothing was written."""
 
 
-class ReadOnlyStoreError(QCIError):
+class ReadOnlyStoreError(QivotError):
     """A write was attempted through a repository opened read-only."""
 
 
-class DamagedStoreError(QCIError):
+class DamagedStoreError(QivotError):
     """A store has some of its tables but not all, or lacks its schema version row."""
 
 
-class TooManyRequestsError(QCIError):
+class TooManyRequestsError(QivotError):
     """The provider answered a request with too-many-requests. Nothing is retried."""
 
 
-class LookupRejectedError(QCIError):
+class LookupRejectedError(QivotError):
     """A historical lookup returned a document without a date, or dated after the requested
     time. Nothing was stored for that request."""
 
 
-class BackfillRejectedError(QCIError):
+class BackfillRejectedError(QivotError):
     """A backfill cannot be made as requested (fake, simulator, or beyond the verified depth).
     Nothing was requested."""

@@ -20,7 +20,7 @@ FOOTPRINT_NOTE = (
     "footprint; it does not mean a parameter is known to affect workload performance"
 )
 ERROR_VALUE_NOTE = (
-    "  note: values are stated as the provider reported them; QCI does not interpret them"
+    "  note: values are stated as the provider reported them; Qivot does not interpret them"
 )
 STATUS_GROUPS = (
     ("changed", "changed"),

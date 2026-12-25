@@ -30,11 +30,11 @@ class Backend(DomainModel):
 
 
 class BackendSnapshot(DomainModel):
-    """What QCI knew about the backend when the run happened."""
+    """What Qivot knew about the backend when the run happened."""
 
     source: SnapshotSource
     captured_at: AwareDatetime
-    """When QCI read this data."""
+    """When Qivot read this data."""
     calibrated_at: AwareDatetime | None = None
     """When the provider says the calibration was taken."""
     basis_gates: list[str]

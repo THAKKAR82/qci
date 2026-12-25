@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp \
         .venv/bin/python experiments/repeated_sampling/run_experiment.py
 
 Refuses to run if the manifest already exists, so a store is never mixed across runs.
@@ -52,7 +52,7 @@ def _run(service: RunService, opt: int, seed_transpiler: int, seed_simulator: in
 
 def main() -> int:
     if manifest_path().exists():
-        print(f"error: {manifest_path()} exists; use a fresh QCI_HOME", file=sys.stderr)
+        print(f"error: {manifest_path()} exists; use a fresh QIVOT_HOME", file=sys.stderr)
         return 2
     store_dir().mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()

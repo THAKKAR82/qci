@@ -127,7 +127,7 @@ def test_collect_environment_reports_requested_packages() -> None:
     )
 
 
-def test_environment_records_the_bloq_qci_version_under_the_key_qci() -> None:
+def test_environment_records_the_qivot_version_under_the_key_qci() -> None:
     from importlib import metadata
 
     import qivot
@@ -135,4 +135,4 @@ def test_environment_records_the_bloq_qci_version_under_the_key_qci() -> None:
 
     env = collect_environment(())
     assert list(env.packages) == ["qci"]
-    assert env.packages["qci"] == metadata.version("bloq-qci") == qivot.__version__
+    assert env.packages["qci"] == metadata.version("qivot") == qivot.__version__

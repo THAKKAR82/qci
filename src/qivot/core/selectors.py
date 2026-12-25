@@ -11,7 +11,7 @@ import re
 from collections.abc import Sequence
 from typing import Literal
 
-from qivot.core.errors import QCIError
+from qivot.core.errors import QivotError
 
 Kind = Literal["run", "snapshot"]
 Entry = tuple[str, str | None, str | None]
@@ -28,15 +28,15 @@ _LATEST = re.compile(r"(?:(?P<backend>[^:~]+):)?latest(?:~(?P<n>[^~:]*))?")
 _POSITIVE = re.compile(r"[1-9][0-9]*")
 
 
-class SelectorUsageError(QCIError):
+class SelectorUsageError(QivotError):
     """The selector fits no form. A usage error: exit 2."""
 
 
-class SelectorNotFoundError(QCIError):
+class SelectorNotFoundError(QivotError):
     """Nothing matches the selector. Exit 1."""
 
 
-class SelectorAmbiguousError(QCIError):
+class SelectorAmbiguousError(QivotError):
     """More than one entry fits the selector; nothing was selected. Exit 1."""
 
 

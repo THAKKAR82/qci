@@ -71,7 +71,7 @@ class _Captured:
 
 
 def compute_metrics(captured: _Captured, logical_depth: int) -> list[Metric]:
-    """Label the values QCI reports. M0 emits only measured and calculated values."""
+    """Label the values Qivot reports. M0 emits only measured and calculated values."""
     metrics: list[Metric] = []
     if captured.output is not None:
         metrics.append(

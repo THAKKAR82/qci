@@ -35,7 +35,7 @@ def test_seed_precedence(
 
 
 def _run_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *args: str) -> dict[str, object]:
-    monkeypatch.setenv("QCI_HOME", str(tmp_path / "store"))
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "store"))
     runner = CliRunner()
     result = runner.invoke(app, ["run", str(BELL), "--backend", "fake_sherbrooke", *args])
     assert result.exit_code == 0, result.output

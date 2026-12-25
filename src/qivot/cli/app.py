@@ -1,4 +1,4 @@
-"""QCI command-line interface: run, runs, show, compare, and calibration snapshots."""
+"""Qivot command-line interface: run, runs, show, compare, and calibration snapshots."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,7 +18,7 @@ from qivot.core.errors import (
     FixtureExportError,
     InvalidObservableError,
     LookupRejectedError,
-    QCIError,
+    QivotError,
     RunNotFoundError,
     SchemaVersionError,
     SnapshotNotFoundError,
@@ -44,14 +44,14 @@ from qivot.storage.location import (
     DB_FILENAME,
     create_store_directory,
     legacy_note,
-    legacy_store,
+    legacy_stores,
     store_location,
 )
 from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 
 app = typer.Typer(
-    help="QCI: instrumented, immutable records of quantum workload runs.",
+    help="Qivot: instrumented, immutable records of quantum workload runs.",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -59,16 +59,18 @@ app = typer.Typer(
 
 @app.callback()
 def _legacy_store_note() -> None:
-    # Every command opens a store or reports on it (where, doctor), so the note about a
-    # ./.qci store from before R1 is printed once per invocation, on stderr (ADR 0009,
-    # section 3). It only checks that the file exists.
-    legacy = legacy_store(Path.cwd())
-    if legacy is not None:
-        typer.echo(legacy_note(legacy, store_location()), err=True)
+    # Every command opens a store or reports on it (where, doctor), so the note about stores
+    # from earlier versions (./.qci before R1, the R1b per-user qci directory) is printed once
+    # per invocation, on stderr (ADR 0009, section 3; ADR 0010). It only checks that the
+    # files exist.
+    legacies = legacy_stores(Path.cwd())
+    if legacies:
+        typer.echo(legacy_note(legacies, store_location()), err=True)
 
 
 def store_dir() -> Path:
-    """``$QCI_HOME`` if set and non-empty, otherwise the per-user store directory."""
+    """``$QIVOT_HOME``, else ``$QCI_HOME``, if set and non-empty; otherwise the per-user store
+    directory."""
     return store_location().directory
 
 
@@ -255,7 +257,7 @@ def run(
     stage lets Qiskit choose its own randomness, so its output may differ between runs.
     """
     _require_ibm_extra()
-    # Imported here so that `qci runs` / `qci show` do not pay Qiskit's import cost.
+    # Imported here so that `qivot runs` / `qivot show` do not pay Qiskit's import cost.
     from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
 
     seeds = resolve_seeds(seed, seed_transpiler, seed_simulator)
@@ -289,10 +291,10 @@ def run(
             err=True,
         )
         typer.echo(
-            f"The failed run was recorded. Inspect it with: qci show {result.run_id}", err=True
+            f"The failed run was recorded. Inspect it with: qivot show {result.run_id}", err=True
         )
         raise typer.Exit(code=1)
-    typer.echo(f"Run succeeded. Inspect it with: qci show {result.run_id}", err=True)
+    typer.echo(f"Run succeeded. Inspect it with: qivot show {result.run_id}", err=True)
 
 
 @app.command()
@@ -340,7 +342,7 @@ def render_run(r: Run) -> str:
         f"Run {r.run_id}",
         f"  status:     {r.status.value}",
         f"  created:    {r.created_at.isoformat()}",
-        f"  schema:     v{r.schema_version} (qci {r.qci_version})",
+        f"  schema:     v{r.schema_version} (version {r.qci_version})",
     ]
     if r.tags:
         lines.append(f"  tags:       {r.tags}")
@@ -503,7 +505,7 @@ def show(
 AccountOption = Annotated[
     str,
     typer.Option(
-        help="Name of an account saved with QiskitRuntimeService.save_account. QCI uses only "
+        help="Name of an account saved with QiskitRuntimeService.save_account. Qivot uses only "
         "saved accounts, never environment variables, and never stores or prints credentials."
     ),
 ]
@@ -560,7 +562,7 @@ def snapshot_capture(
     typer.echo(f"measurements: {outcome.measurement_count}", err=True)
     if snap.provider_raw.get("properties") is None:
         typer.echo("note: the provider returned no properties payload.", err=True)
-    typer.echo(f"Inspect it with: qci snapshot show {snap.snapshot_id}", err=True)
+    typer.echo(f"Inspect it with: qivot snapshot show {snap.snapshot_id}", err=True)
 
 
 BACKFILL_STAMP_NOTE = (
@@ -581,15 +583,15 @@ BACKFILL_HELP = "\n\n".join(
         "no configuration: the provider keeps no configuration history.",
         BACKFILL_STAMP_NOTE,
         "Each invocation is bounded: at most --max-requests requests (default 30, at most "
-        "100), with --pause seconds before each one (default 10, minimum 2). QCI retries "
+        "100), with --pause seconds before each one (default 10, minimum 2). Qivot retries "
         "nothing and stops at the first error, including the first too-many-requests response "
         "(HTTP 429 or IBM error code 1202). The IBM client's own HTTP session may still retry "
-        "some 5xx responses (up to 5 times, with backoff); that is outside QCI's control. "
+        "some 5xx responses (up to 5 times, with backoff); that is outside Qivot's control. "
         "Every lookup stored before an error is kept. Grid times already stored are skipped "
         "without a request, so re-running the same command continues where the last one "
         "stopped.",
         "A returned document without a date, or dated after its requested time, stores "
-        "nothing and stops with exit 1. Backfilled data stays in the local store: qci snapshot "
+        "nothing and stops with exit 1. Backfilled data stays in the local store: qivot snapshot "
         "export refuses it.",
     ]
 )
@@ -953,12 +955,18 @@ def snapshot_compare_run(
 def where() -> None:
     """Print the path of the qci.db file that commands use. Opens nothing.
 
-    stdout is the path alone, so that shasum -a 256 "$(qci where)" works. stderr says where
+    stdout is the path alone, so that shasum -a 256 "$(qivot where)" works. stderr says where
     the path came from and whether the file exists.
     """
     location = store_location()
     typer.echo(str(location.db))
     typer.echo(f"source: {location.source}", err=True)
+    if location.ignored_qci_home is not None:
+        typer.echo(
+            f"note: QCI_HOME ({location.ignored_qci_home}) is ignored: QIVOT_HOME is set and "
+            "takes precedence",
+            err=True,
+        )
     typer.echo(
         "file: exists"
         if location.db.is_file()
@@ -986,6 +994,6 @@ def doctor() -> None:
 def main() -> None:
     try:
         app()
-    except QCIError as exc:
+    except QivotError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise SystemExit(1) from exc

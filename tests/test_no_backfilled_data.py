@@ -1,6 +1,6 @@
 """Backfilled calibration data can never be committed (ADR 0008 section 6, D29).
 
-Backfilled data stays in the user's local store. Three safeguards: ``qci snapshot export``
+Backfilled data stays in the user's local store. Three safeguards: ``qivot snapshot export``
 refuses historical lookup data (tested in ``test_backfill.py``), ``.gitignore`` ignores store
 files and their backups, and no tracked JSON file holds a historical lookup.
 """

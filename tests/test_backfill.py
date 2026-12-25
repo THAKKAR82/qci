@@ -1,4 +1,4 @@
-"""``qci snapshot backfill`` with stub clients only (ADR 0008, sections 3 to 6). No network."""
+"""``qivot snapshot backfill`` with stub clients only (ADR 0008, sections 3 to 6). No network."""
 
 import sqlite3
 import time
@@ -58,7 +58,7 @@ class Env:
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Env]:
     state = Env(home=tmp_path / "store")
-    monkeypatch.setenv("QCI_HOME", str(state.home))
+    monkeypatch.setenv("QIVOT_HOME", str(state.home))
     monkeypatch.setattr(backfill_service, "utc_now", lambda: NOW)
     monkeypatch.setattr(time, "sleep", state.pauses.append)
     yield state
@@ -137,7 +137,7 @@ def test_the_client_receives_aware_utc_datetimes_under_two_timezones(
             monkeypatch.setenv("TZ", tz)
             time.tzset()
             home = tmp_path / f"tz{index}"
-            monkeypatch.setenv("QCI_HOME", str(home))
+            monkeypatch.setenv("QIVOT_HOME", str(home))
             backend = fez()
             install(monkeypatch, backend)
             result = backfill("--days", "2")

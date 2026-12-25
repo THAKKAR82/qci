@@ -804,7 +804,7 @@ def test_text_sections() -> None:
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "store"
-    monkeypatch.setenv("QCI_HOME", str(home))
+    monkeypatch.setenv("QIVOT_HOME", str(home))
     home.mkdir()
     snapshots = SqliteSnapshotRepository(home / "qci.db")
     runs = SqliteRunRepository(home / "qci.db")
@@ -859,7 +859,7 @@ def test_cli_unknown_ids_exit_1(store: Path) -> None:
 
 def test_cli_never_creates_a_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     home = tmp_path / "absent"
-    monkeypatch.setenv("QCI_HOME", str(home))
+    monkeypatch.setenv("QIVOT_HOME", str(home))
     result = CliRunner().invoke(
         app, ["snapshot", "compare-run", "RUN00000000000000000000000", "SNAP0000000000000000000000"]
     )

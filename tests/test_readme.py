@@ -1,8 +1,8 @@
 """README.md is self-contained for PyPI and its quickstart runs as written (ADR 0009, section 7).
 
 The quickstart's offline commands are extracted from README.md and run in bash, in an empty
-working directory with a fresh HOME and no QCI_HOME, so the store is the per-user default
-inside that HOME. ``qci`` on PATH is a shim that runs this checkout's ``qivot.cli.app``. The
+working directory with a fresh HOME and no QIVOT_HOME, so the store is the per-user default
+inside that HOME. ``qivot`` on PATH is a shim that runs this checkout's ``qivot.cli.app``. The
 install lines (venv, activate, pip) are not run: tests never use the network.
 """
 
@@ -58,8 +58,8 @@ def offline_script() -> str:
     return "\n".join(lines) + "\n"
 
 
-def qci_commands(script: str) -> list[str]:
-    return [line for line in script.splitlines() if line.startswith("qci ")]
+def qivot_commands(script: str) -> list[str]:
+    return [line for line in script.splitlines() if line.startswith("qivot ")]
 
 
 def test_no_relative_links() -> None:
@@ -82,29 +82,37 @@ def test_sections_are_in_the_order_users_need() -> None:
         "Quickstart (about five minutes)",
         "Core ideas",
         "Command reference",
-        "What QCI deliberately does not do",
+        "What Qivot deliberately does not do",
         "Data and privacy",
         "License and contributing",
     ]
 
 
-def test_the_quickstart_is_the_adr_text_verbatim() -> None:
+def renamed(text: str) -> str:
+    """ADR 0009's text with the renames of ADR 0010: the distribution, the command and the
+    quickstart's environment directory. Stored identifiers and ``qci.db`` are unchanged."""
+    text = text.replace("bloq-qci", "qivot").replace("qci-env", "qivot-env")
+    return re.sub(r"(?<![\w./-])qci(?= )", "qivot", text)
+
+
+def test_the_quickstart_is_the_adr_text_verbatim_with_the_rename() -> None:
     adr = ADR.read_text(encoding="utf-8")
     start = adr.index("````markdown\n") + len("````markdown\n")
     text = adr[start : adr.index("\n````", start)]
-    assert text in _text()
+    assert "qci doctor" in text  # ADR 0009 stays as accepted
+    assert renamed(text) in _text()
 
 
 def test_the_offline_quickstart_is_what_the_test_runs() -> None:
-    assert qci_commands(offline_script()) == [
-        "qci doctor",
-        "qci where",
-        "qci run bell.py --backend fake_fez --seed 7",
-        "qci run bell.py --backend fake_fez --seed 7 --seed-simulator 8",
-        "qci runs",
-        "qci compare 'latest~1' latest",
-        "qci compare 'latest~1' latest --observable bell=00,11",
-        "qci compare 'latest~1' latest --verbose",
+    assert qivot_commands(offline_script()) == [
+        "qivot doctor",
+        "qivot where",
+        "qivot run bell.py --backend fake_fez --seed 7",
+        "qivot run bell.py --backend fake_fez --seed 7 --seed-simulator 8",
+        "qivot runs",
+        "qivot compare 'latest~1' latest",
+        "qivot compare 'latest~1' latest --observable bell=00,11",
+        "qivot compare 'latest~1' latest --verbose",
     ]
     assert "cat > bell.py <<'EOF'" in offline_script()
 
@@ -117,9 +125,9 @@ def test_selectors_with_a_tilde_are_quoted() -> None:
 
 def _commands_in_reference() -> list[list[str]]:
     reference = _section(_text(), "## Command reference")
-    found = re.findall(r"^\| `(qci [^`]+)` \|", reference, flags=re.MULTILINE)
+    found = re.findall(r"^\| `(qivot [^`]+)` \|", reference, flags=re.MULTILINE)
     online = _section(_text(), "## Quickstart (about five minutes)").split("### Optional:")[1]
-    found += qci_commands("\n".join(_bash_blocks(online)))
+    found += qivot_commands("\n".join(_bash_blocks(online)))
     return [shlex.split(command) for command in found]
 
 
@@ -136,10 +144,10 @@ def test_every_documented_command_exists() -> None:
 
 
 def _shim(directory: Path) -> Path:
-    """A ``qci`` command that runs this checkout's CLI with the test's interpreter."""
+    """A ``qivot`` command that runs this checkout's CLI with the test's interpreter."""
     directory.mkdir()
-    shim = directory / "qci"
-    code = "import sys; from qivot.cli.app import main; sys.argv[0] = 'qci'; main()"
+    shim = directory / "qivot"
+    code = "import sys; from qivot.cli.app import main; sys.argv[0] = 'qivot'; main()"
     shim.write_text(
         "#!/bin/sh\n"
         f"PYTHONPATH={shlex.quote(str(ROOT / 'src'))} exec {shlex.quote(sys.executable)} "

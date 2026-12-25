@@ -2,12 +2,12 @@
 
 The sdist is built from the working tree, and the wheel from that sdist, as a user installing
 from source would get it, with ``python -m build --no-isolation`` into a temporary directory.
-Set ``QCI_DIST_DIR`` to a directory holding one built ``.tar.gz`` and one ``.whl`` to scan those
+Set ``QIVOT_DIST_DIR`` to a directory holding one built ``.tar.gz`` and one ``.whl`` to scan those
 exact files instead (the release process, ADR 0009 section 8).
 
 A member is reported when:
 
-1. its path (after the sdist's ``bloq_qci-<version>/`` prefix) starts with ``tests/``,
+1. its path (after the sdist's ``qivot-<version>/`` prefix) starts with ``tests/``,
    ``experiments/``, ``docs/``, ``site/``, ``examples/`` or ``scripts/``;
 2. it is not on the allow-list;
 3. it is byte-identical (SHA-256) to a file under ``tests/fixtures/``;
@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 IBM_FEZ = FIXTURES / "snapshots" / "ibm_fez.json"
 VERSION = qivot.__version__
-SDIST_PREFIX = f"bloq_qci-{VERSION}/"
-DIST_INFO = f"bloq_qci-{VERSION}.dist-info/"
+SDIST_PREFIX = f"qivot-{VERSION}/"
+DIST_INFO = f"qivot-{VERSION}.dist-info/"
 
 EXCLUDED_DIRECTORIES = ("tests/", "experiments/", "docs/", "site/", "examples/", "scripts/")
 # hatchling always adds the VCS ignore file to an sdist; it holds no data (ADR 0009, section 1).
@@ -190,7 +190,7 @@ class Built:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Built]:
-    given = os.environ.get("QCI_DIST_DIR")
+    given = os.environ.get("QIVOT_DIST_DIR")
     before = _git_status()
     if given:
         out = Path(given)
@@ -224,7 +224,7 @@ def test_wheel_is_typed_and_licensed(built: Built) -> None:
     assert built.wheel.members[f"{DIST_INFO}licenses/LICENSE"] == (ROOT / "LICENSE").read_bytes()
     assert built.wheel.members[f"{DIST_INFO}licenses/NOTICE"] == (ROOT / "NOTICE").read_bytes()
     metadata = built.wheel.members[f"{DIST_INFO}METADATA"].decode()
-    assert "Name: bloq-qci\n" in metadata
+    assert "Name: qivot\n" in metadata
     assert f"Version: {VERSION}\n" in metadata
     assert "License-Expression: Apache-2.0\n" in metadata
     assert "Project-URL" not in metadata
@@ -257,7 +257,7 @@ def _zip(members: dict[str, bytes]) -> bytes:
 
 def test_scanner_reports_the_fixture_under_tests_fixtures() -> None:
     name = "tests/fixtures/snapshots/ibm_fez.json"
-    archive = read_sdist(_tar({"README.md": b"# QCI\n", name: IBM_FEZ.read_bytes()}))
+    archive = read_sdist(_tar({"README.md": b"# Qivot\n", name: IBM_FEZ.read_bytes()}))
     reported = findings(archive)
     for condition in (
         "in an excluded directory",

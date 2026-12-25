@@ -151,7 +151,7 @@ def _label(m: Metric) -> str:
     return f"[{m.kind.value}]"
 
 
-# --- qci compare ----------------------------------------------------------------------------
+# --- qivot compare ----------------------------------------------------------------------------
 
 
 def _observable_line(o: ObservableComparison) -> str:
@@ -245,7 +245,7 @@ def render_comparison_summary(c: Comparison) -> str:
     return "\n".join(out)
 
 
-# --- qci snapshot compare -------------------------------------------------------------------
+# --- qivot snapshot compare -------------------------------------------------------------------
 
 
 def render_snapshot_comparison_summary(c: SnapshotComparison) -> str:
@@ -292,7 +292,7 @@ def render_snapshot_comparison_summary(c: SnapshotComparison) -> str:
     return "\n".join(out)
 
 
-# --- qci snapshot compare-run ---------------------------------------------------------------
+# --- qivot snapshot compare-run ---------------------------------------------------------------
 
 
 def _seconds(m: Metric | None) -> str:

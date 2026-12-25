@@ -2,11 +2,11 @@
 
 Usage (from the repository root, after run_addendum.py):
 
-    PYTHONPATH=src:experiments/repeated_sampling QCI_HOME=.qci-exp-addendum \
+    PYTHONPATH=src:experiments/repeated_sampling QIVOT_HOME=.qci-exp-addendum \
         .venv/bin/python experiments/repeated_sampling/analyze_addendum.py \
         > .qci-exp-addendum/results.md
 
-Writes Markdown tables to stdout and the full numbers to ``$QCI_HOME/results.json``. Each run
+Writes Markdown tables to stdout and the full numbers to ``$QIVOT_HOME/results.json``. Each run
 is compared through ``CompareService`` against the transpiler-seed-0 run of its level. The P6
 marking rule is the one pre-registered in docs/experiments/2026-10-repeated-sampling.md, and
 is applied here mechanically.

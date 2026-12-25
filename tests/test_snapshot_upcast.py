@@ -77,7 +77,7 @@ def test_read_only_commands_on_a_schema_1_store_write_nothing(
     v1: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, db = v1
-    monkeypatch.setenv("QCI_HOME", str(db.parent))
+    monkeypatch.setenv("QIVOT_HOME", str(db.parent))
     before = db.read_bytes()
     runner = CliRunner()
     shown = runner.invoke(app, ["snapshot", "show", V1_SNAPSHOTS[0]])
@@ -235,7 +235,7 @@ def test_another_version_names_both_supported_versions(v1: tuple[Path, Path]) ->
     _sql(db, "update schema_meta set value = '3' where key = 'snapshot_db_schema'")
     before = db.read_bytes()
     for read_only in (True, False):
-        with pytest.raises(SchemaVersionError, match="this QCI supports 1 and 2"):
+        with pytest.raises(SchemaVersionError, match="this Qivot supports 1 and 2"):
             SqliteSnapshotRepository(db, read_only=read_only)
     assert db.read_bytes() == before
 
@@ -251,7 +251,7 @@ def test_listing_and_show_output_of_an_existing_store_is_unchanged_by_the_upcast
     v1: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, db = v1
-    monkeypatch.setenv("QCI_HOME", str(db.parent))
+    monkeypatch.setenv("QIVOT_HOME", str(db.parent))
     runner = CliRunner()
     commands = [["snapshots"], *[["snapshot", "show", s] for s in V1_SNAPSHOTS]]
     before = [runner.invoke(app, args).stdout for args in commands]

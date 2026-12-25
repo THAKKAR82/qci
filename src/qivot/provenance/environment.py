@@ -7,9 +7,10 @@ from importlib import metadata
 from qivot.core.hashing import hash_json
 from qivot.domain.provenance import EnvironmentProvenance
 
-DISTRIBUTIONS = {"qci": "bloq-qci"}
-"""Package key -> installed distribution, where they differ. QCI is distributed as
-``bloq-qci`` and still recorded under the key ``qci`` (ADR 0009, section 1)."""
+DISTRIBUTIONS = {"qci": "qivot"}
+"""Package key -> installed distribution, where they differ. Qivot is distributed as
+``qivot`` and still recorded under the key ``qci``, the key every stored run uses (ADR 0009,
+section 1; ADR 0010)."""
 
 
 def package_version(name: str) -> str | None:
@@ -21,7 +22,7 @@ def package_version(name: str) -> str | None:
 
 
 def collect_environment(packages: Iterable[str]) -> EnvironmentProvenance:
-    """Collect interpreter details and the versions of ``qci`` plus ``packages``."""
+    """Collect interpreter details and the versions of Qivot (key ``qci``) and ``packages``."""
     names = sorted({"qci", *packages})
     fields = {
         "python_version": platform.python_version(),

@@ -149,8 +149,8 @@ RECALIBRATED = datetime(2026, 10, 20, tzinfo=UTC)
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Runs: FAKE_FEZ_RUN_ID (newest), CAND_ID, BASE_ID. Snapshots of ibm_fez: OLD_ID (the
     fixture's calibration), and NEW_ID (calibrated later, but captured a day earlier, so
-    ``qci snapshots`` lists it second)."""
-    monkeypatch.setenv("QCI_HOME", str(tmp_path))
+    ``qivot snapshots`` lists it second)."""
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path))
     monkeypatch.setattr(live, "load_account_secrets", lambda name: [])
     monkeypatch.chdir(tmp_path)
     qasm = physical_bell_qasm(1, 0)

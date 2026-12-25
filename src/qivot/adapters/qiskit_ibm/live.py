@@ -1,7 +1,7 @@
 """Read-only capture of published IBM calibration (ADR 0005). Executes nothing.
 
 The client is built only as ``QiskitRuntimeService(name=ACCOUNT)``, so a saved account is used
-and environment variables never are. QCI passes no token, URL, instance or filename, and never
+and environment variables never are. Qivot passes no token, URL, instance or filename, and never
 reads the account file itself, except through the client's ``AccountManager`` for the fixture
 export scan (``load_account_secrets``). ``qiskit_ibm_runtime`` is imported lazily, so tests can
 inject a stub ``service_factory`` and never construct the real client.
@@ -39,7 +39,7 @@ class ServiceFactory(Protocol):
 
 
 def create_service(*, name: str) -> Any:
-    """The only place QCI constructs ``QiskitRuntimeService``."""
+    """The only place Qivot constructs ``QiskitRuntimeService``."""
     from qiskit_ibm_runtime import QiskitRuntimeService
 
     return QiskitRuntimeService(name=name)
@@ -191,7 +191,7 @@ def load_account_secrets(account: str) -> list[str]:
 def saved_account_names() -> list[str] | None:
     """Names of the saved accounts, sorted, or None when there is no account file.
 
-    For ``qci doctor`` (ADR 0009, section 4). Only the names (the keys) are used: no
+    For ``qivot doctor`` (ADR 0009, section 4). Only the names (the keys) are used: no
     ``Account`` field is read. ``AccountManager.list`` creates an empty account file when
     there is none, so it is called only when the file exists, and nothing is written.
     """

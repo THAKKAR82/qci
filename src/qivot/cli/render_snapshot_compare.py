@@ -15,7 +15,7 @@ NOT_RE_MEASURED_NOTE = (
     "the captures"
 )
 ERROR_VALUE_NOTE = (
-    "  note: values are stated as the provider reported them; QCI does not interpret them"
+    "  note: values are stated as the provider reported them; Qivot does not interpret them"
 )
 
 

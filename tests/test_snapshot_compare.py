@@ -469,7 +469,7 @@ RULE_8 = re.compile(
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home = tmp_path / "store"
-    monkeypatch.setenv("QCI_HOME", str(home))
+    monkeypatch.setenv("QIVOT_HOME", str(home))
     home.mkdir()
     snapshots = SqliteSnapshotRepository(home / "qci.db")
     runs = SqliteRunRepository(home / "qci.db")

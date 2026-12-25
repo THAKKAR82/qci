@@ -185,7 +185,7 @@ class SqliteSnapshotRepository:
                 lookups_table.create(conn)
             elif int(row.value) != SNAPSHOT_DB_SCHEMA_VERSION:
                 raise SchemaVersionError(
-                    f"{db_path} has snapshot DB schema {row.value}; this QCI supports "
+                    f"{db_path} has snapshot DB schema {row.value}; this Qivot supports "
                     f"{SNAPSHOT_DB_SCHEMA_VERSION}"
                 )
 

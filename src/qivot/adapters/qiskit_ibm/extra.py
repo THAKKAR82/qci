@@ -8,8 +8,13 @@ import importlib.util
 
 SDK_MODULES = ("qiskit", "qiskit_ibm_runtime", "qiskit_aer")
 SDK_DISTRIBUTIONS = ("qiskit", "qiskit-ibm-runtime", "qiskit-aer")
-EXTRA_MESSAGE = "this command needs the ibm extra: pip install 'bloq-qci[ibm]'"
-EXTRA_COMMANDS = ("qci run", "qci snapshot capture", "qci snapshot backfill", "qci snapshot export")
+EXTRA_MESSAGE = "this command needs the ibm extra: pip install 'qivot[ibm]'"
+EXTRA_COMMANDS = (
+    "qivot run",
+    "qivot snapshot capture",
+    "qivot snapshot backfill",
+    "qivot snapshot export",
+)
 """The commands that need the extra; every other command works without it."""
 
 

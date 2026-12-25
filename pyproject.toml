@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "bloq-qci"
+name = "qivot"
 dynamic = ["version"]
 description = "Vendor-neutral reliability and execution intelligence for quantum workloads (V1: Quantum CI)."
 readme = "README.md"
@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Provider SDKs: needed by qci run, snapshot capture, snapshot backfill and snapshot export
+# Provider SDKs: needed by qivot run, snapshot capture, snapshot backfill and snapshot export
 # (ADR 0009, section 2). qiskit-ibm-runtime is capped at the minor version whose behavior was
 # verified; raising the cap is a reviewed step.
 ibm = [
@@ -44,7 +44,7 @@ dev = [
 ]
 
 [project.scripts]
-qci = "qivot.cli.app:main"
+qivot = "qivot.cli.app:main"
 
 [tool.hatch.version]
 path = "src/qivot/__init__.py"

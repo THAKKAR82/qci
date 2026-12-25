@@ -59,7 +59,7 @@ class QiskitWorkloadLoader:
             raise WorkloadLoadError(f"cannot read workload file {path}: {exc}") from exc
         digest = sha256_hex(source)
 
-        module_name = f"qci_workload_{digest[:16]}"
+        module_name = f"qivot_workload_{digest[:16]}"
         spec = importlib.util.spec_from_file_location(module_name, path)
         if spec is None or spec.loader is None:
             raise WorkloadLoadError(f"cannot import workload file {path}")
