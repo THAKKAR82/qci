@@ -171,7 +171,7 @@ class PreflightAgeService:
             else extract_footprint(
                 output.transpiled.qasm3,
                 output.layout,
-                missing_reason=f"OpenQASM 3 export failed: {output.transpiled.qasm3_error}",
+                missing_reason=f"OpenQASM 3 export error: {output.transpiled.qasm3_error}",
             )
         )
         report = preflight_ages(
