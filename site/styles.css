@@ -217,6 +217,31 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 /* Beat 2: the suspects as a static statement and a before/after table. Mobile first. */
 .suspects-statement { max-width: 24ch; margin: 0 0 48px; color: var(--ink-3); font-size: var(--fs-section); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; }
 .suspects-statement strong { color: var(--ink); font-weight: inherit; }
+/* "Was it" stays put; the suspect below it rolls up through all five, then loops.
+   The last row repeats the first, so the jump back to the top is invisible. */
+.suspects-statement.suspects-roll { --roll-h: 1.22em; max-width: none; }
+.roll-lead { display: block; }
+.roll-window { display: block; height: var(--roll-h); overflow: hidden; }
+.roll-track { display: flex; flex-direction: column; animation: suspects-roll 12s cubic-bezier(.75, 0, .2, 1) infinite; }
+.roll-track > span { display: block; height: var(--roll-h); line-height: var(--roll-h); color: var(--ink); white-space: nowrap; }
+.roll-track i { color: var(--ink-3); font-style: normal; }
+@keyframes suspects-roll {
+  0%, 16% { transform: translateY(0); }
+  20%, 36% { transform: translateY(calc(var(--roll-h) * -1)); }
+  40%, 56% { transform: translateY(calc(var(--roll-h) * -2)); }
+  60%, 76% { transform: translateY(calc(var(--roll-h) * -3)); }
+  80%, 96% { transform: translateY(calc(var(--roll-h) * -4)); }
+  100% { transform: translateY(calc(var(--roll-h) * -5)); }
+}
+/* The table row of the suspect on screen lights up with it. */
+.suspects-table tbody tr .suspect-name { transition: color .3s ease; }
+.suspects-table tbody tr.is-suspect .suspect-name { color: var(--q); }
+/* The full sentence is what screen readers get, and what everyone sees with reduced motion. */
+.suspects-static { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .suspects-roll { display: none; }
+  .suspects-static { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+}
 .suspects-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .suspects-table .col-name { width: 55.5%; }
 .suspects-table .col-without, .suspects-table .col-with { width: 22.25%; }

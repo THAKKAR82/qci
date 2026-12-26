@@ -219,3 +219,21 @@ if (!hintSeen) {
   sphereVisual.addEventListener("pointermove", dismissHint, { passive: true });
   setTimeout(dismissHint, 6000);
 }
+
+// "Was it …?": light up the table row of the suspect that is on screen. The roll is pure CSS
+// (12 s, five stops); this reads its clock, so the two never drift apart.
+const rollTrack = document.querySelector(".roll-track");
+const suspectRows = [...document.querySelectorAll(".suspects-table tbody tr")];
+if (rollTrack && !reducedMotion.matches) {
+  const STOP_MS = 2400;
+  let lit = -1;
+  setInterval(() => {
+    const animation = rollTrack.getAnimations()[0];
+    if (!animation || animation.currentTime === null) return;
+    // Switch halfway through each slide (the slide runs from 80% to 100% of a stop).
+    const index = Math.floor(((animation.currentTime % (STOP_MS * 5)) + STOP_MS * 0.1) / STOP_MS) % 5;
+    if (index === lit) return;
+    lit = index;
+    suspectRows.forEach((row, i) => row.classList.toggle("is-suspect", i === index));
+  }, 120);
+}
