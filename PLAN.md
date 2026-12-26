@@ -7,9 +7,9 @@ done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-2
 amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
 --footprint-run`, built on the same branch by user decision; live check by the user passed
 2026-12-25, ADR 0011 Findings). PR #10 (interactive terminal, an addition approved by the
-user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). Current:
-M1.6c (stored intervals, with amendment e), built on branch `feat/m1.6c-stored-intervals`,
-awaiting the user's live check; then M1.6d (pre-flight).** Release 0.1.0 is frozen
+user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). M1.6c
+(stored intervals, with amendment e) is done (branch `feat/m1.6c-stored-intervals`; live
+check by the user passed 2026-12-25, ADR 0011 Findings). Next: M1.6d (pre-flight).** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1338,7 +1338,10 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 - [x] Default text keeps the "Oldest" line first and the table within 100 columns, with the
       group's range of median intervals in one column labeled as an upper bound; per-series
       detail is in `--verbose`.
-- [ ] Manual check by the user on their own store, recorded in ADR 0011 Findings.
+- [x] Manual check by the user on their own store, recorded in ADR 0011 Findings. (Passed
+      2026-12-25: `fake_fez` run against an `ibm_fez` snapshot with and without
+      `--history-days 7`, store hash unchanged, both JSON outputs identical, 7-day intervals in
+      line with M1.5d's dense set; ADR 0011 Findings.)
 
 ### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7)
 

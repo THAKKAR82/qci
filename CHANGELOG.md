@@ -30,7 +30,9 @@ the package version; an entry names any of them that change.
   `calibrated_at`, median and largest gap, and `history_snapshot_set`. `--history-days N`
   (a positive whole number) limits the history to snapshots calibrated in the N days before
   the as-of time; `history_window` is always shown. A new read method reads no raw payload
-  and adds no table, column or index. `age_report_id` is unchanged.
+  and adds no table, column or index. `age_report_id` is unchanged. The default text wraps
+  every line outside the table at 100 columns and, without `--history-days`, adds a line that
+  names it, since snapshots stored at uneven spacing can lengthen the intervals.
 - An interactive terminal (PR #10, by dhruvhptl, an addition approved by the user): `qivot`
   without arguments and `qivot browse` open a keyboard-driven command hub to run a workload,
   browse runs and snapshots, compare runs and snapshots, capture a snapshot and export a
