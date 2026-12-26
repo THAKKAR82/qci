@@ -6,9 +6,17 @@ the research supports them.
 
 ## Central question
 
-Can we predict which quantum computer will run a particular workload most successfully, using
-circuit characteristics, compilation results, historical behavior, calibration data and
-possibly lightweight live probes?
+Which properties of a workload, its compilation, the calibration of the physical resources it
+used and its history go with how much its results vary between runs, and how can that
+evidence be recorded so that a user can judge a result? The hypotheses below are questions
+about what the records show. None of them is a Qivot feature.
+
+**Superseded aim (2026-12-26).** Until 2026-12-26 this section read: "Can we predict which
+quantum computer will run a particular workload most successfully, using circuit
+characteristics, compilation results, historical behavior, calibration data and possibly
+lightweight live probes?" Choosing a device for a workload is no longer a Qivot goal: Qivot
+does not choose devices, recommend backends or route workloads (`docs/product.md`). The
+hypotheses, findings and open questions below are kept as they were written.
 
 ## Hypotheses
 
