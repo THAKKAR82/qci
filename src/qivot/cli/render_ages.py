@@ -44,7 +44,8 @@ WINDOW_HINT = (
     "Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N to "
     "choose a window."
 )
-"""Printed whenever --history-days is not given, whatever the spacing: no threshold."""
+"""Printed when --history-days is not given and at least one parameter group has stored
+history, whatever the spacing: no threshold (amendment f, item 7)."""
 WIDTH = 100
 NBSP = "\u00a0"
 """Keeps a name and its count on one line when wrapping; printed as a space."""
@@ -346,7 +347,7 @@ def _history_lines(report: FootprintAgeReport) -> list[str]:
     lines = [window_line(report.history_window)]
     if report.history_coverage is not None:
         lines += _coverage_lines(report.history_coverage)
-    if report.history_window.days is None:
+    if report.history_window.days is None and any(g.history is not None for g in report.groups):
         lines.append(WINDOW_HINT)
     return lines
 

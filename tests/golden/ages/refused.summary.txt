@@ -11,6 +11,4 @@ reason: run 01M16B00000000000T0R1N0000 is on fake_torino and snapshot 01M16B0000
 footprint: 5 qubits (136, 141, 142, 143, 144); 20 operations on distinct qubits (cz 5, measure 5,
   rz 5, sx 5)
 stored history window: all stored snapshots calibrated up to as of 2026-10-11 01:12:12Z
-Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N to choose a
-  window.
 Full detail: rerun with --verbose. Machine-readable: --json.
