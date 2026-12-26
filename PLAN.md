@@ -1195,7 +1195,8 @@ model prediction.
 
 Designed in [ADR 0011](docs/adr/0011-footprint-calibration-ages.md) (accepted 2026-12-25
 with the user's answers and amendments a to d; amendment e, the history window, added
-2026-12-25 with M1.6c). Summary of the design:
+2026-12-25 with M1.6c; amendment f, the pre-flight target and output, added 2026-12-25 with
+M1.6d). Summary of the design:
 
 - Two calculated ages per in-scope value, never merged: at capture (the snapshot's first
   live capture minus `measured_at`) and at an explicit `as_of` (default now, set with
@@ -1343,7 +1344,7 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       `--history-days 7`, store hash unchanged, both JSON outputs identical, 7-day intervals in
       line with M1.5d's dense set; ADR 0011 Findings.)
 
-### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7)
+### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7 and amendment f)
 
 - [ ] `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
       `--optimization-level` as for `qivot run`, with `qivot run`'s defaults and transpiler
@@ -1368,6 +1369,25 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       chose the seed.
 - [ ] Method identifier `qivot.footprint_ages.preflight.1`. Neutral-wording test, gates and
       docs as in M1.6b.
+- [ ] Amendment f (ADR 0011, added 2026-12-25 with this step): the plain target is kept, and
+      the compilation note and `footprint_source` state that the provider's translation stage
+      plugin `ibm_dynamic_circuits` was not applied; a test shows a static circuit gives the
+      same transpiled QASM 3 with and without it.
+- [ ] Amendment f: `include_fractional_gates` and `filter_faulty` are tested on modified copies
+      built in the test (an added `rzz`; a `cz` with `operational=0`); the fixture is unchanged.
+- [ ] Amendment f: for a fake backend, a target rebuilt from its own configuration and
+      properties gives the same transpiled QASM 3 as compiling with the backend, for several
+      seeds.
+- [ ] Amendment f: the default text gives the chosen qubits, the two-qubit gate count, the seed
+      and the optimization level right after the "Oldest" line, and says that nothing was
+      executed and that another seed can choose other qubits.
+- [ ] Amendment f: `--as-of` and `--history-days` work with `--workload` as with
+      `--footprint-run`; a dynamic circuit gives the existing unsupported status with its
+      reason, exit 0.
+- [ ] Amendment f, in its own commit: the uneven-spacing hint is shown only when the report has
+      at least one parameter group with history.
+- [ ] JSON for `--footprint-run` reports, every golden outside `tests/golden/ages`, comparison
+      IDs and stored records are unchanged.
 - [ ] Manual check by the user, recorded in ADR 0011 Findings.
 
 ### M1.6e acceptance criteria (proposed)

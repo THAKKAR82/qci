@@ -1,6 +1,6 @@
 # ADR 0011: Footprint calibration ages and pre-flight
 
-- **Status:** Accepted (2026-12-25, with the user's answers and amendments a to e; see
+- **Status:** Accepted (2026-12-25, with the user's answers and amendments a to f; see
   "Decisions of 2026-12-25" at the end)
 - **Date:** 2026-12-25 (proposed and accepted)
 - **Milestone:** M1.6 (`PLAN.md`). This ADR is M1.6a, design only. It resolves D25 and the
@@ -450,6 +450,17 @@ Requirements and rules for B:
   method version: `include_fractional_gates=False` (matching a default runtime backend) and
   `filter_faulty=True` (the converter's default), decided by the user on 2026-12-25. M1.6d
   checks their behavior in the installed version before relying on them.
+  `include_control_flow=True` (the converter's default; amendment f): with it a circuit with
+  control flow compiles and gets the footprint's existing `unsupported_dynamic` status, instead
+  of a compilation error. On the committed fixture `include_fractional_gates` and
+  `filter_faulty` change nothing; their effect is tested on modified copies built in the test
+  (amendment f).
+- **No provider translation stage (amendment f, 2026-12-25).** IBM's runtime backends name the
+  translation stage plugin `ibm_dynamic_circuits`; a bare target names none. The pre-flight
+  compiles against the plain target, as `qivot run` compiles for a fake backend, whose
+  `FakeBackendV2` names no plugin. The compilation note and `footprint_source` state that this
+  provider-specific stage was not applied. A test checks that a static circuit gives the same
+  transpiled QASM 3 with and without the plugin, so that a future difference is noticed.
 - Compile options mirror `qivot run` (`--seed`, `--seed-transpiler`, `--optimization-level`,
   `--entrypoint`), with the same defaults and the same transpiler call as `qivot run`
   (optimization level 2, entrypoint `build`), except that the target replaces the backend
@@ -464,9 +475,19 @@ Requirements and rules for B:
   were chosen by one offline compilation against this snapshot's configuration and error
   rates, with transpiler seed S and optimization level L, using qiskit V. A later compilation,
   by Qivot or by the provider's service, with other seeds, settings, software versions or
-  calibration, can choose other qubits. Nothing was executed." When Qivot chose the seed it
-  adds: "No transpiler seed was given, so Qivot chose S. Pass --seed-transpiler S to repeat
+  calibration, can choose other qubits. Nothing was executed." Amendment f appends the stage
+  that was not applied: "Not applied: the translation stage plugin ibm_dynamic_circuits, which
+  the provider's runtime backends name; the plain target was used, as qivot run uses for a
+  fake backend." (the plugin and its wording come from the adapter). When Qivot chose the seed
+  it adds: "No transpiler seed was given, so Qivot chose S. Pass --seed-transpiler S to repeat
   this compilation."
+- **Default text (amendment f).** Right after the "Oldest" line, the summary gives the chosen
+  qubits, the two-qubit gate count, the transpiler seed with its source and the optimization
+  level, says that nothing was executed, and says that another seed can choose other qubits.
+- `--as-of` and `--history-days` work as with `--footprint-run` (amendment f).
+- A workload whose circuit has control flow gets the existing footprint status
+  `unsupported_dynamic` and the report status `unavailable` with the footprint's reason, exit
+  0, never an error (amendment f).
 - Nothing is persisted: a compilation that was not executed is not a run (ADR 0003), and
   storing it would need a new record type. The JSON report holds everything needed to repeat
   it.
@@ -689,7 +710,8 @@ the table is wrapped at 100 columns, with continuation lines indented two more s
 IDs and footprint counts such as `rz 5` are kept whole. When `--history-days` is not given,
 one line follows the stored history lines, every time and with no threshold: "Snapshots
 stored at uneven spacing can lengthen these intervals; use --history-days N to choose a
-window." JSON and `--verbose` are unchanged.
+window." JSON and `--verbose` are unchanged. (Amendment f, item 7, later shows this line only
+when the report has at least one parameter group with history; the spacing has no threshold.)
 
 ### M1.6c live check (2026-12-25, run by the user on their own store)
 
@@ -755,7 +777,8 @@ proposal. The decision sections above are amended in place; this section records
 | 12 | New identifier prefix | `qivot.` for new identifiers; every existing `qci.` identifier stays. |
 | 13 | Live check | Yes, run by the user inside each implementation step. |
 
-Amendment e was added on 2026-12-25 with the M1.6c step, before its code.
+Amendment e was added on 2026-12-25 with the M1.6c step, before its code. Amendment f was added on
+2026-12-25 with the M1.6d step, before its code.
 
 Amendments:
 
@@ -786,6 +809,27 @@ Amendments:
   window used is always shown, in text and JSON. Reason: a store can mix dense and sparse
   sampling, and the median interval then mostly reflects how often snapshots were stored.
   Tested with a synthetic store that mixes hourly and 5-day snapshots.
+- **f. Pre-flight target and output (M1.6d, section 7; added 2026-12-25 with the M1.6d step).**
+  1. IBM's runtime backends name the translation stage plugin `ibm_dynamic_circuits`;
+     compiling against a bare target does not use it. The pre-flight keeps the plain target,
+     matching `qivot run` on a fake backend, and states in the compilation note and in
+     `footprint_source` that this provider-specific stage was not applied. A test checks that
+     a static circuit gives the same transpiled QASM 3 with and without the plugin, so that a
+     future difference is noticed.
+  2. On the committed fixture, `include_fractional_gates` and `filter_faulty` change nothing.
+     They are tested on modified copies built in the test: one with an added fractional gate
+     (`rzz`), and one with a `cz` marked `operational=0`. The fixture is not changed.
+  3. An equivalence test: for a fake backend, a target rebuilt from its own configuration and
+     properties gives the same transpiled QASM 3 as compiling with the backend, for several
+     seeds.
+  4. The default text puts the chosen qubits, the two-qubit gate count, the transpiler seed and
+     the optimization level right after the "Oldest" line, and says plainly that nothing was
+     executed and that another seed can choose other qubits.
+  5. `--history-days` and `--as-of` work the same way with `--workload`.
+  6. A dynamic circuit gives the existing unsupported status with its reason, not an error.
+     This needs `include_control_flow=True`, the converter's default, now fixed in the adapter.
+  7. The uneven-spacing hint (M1.6c Findings) is shown only when the report has at least one
+     parameter group with history (a group whose stored history was read).
 
 Interpretations made when accepting, stated so they can be corrected:
 
