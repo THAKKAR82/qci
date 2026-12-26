@@ -1,7 +1,8 @@
 # PLAN
 
 **Current step: M2-design, the alerts design (branch `docs/m2-alerts-design`; section "M2"
-below). Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
+below): [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) is proposed (2026-12-26) and
+awaits the user's review; its sub-steps M2a to M2c are not started. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
 below): part 1 on branch `chore/release-0.2.0`, with the user's changes of 2026-12-26 (the
 hub's early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the
 pinned build environment), passed the archive test, `twine check` and the extended
@@ -1592,7 +1593,47 @@ before any code. The two items below, until then in the deferred backlog, are in
 design, not separate steps; the design decides what of them M2 builds. Alerts report
 differences against conditions the user states and follow rule 8 of `CLAUDE.md`.
 
-Inputs to the M2 design (moved from the deferred backlog, 2026-12-26):
+**Design (M2-design, branch `docs/m2-alerts-design`):**
+[ADR 0013](docs/adr/0013-alerts-user-defined-checks.md), status **proposed** (2026-12-26),
+awaiting the user's review and answers to its open questions Q1 to Q11. In short, as
+proposed: a read-only, offline command `qivot check FILE` evaluates conditions the user
+writes in a version-controlled TOML file (`qivot.checks.1`, read with `tomllib`) against
+stored records, and reports per check "condition met", "condition not met" or "could not be
+evaluated", with exit codes 3, 0 and 4 (2 for usage, 1 for store errors). Calibration
+conditions (a value or an age on a stored run's footprint) come first; an observable is
+checked against a fixed group of baseline runs by the rank of the candidate, with the user's
+shift and false-alarm rate. Outcomes are not stored. `qivot test --baseline` is dropped.
+
+Proposed sub-steps (ADR 0013, "Build plan"), **not started**; none may start before the user
+accepts the ADR, and each needs its own approval:
+
+- **M2a: `qivot check` with calibration conditions** (value and age), the file format, the
+  command, the outcomes and exit codes. Not started.
+- **M2b: the rank method and its offline validation, no command** (validation scripts
+  committed before they run; acceptance limits fixed in the ADR). Not started.
+- **M2c: observable checks in `qivot check`**, with the end-to-end check through the store.
+  Not started; only after M2b's V1 and V1-control are accepted.
+
+### M2-design acceptance criteria (from the user's step prompt, 2026-12-26)
+
+- [x] ADR 0013 (status proposed) answers questions a to j, each with options, a
+      recommendation and the reason; cites the code it relies on by file and function; and
+      states how the shared-seed guard applies within the group and between the group and
+      the candidate.
+- [x] A plain-English summary at the top; three full examples with made-up numbers (met, not
+      met, could not be evaluated), each with the file, the command, the output and the exit
+      code.
+- [x] A validation plan by offline simulation, with acceptance limits fixed before anything is
+      run, including groups with run-to-run variation; not run in this step.
+- [x] What M2 will not do, and a build plan of at most four steps, the first useful on its
+      own.
+- [x] No changes to `src/`, `tests/` or `scripts/`, and no new dependency; all gates and the
+      neutral-wording check pass, with raw output in the report.
+- [ ] Review and acceptance of ADR 0013 by the user, with answers to its open questions. Until
+      then the inputs below stay as they are.
+
+Inputs to the M2 design (moved from the deferred backlog, 2026-12-26; kept until ADR 0013 is
+accepted):
 
 - **The meaningfulness policy** (in the backlog until 2026-12-26 as "the M2 meaningfulness
   policy"). Design input from the M1.1v-addendum: a baseline should be a
