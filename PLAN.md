@@ -1,8 +1,9 @@
 # PLAN
 
-**Current step: M2-design, the alerts design (branch `docs/m2-alerts-design`; section "M2"
-below): [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) is proposed (2026-12-26) and
-awaits the user's review; its sub-steps M2a to M2c are not started. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
+**Current step: M2a, `qivot check` with calibration conditions (branch
+`feat/m2a-check-calibration`; section "M2" below). M2-design is done:
+[ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) was accepted on 2026-12-26 with
+amendments a to f. M2b and M2c are not started, and each needs the user's approval. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
 below): part 1 on branch `chore/release-0.2.0`, with the user's changes of 2026-12-26 (the
 hub's early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the
 pinned build environment), passed the archive test, `twine check` and the extended
@@ -1586,45 +1587,36 @@ Part 2, after the merge (by Claude Code at the user's request; the upload is the
       the wheel from TestPyPI, its hash matched, and it installed in a fresh environment. The
       sdist was not downloaded and checked. ADR 0009 Findings.)
 
-## M2: Alerts (user-defined checks) (design in progress)
+## M2: Alerts (user-defined checks) (M2a in progress)
 
 User decision, 2026-12-26: M2 is alerts, user-defined checks, designed first in its own ADR,
-before any code. The two items below, until then in the deferred backlog, are inputs to that
-design, not separate steps; the design decides what of them M2 builds. Alerts report
-differences against conditions the user states and follow rule 8 of `CLAUDE.md`.
+before any code. Alerts report differences against conditions the user states and follow
+rule 8 of `CLAUDE.md`. Qivot sends no notification: the user's script or CI job acts on the
+exit code.
 
-**Design (M2-design, branch `docs/m2-alerts-design`):**
-[ADR 0013](docs/adr/0013-alerts-user-defined-checks.md), status **proposed** (2026-12-26;
-revised the same day after the user's first review), awaiting acceptance and answers to its
-open questions Q1, Q4 to Q7, Q10 (in part) and Q11. In short, as proposed: a read-only,
-offline command `qivot check FILE` evaluates conditions the user writes in a
+**Design (M2-design, done):** [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md),
+**accepted** 2026-12-26 with amendments a to f (section "Acceptance of 2026-12-26"). A
+read-only, offline command `qivot check FILE` evaluates conditions the user writes in a
 version-controlled TOML file (`qivot.checks.1`, read with `tomllib`) against stored records,
 and reports per check "condition met", "condition not met" or "could not be evaluated", with
 exit codes 3, 0 and 4 (2 for usage, 1 for store errors), the count and names of each outcome
 in the first lines of the text and in the JSON `summary`. Calibration conditions (a value or
 an age on a stored run's footprint) come first. An observable is checked against a fixed
-group of n baseline runs: the condition is met when all k candidate runs (k a required key)
-lie beyond every group run and beyond the user's shift, which has a chance of 1/C(n + k, k)
-with nothing changed; candidate runs must be a stated minimum time apart (or `"no_limit"`,
-written out). Outcomes are not stored.
+group of n baseline runs: the condition is met when all k candidate runs lie beyond every
+group run and beyond the user's shift, each candidate on its own. Outcomes are not stored.
+The former M2 inputs (the meaningfulness policy and `qivot test --baseline`) were removed on
+acceptance; ADR 0013 covers what they asked for.
 
-User decisions of 2026-12-26 (first review; ADR 0013 stays proposed): the rank method,
-extended to k candidate runs, with the normal prediction bound kept as a recorded
-alternative; a candidate with a different logical circuit is not checkable in M2 (backlog
-item below); exit codes 3 and 4 accepted, with the counts and names of checks that could not
-be evaluated in the first lines and in JSON; a run missing from the store gives "could not
-be evaluated", exit 4, naming the ID; `qivot test --baseline` is dropped.
-
-Proposed sub-steps (ADR 0013, "Build plan"), **not started**; none may start before the user
-accepts the ADR, and each needs its own approval:
+Sub-steps (ADR 0013, "Build plan"), each with its own approval:
 
 - **M2a: `qivot check` with calibration conditions** (value and age), the file format, the
-  command, the outcomes and exit codes. Not started.
+  command, the outcomes and exit codes. **Current** (branch `feat/m2a-check-calibration`).
 - **M2b: the rank method for k candidate runs and its offline validation, no command**
   (validation scripts committed before they run; acceptance limits fixed in the ADR,
-  including shared device conditions between candidate runs). Not started.
+  including shared device conditions between candidate runs). Not started; needs approval.
 - **M2c: observable checks in `qivot check`**, with the end-to-end check through the store.
-  Not started; only after M2b's V1, V1-control and V6 control are accepted.
+  Not started; needs approval, and only after M2b's V1, V1-control and V6 control are
+  accepted.
 
 ### M2-design acceptance criteria (from the user's step prompt, 2026-12-26)
 
@@ -1646,25 +1638,40 @@ accepts the ADR, and each needs its own approval:
       minimum spacing key and the shared-conditions limit, candidate selection and reuse, the
       shared-seed guard over all n + k runs), the user's decisions recorded, and the
       examples and validation plan updated.
-- [ ] Review and acceptance of ADR 0013 by the user, with answers to its open questions. Until
-      then the inputs below stay as they are.
+- [x] Review and acceptance of ADR 0013 by the user, with answers to its open questions
+      (accepted 2026-12-26 with amendments a to f; the former M2 inputs, the meaningfulness
+      policy and `qivot test --baseline`, removed).
 
-Inputs to the M2 design (moved from the deferred backlog, 2026-12-26; kept until ADR 0013 is
-accepted):
+### M2a acceptance criteria (from the user's step prompt, 2026-12-26)
 
-- **The meaningfulness policy** (in the backlog until 2026-12-26 as "the M2 meaningfulness
-  policy"). Design input from the M1.1v-addendum: a baseline should be a
-  population of runs, not one run. In that sweep, every run at a level was compared against
-  one baseline run. Level 2's baseline drew a high GHZ population (0.921, against a mean of
-  0.9045 for the other 29 runs), so 27/29 differences were negative, and the five runs with
-  the same circuit as the baseline still differed from it by sampling alone. To separate
-  compilation variation from sampling variation, the clean experimental design is
-  replication: several runs per compilation, comparing variation within a compilation to
-  variation between compilations, as M1.1v's Groups A and B did. It is neither all-pairs
-  comparison nor a pooled single baseline. Sharing one baseline run also made the pairs at a
-  level dependent on each other, so their differences cannot be read as independent results.
-- **`qivot test --baseline`** (in the backlog as `qci test --baseline` and regression
-  detection, built on the meaningfulness policy).
+- [ ] ADR 0013 accepted with amendments a to f; `PLAN.md` names M2a as current and M2b and M2c
+      as not started, each needing approval; the old M2 inputs removed (docs-only commit).
+- [ ] `qivot check FILE [--as-of TIME] [--json] [--verbose]`: read-only, offline, and working
+      without the `ibm` extra; kinds `calibration_value` and `calibration_age`;
+      `kind = "observable"` refused with exit 2 as not supported by this version.
+- [ ] The whole file validated before the store is opened, errors naming the check and the
+      key; `nan`, `inf`, `-inf` and booleans refused in every numeric key (amendment b).
+- [ ] Exit codes 0, 3, 4, 2 and 1 as in ADR 0013 section h; the three summary lines first in
+      text output and `summary` in JSON.
+- [ ] Strict limits (a value at the limit is not beyond it; an age of exactly the limit is not
+      older), and a snapshot exactly at its maximum age still used; both rules in the docs.
+- [ ] A unit mismatch and a text value are unusable; a known value beyond the limit gives
+      "met" with the resources lacking values listed; nothing matched is never "not met"
+      (amendment a); the footprint and its run printed in every evaluated calibration check
+      (amendment c).
+- [ ] Each reason gives "could not be evaluated": no snapshot of the device, only historical
+      lookups, no live capture at or before as-of, a snapshot older than its limit, a missing
+      footprint run, a run without a usable footprint, a run of another device; one check
+      that could not be evaluated never stops the others.
+- [ ] The snapshot chosen without loading every snapshot's raw payload, and
+      `measurement_history` never called (amendment f).
+- [ ] Offline tests of every outcome, reason and exit code; amendments a and b; exact limits;
+      snapshot choice; a byte-identical store and no store created; byte-identical JSON with
+      `--as-of`; the output word list; one text and one JSON golden with made-up values.
+- [ ] Docs: README section (not in 0.2.0), `docs/architecture.md` exit codes, `CLAUDE.md`
+      commands, `CHANGELOG.md` (Unreleased), this plan; Qivot sends no notifications.
+- [ ] All gates and the neutral-wording check, with raw output in the report.
+- [ ] Manual check by the user on their own store.
 
 ## Deferred backlog (unplanned order)
 

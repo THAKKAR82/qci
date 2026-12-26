@@ -1,12 +1,14 @@
 # ADR 0013: Alerts: user-defined checks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-26 (proposed; revised the same day after the user's first review, which
-  extended the rank method to k candidate runs and settled Q2, Q3, Q8 and Q9; see "Review of
+  extended the rank method to k candidate runs and settled Q2, Q3, Q8 and Q9; accepted the
+  same day with amendments a to f; see "Review of 2026-12-26" and "Acceptance of
   2026-12-26")
-- **Milestone:** M2 (`PLAN.md`). This ADR is M2-design, documentation only, on branch
-  `docs/m2-alerts-design`. It replaces the two M2 design inputs in `PLAN.md` (the
-  meaningfulness policy and `qivot test --baseline`) once accepted.
+- **Milestone:** M2 (`PLAN.md`). Written in M2-design on branch `docs/m2-alerts-design`,
+  accepted in M2a on branch `feat/m2a-check-calibration`. It replaces the two M2 design
+  inputs of `PLAN.md` (the meaningfulness policy and `qivot test --baseline`), which were
+  removed on acceptance.
 
 ## Plain-English summary
 
@@ -195,27 +197,38 @@ property and the runs. Reported properties may vary; the output lists which ones
 the group and which the candidate runs differ in, so the reader sees what the group counted
 as ordinary variation and what the candidates changed.
 
-| Property | Within the group | Group and candidate runs |
-|---|---|---|
-| Status `succeeded`, with counts | required | required |
-| Provider (bit order) | required, same | required, same |
-| Backend name | required, same | required, same (rule 8: another device is not a change of this one) |
-| Workload name (as recorded) | required, same | required, same (used to find the candidates) |
-| Logical circuit (OpenQASM 3 text) | required, identical | required, identical (decided 2026-12-26: a rewritten circuit is not checkable in M2) |
-| One classical register, same name and bitstring width | required | required |
-| Shots | required, equal | required, equal (section d) |
-| Static circuit (footprint not dynamic) | required | required |
-| Simulator seed | distinct across all n + k runs (section "Shared seeds") | distinct across all n + k runs |
-| Created at or before `as_of` | required | required |
-| Compilation (transpiled OpenQASM 3 hash, compile config, compiler version) | reported | reported |
-| Workload source hash and git commit | reported | reported |
-| Environment (package versions) | reported | reported |
-| Backend calibration snapshot of the run | reported | reported |
+| Property | Within the group | Among the k candidate runs | Group and candidate runs |
+|---|---|---|---|
+| Status `succeeded`, with counts | required | required | required |
+| Provider (bit order) | required, same | required, same | required, same |
+| Backend name | required, same | required, same | required, same (rule 8: another device is not a change of this one) |
+| Workload name (as recorded) | required, same | required, same | required, same (used to find the candidates) |
+| Logical circuit (OpenQASM 3 text) | required, identical | required, identical | required, identical (decided 2026-12-26: a rewritten circuit is not checkable in M2) |
+| One classical register, same name and bitstring width | required | required | required |
+| Shots | required, equal | required, equal | required, equal (section d) |
+| Static circuit (footprint not dynamic) | required | required | required |
+| Simulator seed | distinct across all n + k runs (section "Shared seeds") | distinct across all n + k runs | distinct across all n + k runs |
+| Created at or before `as_of` | required | required | required |
+| Workload source hash | reported | required, same (amendment d) | reported |
+| Recorded Python and package versions | reported | required, same (amendment d) | reported |
+| Compile settings apart from the transpiler seed | reported | required, same (amendment d) | reported |
+| Transpiler seed and transpiled OpenQASM 3 hash | reported | reported | reported |
+| Git commit | reported | reported | reported |
+| Backend calibration snapshot of the run | reported | reported | reported |
 
 The reported class holds what a user may want to vary on purpose: a new compiler setting, a
 new package version or a code change that leaves the logical circuit as it was are what a CI
 check is for, and a group spread over several compilations, days or calibrations defines that
 spread as ordinary.
+
+**Candidate runs must match each other (amendment d, 2026-12-26).** The k candidate runs
+need the same workload source hash, the same recorded Python and package versions and the
+same compile settings apart from the transpiler seed. Otherwise the check could not be
+evaluated, and the message names what differs and the runs that differ. The candidates may
+still differ from the group in these properties, and the output reports it. So the k
+candidate runs always show one version of the workload, its environment and its compile
+settings, and a candidate of a changed commit is never ranked together with a run of the
+commit before it.
 
 **A rewritten circuit is not covered.** Comparing a candidate whose logical circuit differs
 from the group's (a refactored or re-decomposed circuit with the same observable) is not
@@ -236,6 +249,12 @@ accepted only for its mapped device, with the presence check (ADR 0011, amendmen
 Snapshots reached only by historical lookup are never used: their capture time is a request
 time (ADR 0011, section 1). A `footprint_run` that is not in the store makes the check "could
 not be evaluated", naming the missing ID.
+
+**The footprint is fixed (amendment c, 2026-12-26).** A calibration check watches the
+physical qubits and gates of the named `footprint_run`, the same ones at every evaluation.
+Every evaluated calibration check prints the footprint and the run it comes from. A later
+compilation of the workload that uses other qubits is not followed; the user names a new
+footprint run in the file (limitation 8).
 
 ### c. The smallest group, and what n and k support
 
@@ -477,6 +496,15 @@ A false alarm here is "condition met" for an observable check when nothing chang
   least 0.114 (about 42 days a year). The expected count stays 18; an unlucky group shows
   many more. The same holds for k ≥ 2 with smaller numbers; the validation plan (V2) measures
   it.
+- **A fixed group with k = 2 (amendment e, 2026-12-26).** Given the group, the rate is p^k,
+  where p, the chance that one new run falls below the group's lowest run, varies from group
+  to group as Beta(1, n). For n = 13 and k = 2: the average over groups is
+  2/((n + 1)(n + 2)) = 1/105; the median group gives about 0.0027 per evaluation; and about
+  3.7% of groups (1 in 27) give 0.05 or more, at least 18 outcomes a year with a daily check
+  and nothing changed. A group must not be replaced only since its check keeps being met: a
+  replacement chosen by its outcomes keeps the groups that give fewer of them, and the stated
+  rate no longer holds. Make fresh runs and investigate first; replace a group for a reason
+  recorded apart from its outcomes.
 - **The same candidates twice are not a new false alarm.** If no new run was made, a daily
   check ranks the same candidates again and repeats its outcome. The output names the
   candidates and their creation times, and `candidate_max_age_hours` (section j) turns old
@@ -527,8 +555,10 @@ insert-only table.
 covers it). Unknown keys, missing keys, wrong types and duplicate check names are usage
 errors (exit 2), reported with the key and the check name, before the store is opened. The
 file starts with `schema = "qivot.checks.1"`. Every limit is a required key with no default.
-Ages and spacings are whole hours (`*_hours`); where the user wants no limit, the value is
-the string `"no_limit"`, written out, never implied by a missing key. Further usage errors:
+Ages and spacings are whole hours (`*_hours`), 0 or more; where the user wants no limit,
+the value is the string `"no_limit"`, written out, never implied by a missing key. Every
+number must be finite (amendment b, 2026-12-26): `nan`, `inf` and `-inf`, which TOML allows,
+and booleans are refused in every numeric key, with exit 2. Further usage errors:
 `candidate_runs` below 1; `candidate_min_spacing_hours` missing when `candidate_runs` is 2 or
 more, or present when it is 1; and, when both are numbers, `candidate_max_age_hours` below
 (`candidate_runs` − 1) × `candidate_min_spacing_hours`, since no set of candidates could
@@ -589,16 +619,32 @@ snapshot_max_age_hours = 26
 
 **Three-valued outcomes for calibration conditions.** A footprint has several resources, and
 some can lack a value (not reported, unavailable, another unit, or no date). The outcome
-follows from the known values, and is never decided by an unknown one:
+follows from the known values, and is never decided by an unknown one. The matching
+resources are the footprint's qubits, for a check without `operation`, or the footprint's
+uses of the named operation, each with its qubits.
 
-- `calibration_value`, `any_above`: **met** if any known value is above the limit; **not met**
-  if every footprint resource has a value in the stated unit and none is above; otherwise
-  **not evaluated**, listing each resource without a usable value. `any_below` likewise.
-- `calibration_age`: **met** if any known `age_at_as_of` of the parameter is above the limit;
-  **not met** if every footprint resource has an age and none is above; otherwise **not
-  evaluated**, listing each resource without an age and its reason (ADR 0011, section 5).
+- **Nothing matched is never "not met" (amendment a, 2026-12-26).** If the operation matches
+  no resource of the footprint, or no footprint resource reports the parameter, the check
+  could not be evaluated. The message names the operation and parameter asked for and lists
+  the operations and parameters available for that footprint, so a misspelled name shows.
+- `calibration_value`, `any_above`: **met** if any usable value is above the limit; **not
+  met** if there is at least one matching resource, every matching resource has a usable
+  value and none is above; otherwise **not evaluated**, listing each resource without a
+  usable value. A usable value is a finite number in the unit the file states. A value in
+  another unit is not usable, and the message shows the file's unit and the provider's; a
+  text value is not usable and never converted. `any_below` likewise.
+- `calibration_age`: **met** if any known `age_at_as_of` of the parameter is above
+  `older_than_hours`; **not met** if there is at least one matching resource, every matching
+  resource has an age and none is above; otherwise **not evaluated**, listing each resource
+  without an age and its reason (ADR 0011, section 5).
+- When a condition is met, the resources without a usable value or age are listed too.
+- The limits are strict: a value exactly at the limit is neither above nor below it, and an
+  age of exactly `older_than_hours` is not older than it. A snapshot whose newest live
+  capture is exactly `snapshot_max_age_hours` before `as_of` is still used.
 - A parameter that the ages report excludes (`NON_MEASUREMENT_PARAMETERS`) is not evaluated,
   with the exclusion and its source.
+- The provider's empty unit is read as no unit (ADR 0011's reader), and the file's `unit = ""`
+  means no unit.
 
 ### h. Command name and exit codes
 
@@ -617,7 +663,7 @@ that Qivot does not send), `watch` (suggests a process that keeps running), `tes
 | 0 | Every check in the file was evaluated, and no condition is met. |
 | 3 | At least one condition is met, whatever the other checks gave. |
 | 4 | No condition is met, and at least one check could not be evaluated. This includes a run named in the file (baseline, footprint) that is not in the store; the message names the missing ID. |
-| 2 | Usage error: the file cannot be read or parsed, a key is unknown, missing or of the wrong type, a value is out of range (a rate outside (0, 1), a bitstring with other characters than 0 and 1, a selector or prefix where a full run ID is required, the key combinations of section g), two checks share a name, or `--as-of` has no offset. Checked before the store is opened. |
+| 2 | Usage error: the file cannot be read or parsed, a key is unknown, missing or of the wrong type, a value is out of range (a number that is `nan`, `inf`, `-inf` or a boolean, amendment b; a rate outside (0, 1); a bitstring with other characters than 0 and 1, a selector or prefix where a full run ID is required, the key combinations of section g), two checks share a name, or `--as-of` has no offset. Checked before the store is opened. |
 | 1 | The store is damaged or has another schema version, or any other error reaches `main()`. Nothing is evaluated. |
 
 0, 1 and 2 keep the meaning they have for every Qivot command; 3 and 4 are new and used by no
@@ -671,6 +717,12 @@ says what produced a difference and never proposes a value of n, k, the shift or
    nothing changed. Over many evaluations and many checks such outcomes add up, and a
    candidate run used in several evaluations makes them come together."
 7. "This outcome is not stored."
+8. "A calibration check watches the physical qubits and gates of the run named as its
+   footprint run. A later compilation of the workload that uses other qubits is not
+   followed." (amendment c)
+
+Limitations 2, 3, 4 and 6 are about observable checks and are emitted only when the file has
+one; 8 only when it has a calibration check.
 
 **Identity.** `check_report_id` = `hash_json` of the file's SHA-256, `as_of`, the policy
 version `qivot.check.v1` and, per check, its group ID and candidate run IDs or snapshot ID.
@@ -706,13 +758,24 @@ takes the newest eligible run, then repeatedly the newest eligible run created a
   breaks a rule of section b or "Shared seeds", makes the check not evaluated, naming the run
   and the stage and error it recorded or the property. Qivot never replaces it with an older
   run.
+- **Candidate runs that differ from each other** (amendment d) in workload source hash,
+  recorded Python or package versions, or compile settings apart from the transpiler seed,
+  make the check not evaluated, naming what differs and the runs. Qivot never replaces one of
+  them with an older run.
 - **Reuse:** a run stays a candidate for as long as it is among the k taken, so with one new
   run a day it is used in up to k successive evaluations (section e).
 
 **Calibration checks** use the device's snapshot with the newest live capture at or before
 `as_of`. Capturing identical content adds a capture to the existing snapshot (ADR 0005), so
 that time is when Qivot last read the device. If it is older than `snapshot_max_age_hours`,
-the check is not evaluated.
+the check is not evaluated. Two snapshots with the same newest live capture time are ordered
+by snapshot ID, the larger first.
+
+**Calibration checks do not read measurement history (amendment f, 2026-12-26).** They reuse
+the age and value logic of ADR 0011 (`footprint_ages` in `qivot/compare/ages.py`) without its
+stored intervals, so `measurement_history` is never called. The snapshot is chosen from the
+stored snapshot list and each listed snapshot's captures, which read no raw payload; only the
+chosen snapshot is loaded.
 
 **Scheduling.** Qivot sends no email and no message in M2. The scheduler runs two commands
 and acts on the second one's exit code or JSON: first the command that makes new data
@@ -756,9 +819,12 @@ qivot check checks/ghz.toml
 The run is left without `--seed` or `--seed-simulator`, so its simulator seed is fresh: a
 fixed `--seed 7` would give the same counts on every unchanged commit and could share a seed
 with a group run (not evaluated). With k ≥ 2 and a spacing in hours, a check in CI uses the
-runs of earlier commits as the other candidates; a user who wants each CI job judged on its
-own runs makes k runs in the job and writes `"no_limit"` spacing, knowing that runs made
-minutes apart share conditions (section "Candidate runs made close together"). The job's exit
+runs of earlier jobs as the other candidates. Since the k candidates must have the same
+workload source, versions and compile settings (amendment d), a commit that changes any of
+them gives "could not be evaluated" until k runs of the new state exist. A user who wants
+each CI job judged on its own runs makes k runs in the job and writes `"no_limit"` spacing,
+knowing that runs made minutes apart share conditions (section "Candidate runs made close
+together"). The job's exit
 code is the check's: 3 or 4 make the job stop, by the CI system's own rules. The CI machine
 needs the store that holds the group (`QIVOT_HOME`); a group run missing from it makes the
 check not evaluated, naming the run.
@@ -1232,7 +1298,8 @@ Each step is reviewed and approved separately, with the gates and the neutral-wo
    the summary lines first and the JSON `summary`, text and JSON, `--as-of`, the snapshot rule
    (newest live capture, `snapshot_max_age_hours`), the footprint from a stored run with the
    fake mapping and a missing `footprint_run` named, `calibration_value` and
-   `calibration_age` over `FootprintAgeService`. Offline tests on the committed fixture;
+   `calibration_age` over the age logic of ADR 0011 (`footprint_ages`) without stored
+   intervals (amendment f). Offline tests on the committed fixture;
    docs (`docs/architecture.md` exit-code table, README, `CLAUDE.md`, `CHANGELOG.md`); a
    manual check by the user on their own store. Useful on its own: a daily capture followed by
    a check tells the user when the qubits their circuit uses report a value or a date beyond
@@ -1287,8 +1354,8 @@ runs rule A needs.
 
 ## Review of 2026-12-26
 
-The user reviewed the first proposal on 2026-12-26. The ADR stays **Proposed**. Decisions
-made, applied in the sections above:
+The user reviewed the first proposal on 2026-12-26. The ADR stayed Proposed until its
+acceptance later the same day. Decisions made, applied in the sections above:
 
 | Topic | Decision |
 |---|---|
@@ -1299,21 +1366,41 @@ made, applied in the sections above:
 | Missing run | A run named in the file and missing from the store gives "could not be evaluated", exit 4, with a message naming the missing ID. |
 | Q9, `qivot test --baseline` | Dropped. |
 
+## Acceptance of 2026-12-26
+
+The user accepted this ADR on 2026-12-26, with the answers and amendments below, applied in
+the sections above.
+
+| Topic | Decision |
+|---|---|
+| Q1 | Accepted: calibration value and age first (M2a), then the observable (M2c); the distribution deferred. |
+| Q4 | Accepted: no floor on n beyond what the rule's rate and the stated rate imply. Every observable check always prints its group's size and the time span its runs were created in. |
+| Q5, Q6, Q7, Q11 | Accepted as recommended. |
+| Q10 | Accepted, with amendment d. |
+| Shift | Applies to each candidate run, not to the candidates' mean (rule A as written). |
+| Reuse | No extra rule for runs reused between evaluations; section e states how outcomes then come together. |
+| a | Nothing matched is never "not met" (section g, three-valued outcomes). |
+| b | Numbers must be finite: `nan`, `inf`, `-inf` and booleans are refused in every numeric key, exit 2 (sections g and h). |
+| c | The footprint is fixed: printed with its run in every evaluated calibration check, and limitation 8 (sections b and h). |
+| d | The k candidate runs must match each other in workload source hash, recorded Python and package versions and compile settings apart from the transpiler seed (section b table, section j, CI paragraph). |
+| e | A fixed group with k = 2: rates given the group, and no replacement of a group only since its check keeps being met (section e). |
+| f | Calibration checks do not read measurement history, and the snapshot is chosen without loading every snapshot's raw payload (section j, build plan). |
+
 ## Open questions
 
-Recommendations as now proposed. Q2, Q3, Q8 and Q9 are settled by the review of 2026-12-26;
-part of Q10 too.
+All settled: Q2, Q3, Q8 and Q9 by the review of 2026-12-26, the rest on acceptance the same
+day.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Kinds in M2 | Calibration value and calibration age (M2a), then the named observable (M2c); the distribution deferred. |
+| Q1 | Kinds in M2 | **Accepted 2026-12-26:** calibration value and calibration age (M2a), then the named observable (M2c); the distribution deferred. |
 | Q2 | May the candidates' logical circuit differ from the group's? | **Settled 2026-12-26:** no, not in M2; a backlog item covers comparing a rewritten circuit with a baseline group. |
 | Q3 | Method | **Settled 2026-12-26:** the rank method, extended to k candidate runs, all beyond every group run after the shift (rule A); the normal prediction bound stays a recorded alternative. |
-| Q4 | Smallest group, and n and k | Exactly what the rule's rate 1/C(n + k, k) and the user's stated rate imply (section c); no other floor on n or k; k required with no default. Open point: k = 2 or 3 allows groups of 3 to 5 runs at rates of 0.05 to 0.10, which span little; the user may want a floor on n. |
-| Q5 | Many checks | Per-check rates written by the user; the sum of the rules' rates and of the stated rates printed; no automatic correction. |
-| Q6 | Storage | Not stored (option 1). |
-| Q7 | File | TOML with `tomllib`; whole hours; `"no_limit"` written out; the key rules of section g for `candidate_runs`, `candidate_min_spacing_hours` and `candidate_max_age_hours`. |
+| Q4 | Smallest group, and n and k | **Accepted 2026-12-26:** exactly what the rule's rate 1/C(n + k, k) and the user's stated rate imply (section c); no other floor on n or k; k required with no default. k = 2 or 3 allows groups of 3 to 5 runs at rates of 0.05 to 0.10, which span little, so the group's size and time span are always printed. |
+| Q5 | Many checks | **Accepted 2026-12-26:** Per-check rates written by the user; the sum of the rules' rates and of the stated rates printed; no automatic correction. |
+| Q6 | Storage | **Accepted 2026-12-26:** Not stored (option 1). |
+| Q7 | File | **Accepted 2026-12-26:** TOML with `tomllib`; whole hours; `"no_limit"` written out; the key rules of section g for `candidate_runs`, `candidate_min_spacing_hours` and `candidate_max_age_hours`. |
 | Q8 | Command and codes | **Settled 2026-12-26:** `qivot check`; 0, 3, 4, 2, 1 as in section h; the summary lines first and `summary` in JSON. |
 | Q9 | `qivot test --baseline` | **Settled 2026-12-26:** dropped; `qivot check` replaces it. |
-| Q10 | Candidates | `"newest"`: the newest eligible run, then the newest at least the spacing before the last one taken, until k; every candidate within the age limit; whatever their status, with no replacement of a run that breaks a rule. **Settled 2026-12-26 in part:** a missing run gives "could not be evaluated", exit 4, naming the ID. |
-| Q11 | Build plan | M2a, M2b, M2c, each with its own approval. |
+| Q10 | Candidates | **Accepted 2026-12-26, with amendment d** (the k candidates must match each other). `"newest"`: the newest eligible run, then the newest at least the spacing before the last one taken, until k; every candidate within the age limit; whatever their status, with no replacement of a run that breaks a rule. **Settled 2026-12-26 in part:** a missing run gives "could not be evaluated", exit 4, naming the ID. |
+| Q11 | Build plan | **Accepted 2026-12-26:** M2a, M2b, M2c, each with its own approval. |
