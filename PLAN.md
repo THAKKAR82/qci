@@ -1346,47 +1346,48 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 
 ### M1.6d acceptance criteria (approved 2026-12-25; ADR 0011 section 7 and amendment f)
 
-- [ ] `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
+- [x] `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
       `--optimization-level` as for `qivot run`, with `qivot run`'s defaults and transpiler
       call (amendment c). Exactly one footprint source; compile options
       without `--workload` exit 2; without the `ibm` extra exits 2 before opening the store; a
       workload that does not load exits 2; a compilation that raises exits 1. Nothing is
       stored (store bytes unchanged).
-- [ ] `from_jsonable` in `adapters/qiskit_ibm/jsonable.py` inverts `to_jsonable`, tested by
+- [x] `from_jsonable` in `adapters/qiskit_ibm/jsonable.py` inverts `to_jsonable`, tested by
       round trip on the committed fixture's payloads, and raises on unknown tags.
-- [ ] The target is built with the installed `convert_to_target` from the stored
+- [x] The target is built with the installed `convert_to_target` from the stored
       configuration and properties, with the options of ADR 0011 section 7 fixed in the
       adapter (`include_fractional_gates=False`, `filter_faulty=True`) and recorded in the
       report. A test pins the behavior of each option on the
       fixture. No network call; the existing guard shows no IBM client.
-- [ ] A lookup-only snapshot gives `status="unavailable"` with the reason of section 7.
-- [ ] `footprint_source` records `kind="compilation"`, the workload source hash, the compile
+- [x] A lookup-only snapshot gives `status="unavailable"` with the reason of section 7.
+- [x] `footprint_source` records `kind="compilation"`, the workload source hash, the compile
       configuration, the transpiled QASM 3 hash, the package versions and the target options.
       The same seeded inputs give byte-identical `--json` with `--as-of`.
-- [ ] Without a transpiler seed, Qivot chooses one, uses it, prints it and records it with
+- [x] Without a transpiler seed, Qivot chooses one, uses it, prints it and records it with
       `seed_transpiler_source="chosen"` (amendment c); with one, `"given"`. The compilation
       note of section 7 is always present; the chosen-seed note appears exactly when Qivot
-      chose the seed.
-- [ ] Method identifier `qivot.footprint_ages.preflight.1`. Neutral-wording test, gates and
+      chose the seed. (Met 2026-12-25; a snapshot without configuration compiles nothing, so
+      its report has no compilation note: no qubits were chosen. ADR 0011 Findings.)
+- [x] Method identifier `qivot.footprint_ages.preflight.1`. Neutral-wording test, gates and
       docs as in M1.6b.
-- [ ] Amendment f (ADR 0011, added 2026-12-25 with this step): the plain target is kept, and
+- [x] Amendment f (ADR 0011, added 2026-12-25 with this step): the plain target is kept, and
       the compilation note and `footprint_source` state that the provider's translation stage
       plugin `ibm_dynamic_circuits` was not applied; a test shows a static circuit gives the
       same transpiled QASM 3 with and without it.
-- [ ] Amendment f: `include_fractional_gates` and `filter_faulty` are tested on modified copies
+- [x] Amendment f: `include_fractional_gates` and `filter_faulty` are tested on modified copies
       built in the test (an added `rzz`; a `cz` with `operational=0`); the fixture is unchanged.
-- [ ] Amendment f: for a fake backend, a target rebuilt from its own configuration and
+- [x] Amendment f: for a fake backend, a target rebuilt from its own configuration and
       properties gives the same transpiled QASM 3 as compiling with the backend, for several
       seeds.
-- [ ] Amendment f: the default text gives the chosen qubits, the two-qubit gate count, the seed
+- [x] Amendment f: the default text gives the chosen qubits, the two-qubit gate count, the seed
       and the optimization level right after the "Oldest" line, and says that nothing was
       executed and that another seed can choose other qubits.
-- [ ] Amendment f: `--as-of` and `--history-days` work with `--workload` as with
+- [x] Amendment f: `--as-of` and `--history-days` work with `--workload` as with
       `--footprint-run`; a dynamic circuit gives the existing unsupported status with its
       reason, exit 0.
-- [ ] Amendment f, in its own commit: the uneven-spacing hint is shown only when the report has
+- [x] Amendment f, in its own commit: the uneven-spacing hint is shown only when the report has
       at least one parameter group with history.
-- [ ] JSON for `--footprint-run` reports, every golden outside `tests/golden/ages`, comparison
+- [x] JSON for `--footprint-run` reports, every golden outside `tests/golden/ages`, comparison
       IDs and stored records are unchanged.
 - [ ] Manual check by the user, recorded in ADR 0011 Findings.
 
