@@ -61,6 +61,10 @@ damaged or of another version, and would change every comparison ID for the same
 - **The repository URL** (`github.com/THAKKAR82/qci`) in `site/site-config.js`: the
   repository is not renamed here.
 
+  *Dated note (2026-12-26):* the GitHub repository is now `THAKKAR82/qivot`. The links in
+  `site/site-config.js` were updated on the branch `docs/m1.6e-estimate-design`. The text above
+  records the decision as made on 2026-12-24 and is left unchanged.
+
 ### Store variable and stores from earlier versions
 
 `QIVOT_HOME` names the store directory. When it is unset or empty, `QCI_HOME` is honored.
