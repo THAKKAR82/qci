@@ -1,16 +1,15 @@
 # PLAN
 
-**Current step: release 0.2.0 to TestPyPI (branch `chore/release-0.2.0`, user decision
-2026-12-26; section "Release 0.2.0" below): the version, the changelog and the README are
-set for 0.2.0, and part 1 is done, with the user's changes of 2026-12-26 (the hub's
-early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the pinned
-build environment): the second rehearsal build from the branch (wheel `7f4b00de…07af5b4`,
-sdist `4c2154d6…060c4bed`; the first rehearsal's files are superseded) passed the archive test,
-`twine check` and the extended clean-machine test on Python 3.12 and 3.13 (ADR 0009
-Findings). Next, part 2,
-after the merge: the release files are built once from `main` into `~/qivot-release/0.2.0/`
-and checked against those hashes, and the user uploads them to TestPyPI. After this release, M2 starts with alerts
-(user-defined checks), design first; CUDA-Q follows M2. Current milestone: R1 (release 1:
+**Current step: M2-design, the alerts design (branch `docs/m2-alerts-design`; section "M2"
+below). Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
+below): part 1 on branch `chore/release-0.2.0`, with the user's changes of 2026-12-26 (the
+hub's early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the
+pinned build environment), passed the archive test, `twine check` and the extended
+clean-machine test on Python 3.12 and 3.13; part 2, recorded 2026-12-26: the release files
+were built from `main` at `244cdae` (wheel `7f4b00de…07af5b4`, sdist `4c2154d6…060c4bed`,
+equal to the second rehearsal's) and uploaded to TestPyPI by the user, and the wheel
+downloaded from TestPyPI matched its hash and installed in a fresh environment; the sdist
+was not downloaded and checked (ADR 0009 Findings). CUDA-Q follows M2. Current milestone: R1 (release 1:
 packaging and first-run usability), whose last step, R1d (PyPI release, by the user), is
 gated on D29(a), publishing the package on PyPI, and on the full name check, and waits only
 on IBM's written answer. The first PyPI release will be 0.2.0 or later, not the frozen 0.1.0
@@ -1515,7 +1514,7 @@ Branch `docs/m1.6e-estimate-design`. Design only: no source or test changes for 
       1; and an outside plausibility simulation recorded. No hardware use is approved. ADR
       0011 section 10 has a dated pointer to ADR 0012.)
 
-## Release 0.2.0 (TestPyPI; user decision, 2026-12-26)
+## Release 0.2.0 (TestPyPI; user decision, 2026-12-26; DONE)
 
 **Goal:** publish the work since 0.1.0 (calibration ages, pre-flight, the interactive
 terminal, the `sys.exit` fix) as 0.2.0 on TestPyPI, with the release process of ADR 0009
@@ -1572,13 +1571,21 @@ Changes before the merge (user decision, 2026-12-26, after the first rehearsal):
 
 Part 2, after the merge (by Claude Code at the user's request; the upload is the user's):
 
-- [ ] `origin/main` has the same tree as the branch tip. A fresh clone from GitHub, with
+- [x] `origin/main` has the same tree as the branch tip. A fresh clone from GitHub, with
       `origin/main` checked out by its full commit ID, is built once with the pinned build
       environment into a new, empty `~/qivot-release/0.2.0/`. Both hashes equal the second
       rehearsal's; the archive test and `twine check --strict` pass on those files.
-- [ ] The user uploads both files to TestPyPI.
+      (Recorded 2026-12-26 from the user's report: built from `main` at
+      `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2`, whose tree equals the branch tip's; wheel
+      `7f4b00de…07af5b4` and sdist `4c2154d6…060c4bed`, equal to the second rehearsal's, so
+      the files are byte-identical to those the archive test and `twine check --strict`
+      passed on. A run of both on the release files themselves is not recorded. ADR 0009
+      Findings.)
+- [x] The user uploads both files to TestPyPI. (2026-12-26, by the user. The user downloaded
+      the wheel from TestPyPI, its hash matched, and it installed in a fresh environment. The
+      sdist was not downloaded and checked. ADR 0009 Findings.)
 
-## M2: Alerts (user-defined checks) (next after release 0.2.0, not started)
+## M2: Alerts (user-defined checks) (design in progress)
 
 User decision, 2026-12-26: M2 is alerts, user-defined checks, designed first in its own ADR,
 before any code. The two items below, until then in the deferred backlog, are inputs to that
