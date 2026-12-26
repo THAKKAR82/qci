@@ -125,7 +125,7 @@ class QiskitFakeBackendCatalog:
         backend_cls = fake_backend_classes().get(name)
         if backend_cls is None:
             raise UnknownBackendError(
-                f"unknown backend {name!r}; M0 supports IBM fake backends such as 'fake_sherbrooke'"
+                f"unknown backend {name!r}; M0 supports IBM fake backends such as 'fake_fez'"
             )
         native = backend_cls()
         backend = Backend(

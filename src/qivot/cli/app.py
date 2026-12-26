@@ -108,6 +108,15 @@ def _snapshot_repository(*, read_only: bool = False) -> SqliteSnapshotRepository
     )
 
 
+def _hub_lacks_ibm_extra(ui: InteractiveUI, title: str) -> bool:
+    """In the hub, before the first prompt of an action that needs the ``ibm`` extra: show
+    the command's own message and return True when the extra is missing."""
+    if not missing_sdk_modules():
+        return False
+    ui.show_output(title, f"error: {EXTRA_MESSAGE}\n")
+    return True
+
+
 def _require_ibm_extra() -> None:
     """Exit 2 without the provider SDKs, before any store is opened or workload loaded."""
     if missing_sdk_modules():
@@ -235,7 +244,7 @@ def resolve_seeds(
 @app.command()
 def run(
     workload: Annotated[Path, typer.Argument(help="Python file defining the workload.")],
-    backend: Annotated[str, typer.Option(help="Backend name, e.g. fake_sherbrooke.")],
+    backend: Annotated[str, typer.Option(help="Backend name, e.g. fake_fez.")],
     seed: Annotated[
         int | None,
         typer.Option(
@@ -1522,10 +1531,12 @@ def interactive_hub(*, start_action: str | None = None) -> None:
         )
 
     def launch_run(ui: InteractiveUI) -> None:
+        if _hub_lacks_ibm_extra(ui, "Run result"):
+            return
         workload = ui.prompt("Workload Python file")
         if not workload:
             return
-        backend = ui.prompt("Backend", "fake_sherbrooke")
+        backend = ui.prompt("Backend", "fake_fez")
         if not backend:
             return
         ok, seed = _interactive_int(ui, "Seed for transpiler and simulator (optional)")
@@ -1574,6 +1585,8 @@ def interactive_hub(*, start_action: str | None = None) -> None:
         compare_selected(ui)
 
     def capture_snapshot_action(ui: InteractiveUI) -> None:
+        if _hub_lacks_ibm_extra(ui, "Snapshot capture"):
+            return
         backend = ui.prompt("Live IBM backend name")
         if not backend:
             return
@@ -1585,6 +1598,8 @@ def interactive_hub(*, start_action: str | None = None) -> None:
         ui.execute("Snapshot capture", lambda: snapshot_capture(backend, account))
 
     def export_snapshot_action(ui: InteractiveUI, snapshot_id: str | None = None) -> None:
+        if _hub_lacks_ibm_extra(ui, "Snapshot export"):
+            return
         snapshot_id = snapshot_id or pick_snapshot(ui, "Export snapshot")
         fixture = ui.prompt("Fixture output path") if snapshot_id else None
         if not snapshot_id or not fixture:
@@ -1732,6 +1747,8 @@ def interactive_hub(*, start_action: str | None = None) -> None:
                 ),
             )
         elif choice == "circuit":
+            if _hub_lacks_ibm_extra(ui, "Calibration ages (pre-flight)"):
+                return
             problem = target_problem(snapshot_id) if snapshot_id else None
             if problem:
                 ui.show_output("Calibration ages", problem)

@@ -493,7 +493,7 @@ def test_command_hub_actions_call_existing_cli_workflows(
     invoke("Capture snapshot", ["ibm_fez", None, "y"])
 
     assert calls["run"][0][0] == Path("workload.py")
-    assert calls["run"][0][1:] == ("fake_sherbrooke", None, None, None, 1000, 2, "build", [])
+    assert calls["run"][0][1:] == ("fake_fez", None, None, None, 1000, 2, "build", [])
     assert calls["compare"] == [("base", "candidate", [])]
     assert calls["snapshot_capture"] == [("ibm_fez", DEFAULT_ACCOUNT)]
 
