@@ -244,3 +244,22 @@ if (rollTrack && !reducedMotion.matches) {
     suspectRows.forEach((row, i) => row.classList.toggle("is-suspect", i === index));
   }, 120);
 }
+
+// Mark the nav link of the section on screen: the last one whose top has passed the middle
+// of the viewport. Sections before the first linked one (hero, quotes) mark nothing.
+const navLinks = [...document.querySelectorAll(".primary-nav a[href^='#'], .nav-sheet a[href^='#']")];
+const navTargets = [...new Set(navLinks.map((a) => a.getAttribute("href")))].map((id) => document.querySelector(id));
+function markNav() {
+  let current = null;
+  for (const section of navTargets) {
+    if (section.getBoundingClientRect().top <= window.innerHeight * 0.4) current = `#${section.id}`;
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = `#${navTargets.at(-1).id}`;
+  for (const a of navLinks) {
+    if (a.getAttribute("href") === current) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("scroll", markNav, { passive: true });
+window.addEventListener("resize", markNav);
+markNav();

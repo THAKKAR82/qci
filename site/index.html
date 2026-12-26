@@ -22,6 +22,7 @@
           <span>qivot</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
+          <a href="#problem">Problem</a>
           <a href="#features">Features</a>
           <a href="#example">Demo</a>
           <a href="#direction">Roadmap</a>
@@ -33,6 +34,7 @@
         </div>
       </div>
       <nav class="nav-sheet" id="nav-sheet" aria-label="Main navigation" hidden>
+        <a href="#problem">Problem</a>
         <a href="#features">Features</a>
         <a href="#example">Demo</a>
         <a href="#direction">Roadmap</a>
@@ -78,6 +80,7 @@
 
       <section class="quotes" aria-labelledby="quotes-title">
         <div class="quotes-inner shell">
+          <p class="section-label"><span class="label-num">01</span>Why now</p>
           <h2 class="visually-hidden" id="quotes-title">What people say about quantum computing</h2>
           <div class="quotes-grid">
             <figure class="portrait">
@@ -143,7 +146,10 @@
       <section class="problem" id="problem" aria-labelledby="problem-title">
         <div class="problem-inner">
           <div class="beat">
-            <h2 class="problem-title" id="problem-title">Run the same quantum program twice. Get two different answers.</h2>
+            <div class="section-head">
+              <p class="section-label"><span class="label-num">02</span>The problem</p>
+              <h2 class="problem-title" id="problem-title">Run the same quantum program twice. Get two different answers.</h2>
+            </div>
             <p class="beat-body">That part is expected: results are counts of random outcomes, and hardware performance changes over time. The problem starts when a result shifts and you need to know why. Today, teams rerun jobs and guess, because most of what they would need was never saved.</p>
           </div>
           <div class="beat">
@@ -180,7 +186,7 @@
       <section class="features" id="features" aria-labelledby="features-title">
         <div class="shell">
           <header class="section-head">
-            <p class="section-label">Available in 0.2.0</p>
+            <p class="section-label"><span class="label-num">03</span>What it does</p>
             <h2 id="features-title">Built and working today.</h2>
           </header>
           <ol class="feature-grid">
@@ -226,9 +232,10 @@
 
       <section class="demo" id="example" aria-labelledby="demo-title">
         <div class="demo-inner shell">
-          <header class="demo-head">
+          <header class="section-head">
+            <p class="section-label"><span class="label-num">04</span>Demo</p>
             <h2 id="demo-title">Try it.</h2>
-            <p class="demo-sub">Five commands. Click one.</p>
+            <p class="section-sub">Five commands. Click one to see its real output.</p>
           </header>
 
           <div class="demo-grid">
@@ -273,7 +280,7 @@
       <section class="proof" aria-labelledby="proof-title">
         <div class="shell">
           <header class="section-head">
-            <p class="section-label">Evidence, not claims</p>
+            <p class="section-label"><span class="label-num">05</span>Evidence</p>
             <h2 id="proof-title">Tested before it tells you anything.</h2>
           </header>
           <dl class="proof-grid">
@@ -287,7 +294,7 @@
 
       <section class="direction-section" id="direction">
         <div class="shell direction-layout">
-          <div class="direction-copy"><p class="section-label">Principles and roadmap</p><h2>Never more than the evidence supports.</h2><p>Every number states how it was obtained: measured, calculated or statistical. "Changed" never quietly becomes "worse," and a correlation is never presented as a cause. Where the data cannot support a number, Qivot says so. It works with IBM Quantum through Qiskit today, and its core is built for other providers.</p></div>
+          <div class="direction-copy"><p class="section-label"><span class="label-num">06</span>Principles and roadmap</p><h2>Never more than the evidence supports.</h2><p>Every number states how it was obtained: measured, calculated or statistical. "Changed" never quietly becomes "worse," and a correlation is never presented as a cause. Where the data cannot support a number, Qivot says so. It works with IBM Quantum through Qiskit today, and its core is built for other providers.</p></div>
           <div class="direction-stages">
             <div class="direction-stage stage-now"><span>Today · built</span><h3>Record and compare</h3><p>Run records, comparisons with the luck check, live and historical IBM calibration, simulator checks, calibration ages and pre-flight.</p></div>
             <div class="direction-stage"><span>Next</span><h3>Alerts and automatic checks</h3><p>You set the limits; Qivot flags what crosses them. Each new version is checked against a trusted group of past runs, not one lucky run. Support for NVIDIA CUDA-Q.</p></div>
@@ -297,12 +304,14 @@
       </section>
 
       <section class="cta" id="contact" aria-labelledby="cta-title">
-        <div class="cta-inner">
-          <p class="section-label">Early partners</p>
+        <div class="shell"><div class="cta-panel">
+          <div class="cta-copy">
+          <p class="section-label"><span class="label-num">07</span>Get involved</p>
           <h2 id="cta-title">Running quantum workloads that matter?</h2>
           <p>We are looking for our first partners: supercomputing centers that host quantum hardware, and teams whose error mitigation depends on calibration data. Tell us how you check your results today.</p>
-          <a class="btn btn-primary" href="#" data-link="contact">Start a conversation <span aria-hidden="true">↗</span></a>
-        </div>
+          </div>
+          <a class="btn btn-invert" href="#" data-link="contact">Start a conversation <span aria-hidden="true">↗</span></a>
+        </div></div>
       </section>
     </main>
 

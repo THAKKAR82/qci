@@ -63,15 +63,23 @@ section, article { scroll-margin-top: calc(var(--header-height) + 1.5rem); }
 .nav-sheet { position: absolute; top: 100%; right: 0; left: 0; display: flex; flex-direction: column; padding: 0 16px 8px; background: var(--canvas); border-bottom: 1px solid var(--line); }
 .nav-sheet a { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--line); color: var(--ink); font-size: var(--fs-small); font-weight: 500; text-decoration: none; }
 .nav-sheet a:first-child { border-top: 0; }
+.nav-sheet a[aria-current="true"] { color: var(--q); }
 
 @media (min-width: 768px) {
   .primary-nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); margin-left: auto; margin-right: 1.25rem; }
   .primary-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; font-weight: 500; text-decoration: none; }
   .primary-nav a:hover { color: var(--ink); }
+  /* The section on screen is marked in the nav. */
+  .primary-nav a { position: relative; transition: color .2s ease; }
+  .primary-nav a[aria-current="true"] { color: var(--ink); }
+  .primary-nav a[aria-current="true"]::after { content: ""; position: absolute; right: 0; bottom: 8px; left: 0; height: 2px; border-radius: 1px; background: var(--q); }
   .menu-toggle, .nav-sheet { display: none !important; }
 }
 
-.eyebrow, .section-label, .kicker { margin: 0 0 16px; color: var(--muted); font-family: var(--sans); font-size: var(--fs-small); font-weight: 500; letter-spacing: 0; }
+/* Section label: a mono kicker with its number, the same on every section. */
+.section-label { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.label-num { color: var(--ink-3); }
+.section-sub { max-width: 52ch; margin: 14px 0 0; color: var(--ink-2); font-size: var(--fs-body); }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2 { color: var(--ink); font-weight: 600; line-height: 1.05; letter-spacing: -.03em; }
 h3 { letter-spacing: -.02em; }
@@ -89,7 +97,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .hero-copy { min-width: 0; max-width: 34rem; container-type: inline-size; }
 .hero h1 { max-width: none; margin: 0 0 24px; font-size: 48px; font-weight: 650; line-height: .95; letter-spacing: -.045em; }
 .hero-description { max-width: 32ch; margin: 0; color: var(--ink); font-size: 20px; font-weight: 450; line-height: 1.35; text-wrap: pretty; }
-.hero-eyebrow { margin: 0 0 20px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
+.hero-eyebrow { margin: 0 0 20px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
 .hero-meta { margin: 20px 0 0; color: var(--ink-2); font-size: 14px; }
 
@@ -163,20 +171,25 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
   .sphere-help.is-open { opacity: 1; }
 }
 
-.section-label { color: var(--muted); }
 
 /* Shared section helpers. */
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Community call to action. */
 .cta { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
-.cta-inner { text-align: center; }
-.cta h2 { max-width: 22ch; margin: 0 auto 16px; text-wrap: balance; }
-.cta p:not(.section-label) { max-width: 56ch; margin: 0 auto 32px; color: var(--ink-2); font-size: var(--fs-body); text-wrap: pretty; }
+/* Closing panel: the one dark block on the page, so the ask reads as the end. */
+.cta-panel { display: grid; gap: 32px; padding: clamp(32px, 5vw, 64px); border-radius: 24px; background: var(--ink); color: var(--paper); }
+.cta-panel .section-label { color: #9db4ec; }
+.cta-panel .label-num { color: #6b7078; }
+.cta-panel h2 { max-width: 20ch; margin: 0 0 16px; color: var(--paper); text-wrap: balance; }
+.cta-copy p:not(.section-label) { max-width: 56ch; margin: 0; color: #c9cbc5; font-size: var(--fs-body); text-wrap: pretty; }
+.cta-panel .btn { justify-self: start; }
+.btn-invert { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.btn-invert:hover { background: #fff; }
+@media (min-width: 900px) { .cta-panel { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 48px; } }
 
 /* Shared section heading. */
 .section-head { margin-bottom: clamp(32px, 5vw, 56px); }
-.section-head .section-label, .cta .section-label, .direction-copy .section-label { margin-bottom: 12px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .02em; text-transform: uppercase; }
 
 /* Features: six cells on a hairline grid. */
 .features { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
@@ -201,6 +214,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 @media (min-width: 1024px) { .proof-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Quotes, mobile first: portrait, button, credit, then quotes. */
+.quotes-inner > .section-label { margin-bottom: clamp(32px, 5vw, 56px); }
 .quotes { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
 .quotes-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
 .portrait { display: flex; flex-direction: column; align-items: center; margin: 0; }
@@ -247,14 +261,14 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 /* The problem: three beats, mobile first. */
 .problem { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
 .problem-inner { display: grid; gap: clamp(72px, 12vh, 120px); }
-.problem-title { max-width: 14ch; margin: 0 0 32px; font-size: var(--fs-display); }
+.problem-title { max-width: 18ch; margin: 0; font-size: var(--fs-section); }
+.problem .beat:first-child .section-head { margin-bottom: 24px; }
 .beat-body { max-width: 52ch; margin: 0; color: var(--body); font-size: var(--fs-body); line-height: 1.45; }
 .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .text-link:hover, .text-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
 
 @media (min-width: 768px) {
-  .problem-title { margin-bottom: 40px; }
 }
 
 
@@ -328,9 +342,10 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
    beat 2 puts the question beside the table. Phones keep the stacked layout. */
 @media (min-width: 900px) {
   .problem-inner { gap: clamp(64px, 10vh, 112px); }
-  .problem .beat:first-child { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; column-gap: clamp(40px, 5vw, 96px); }
-  .problem .beat:first-child .problem-title { margin: 0; }
-  .problem .beat:first-child .beat-body { padding-bottom: .4em; }
+  /* Both beats share the page's 5/7 split, so the paragraph starts where the table does. */
+  .problem .beat:first-child { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; column-gap: clamp(40px, 5vw, 96px); }
+  .problem .beat:first-child .section-head { margin: 0; }
+  .problem .beat:first-child .beat-body { padding-bottom: .3em; }
   .problem .beat:nth-child(2) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "statement table" "statement close"; align-items: center; column-gap: clamp(40px, 5vw, 96px); }
   .suspects-statement { grid-area: statement; max-width: 14ch; margin: 0; align-self: center; }
   .suspects-table { grid-area: table; }
@@ -339,10 +354,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 
 /* "Try it." terminal demo, mobile first. The terminal's own colours are used only here. */
 .demo { --term-bg: #0f1115; --term-text: #e6e6e1; --term-muted: #8a8f98; --term-accent: #7fa0e6; /* --q lightened for 4.5:1+ on the dark window */
-  padding-block: var(--section-pad); }
-.demo-head { margin-bottom: 32px; }
-.demo h2 { margin: 0; }
-.demo-sub { margin: 8px 0 0; color: var(--ink-2); font-size: var(--fs-body); }
+  padding-block: var(--section-pad); border-top: 1px solid var(--line); }
 .demo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .demo-commands { min-width: 0; }
 
@@ -397,9 +409,8 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .term-callout.is-small { opacity: .7; }
 .demo-caption { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; }
 
-.demo-foot { display: flex; justify-content: center; margin-top: 48px; }
+.demo-foot { display: flex; margin-top: 40px; }
 @media (min-width: 768px) {
-  .demo-head { margin-bottom: 40px; text-align: center; }
   .demo-grid { grid-template-columns: 3fr 9fr; align-items: center; gap: 40px; }
   .demo-command-list { flex-direction: column; overflow: visible; padding: 0; }
   .demo-cmd { width: 100%; height: 64px; padding: 0 16px; }
@@ -417,7 +428,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 }
 
 .direction-section { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
-.direction-layout { display: grid; grid-template-columns: .96fr 1.04fr; gap: 5rem; align-items: start; }
+.direction-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(40px, 5vw, 96px); align-items: start; }
 .direction-copy > p:last-child { max-width: 31rem; margin: 1.35rem 0 0; color: var(--body); line-height: 1.45; }
 .direction-stages { border-top: 1px solid var(--line); }
 .direction-stage { display: grid; grid-template-columns: minmax(130px, .65fr) 1.35fr; gap: .2rem 1rem; padding: 1.2rem 0; border-bottom: 1px solid var(--line); }
@@ -433,9 +444,6 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .footer-inner > a:last-child { text-decoration: none; }
 .footer-inner > a:last-child:hover { color: var(--muted); }
 
-@media (max-width: 920px) {
-  .direction-layout { gap: 2.8rem; }
-}
 @media (max-width: 720px) {
   .direction-layout { grid-template-columns: 1fr; gap: 2rem; }
   .direction-stage { grid-template-columns: minmax(130px, .7fr) 1.3fr; }
