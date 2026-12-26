@@ -1560,9 +1560,26 @@ Part 2, after the merge (by Claude Code at the user's request; the upload is the
 
 ## M2: Alerts (user-defined checks) (next after release 0.2.0, not started)
 
-User decision, 2026-12-26: M2 starts with alerts, user-defined checks, design first in its
-own ADR, before any code. Its scope, and how it relates to the meaningfulness policy listed
-in the deferred backlog, are settled in that design step.
+User decision, 2026-12-26: M2 is alerts, user-defined checks, designed first in its own ADR,
+before any code. The two items below, until then in the deferred backlog, are inputs to that
+design, not separate steps; the design decides what of them M2 builds. Alerts report
+differences against conditions the user states and follow rule 8 of `CLAUDE.md`.
+
+Inputs to the M2 design (moved from the deferred backlog, 2026-12-26):
+
+- **The meaningfulness policy** (in the backlog until 2026-12-26 as "the M2 meaningfulness
+  policy"). Design input from the M1.1v-addendum: a baseline should be a
+  population of runs, not one run. In that sweep, every run at a level was compared against
+  one baseline run. Level 2's baseline drew a high GHZ population (0.921, against a mean of
+  0.9045 for the other 29 runs), so 27/29 differences were negative, and the five runs with
+  the same circuit as the baseline still differed from it by sampling alone. To separate
+  compilation variation from sampling variation, the clean experimental design is
+  replication: several runs per compilation, comparing variation within a compilation to
+  variation between compilations, as M1.1v's Groups A and B did. It is neither all-pairs
+  comparison nor a pooled single baseline. Sharing one baseline run also made the pairs at a
+  level dependent on each other, so their differences cannot be read as independent results.
+- **`qivot test --baseline`** (in the backlog as `qci test --baseline` and regression
+  detection, built on the meaningfulness policy).
 
 ## Deferred backlog (unplanned order)
 
@@ -1582,6 +1599,12 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   under exact comparison nearly every re-measured continuous value counts as changed
   (M1.4c, 2026-10-16). Now scheduled in R1b (ADR 0009 section 6).
 - A Hellinger sampling floor.
+- A way to try `qivot snapshot ages` without an IBM account (added 2026-12-26 by the user):
+  clearly made-up calibration data, labeled synthetic wherever it appears, never IBM data
+  (D29), so a new user can see the report before capturing a snapshot.
+- Reduce the size of the `ibm` extra (added 2026-12-26 by the user): a new install resolves
+  66 packages, about 600 MB, including pandas, matplotlib and plotly, which
+  `qiskit-ibm-runtime` 0.50.1 requires (ADR 0009 Findings, release 0.2.0).
 - A device filter for the hub's "Calibration ages" snapshot picker (added 2026-12-25 by the
   user after M1.6d-hub): with several hundred stored snapshots, choose a device first or
   filter the list by device. Unscheduled.
@@ -1612,16 +1635,6 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Run-recorded observables (schema v2; D18).
 - Probe runs as ordinary runs (research H3).
 - Live hardware execution.
-- The M2 meaningfulness policy. Design input from the M1.1v-addendum: a baseline should be a
-  population of runs, not one run. In that sweep, every run at a level was compared against
-  one baseline run. Level 2's baseline drew a high GHZ population (0.921, against a mean of
-  0.9045 for the other 29 runs), so 27/29 differences were negative, and the five runs with
-  the same circuit as the baseline still differed from it by sampling alone. To separate
-  compilation variation from sampling variation, the clean experimental design is
-  replication: several runs per compilation, comparing variation within a compilation to
-  variation between compilations, as M1.1v's Groups A and B did. It is neither all-pairs
-  comparison nor a pooled single baseline. Sharing one baseline run also made the pairs at a
-  level dependent on each other, so their differences cannot be read as independent results.
 - Rename `sampling_floor_requires_distinct_simulator_seeds` to reflect that it also governs
   observable difference intervals, at the next policy bump made for another reason.
 - Invariant: per-register counts sum to `total_shots` for succeeded runs. Verify every stored
@@ -1630,7 +1643,6 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - At the next policy bump, treat a register with no counts as `not_comparable` in the
   distribution gate (currently it crashes the sampling floor; unreachable through the Qiskit
   adapter).
-- `qci test --baseline` and regression detection, built on the M2 meaningfulness policy.
 - Evidence-based attribution.
 - Repeated executions and experiment grouping (D7).
 - More providers.
