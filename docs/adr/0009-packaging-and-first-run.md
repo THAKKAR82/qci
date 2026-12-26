@@ -1274,6 +1274,64 @@ Python 3.12.16 and 3.13.18).
     anew for each build, so a release of one of them between the rehearsal and the release
     build could change the files. The hash comparison of section 8 detects that.
 
+### Release 0.2.0 second rehearsal (2026-12-26)
+
+The user's decisions on the first rehearsal's findings (2026-12-26): the hub checks for the
+`ibm` extra before the first prompt of an action that needs it; "Run workload" suggests
+`fake_fez`; the README says that `snapshot ages` needs a stored snapshot and that capturing
+one needs an IBM Quantum account; the build environment is pinned with hashes (section 8);
+trying `snapshot ages` without an account and a smaller `ibm` extra go to the backlog. The
+README quickstart and this ADR's quickstart block already used `fake_fez` and show no run
+output, so neither changed. Run by Claude Code, as the first rehearsal; nothing uploaded, no
+IBM service called, `~/qivot-release/0.1.0/` not opened.
+
+- **Build.** One build with the pinned environment of section 8, by a script that halts at the
+  first failed check (each was tried with a bad input: a short commit ID, an unknown commit,
+  a non-empty output directory): a fresh clone of the branch, `6633eb0`
+  (`6633eb0de4e7ddf9ce487376c415875f4d8c2920`, tree `1326965b…f679c`) checked out by full ID,
+  clean before and after; Homebrew Python 3.13.18 and its bundled pip wheel checked; the
+  requirements taken from the block in section 8 of that clone and installed with
+  `--require-hashes`; `pip list` exactly the nine pinned packages; `pip check` clean.
+  - `qivot-0.2.0-py3-none-any.whl`, 179512 bytes, SHA-256
+    `7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4`
+  - `qivot-0.2.0.tar.gz`, 147533 bytes, SHA-256
+    `4c2154d6c192bb9d94772bc9b65b9da0df26d5bcadf6da80458c4657060c4bed`
+- **Archive test** over those files: 9 tests, all green. `twine check --strict` (twine
+  7.0.0): exit 0 for both, no warnings.
+- **No IBM calibration data:** the scan of the first rehearsal, repeated on these files: none
+  of the 1684 values and 260 timestamps of the fixture's payload, no SQLite content, no
+  `backend_version` value of the fixture.
+- **Clean-machine test,** steps 1 to 3 and 5 to 7, repeated in full in four sessions (Python
+  3.12.16 and 3.13.18, wheel and sdist each), isolated as before. In every session, each of
+  the 44 recorded steps exited 0 except the same three as before (core-only `qivot run`: 2
+  with the extra message and the store's SHA-256 unchanged; `qivot browse` without a
+  terminal: 1; core-only `snapshot ages --workload`: 2 with the extra message). The
+  quickstart's counts were the same as in every earlier session; `qivot where`, `qivot
+  doctor`, the imports from `site-packages`, `direct_url.json` (the hashes above), the wheel
+  pip built from the sdist (`7f4b00de…07af5b4`, the wheel above), the absence of `.pth` files
+  and the `hidden`-flag check all gave the results of the first rehearsal. `snapshot ages` for
+  a stored run and for a workload file, in a store seeded from the fixture, exited 0, and the
+  core-only `--footprint-run` JSON was byte-identical to the `ibm` environment's.
+- **The hub, in a pseudo-terminal with real key bytes,** each case a new `qivot` process: in
+  both environments the menu opened, Down, Down, Up moved 1/6, 2/6, 3/6, 2/6, and Esc quit. In
+  the core-only environment, "Run workload", "Capture snapshot", "Calibration ages" then "A
+  new circuit", and "Snapshots", a snapshot, "Export fixture" each showed
+  `error: this command needs the ibm extra: pip install 'qivot[ibm]'` with no input prompt
+  shown; "Calibration ages" then "A stored run" (first run, first snapshot, as-of
+  `2026-10-11T01:12:12Z`) showed the ages report. With the extra, "Run workload" asked for the
+  workload file. Every case exited 0 with the terminal attributes restored, the cursor shown
+  and no traceback.
+- **A store created by 0.1.0,** repeated in full on Python 3.12 and 3.13 with the 0.1.0 wheel
+  rebuilt from `d7fe531` (SHA-256 `015b27a0…06847cf8`, the recorded hash): every 0.2.0 command
+  exited 0; `doctor` reported runs healthy, schema version 1, 2 runs, and snapshots healthy,
+  schema version 2, 1 snapshot; `compare --json` was byte-identical between the versions; the
+  store directory held only `qci.db`, with the same SHA-256 before and after; 0.1.0 read back
+  a copy written by 0.2.0.
+- **For a new user,** of the findings of the first rehearsal: the hub's late extra message and
+  its `fake_sherbrooke` default are changed; the account a snapshot needs is stated in the
+  README; the README's PyPI install line still cannot run before R1d; the size of the `ibm`
+  extra (about 600 MB) is unchanged and in the backlog.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the
