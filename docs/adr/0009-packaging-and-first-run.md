@@ -605,6 +605,40 @@ qci snapshot compare-run latest ibm_fez:latest
   TestPyPI now, with the process of this section. After it, M2 starts with alerts
   (user-defined checks), design first; CUDA-Q follows M2. These may proceed while R1d waits on
   IBM; `PLAN.md` records the order.)
+- **Pinned build environment (decided 2026-12-26 by the user).** Every package in the build
+  environment is pinned, indirect ones included, to the versions of the first 0.2.0 rehearsal,
+  with hashes; the rehearsal and the release build both use this list. The interpreter is
+  Homebrew Python 3.13.18, and its pip is the one `python3.13 -m venv` installs from that
+  interpreter's `ensurepip`: pip 26.2.2, from the bundled wheel
+  `ensurepip/_bundled/pip-26.2.2-py3-none-any.whl` with SHA-256
+  `47980dce96ad599cab7e7c297082d672d674a0403647bdfa02d058cf7c6d30c0` (Homebrew's bundled wheel;
+  PyPI's wheel of pip 26.2.2 has another hash, `fd7f4dfa…7a254813a70`). The build stops unless
+  `python3.13 --version` prints `Python 3.13.18` and the bundled wheel has that hash. The other
+  packages are installed with
+  `build-env/bin/python -m pip install --require-hashes --no-deps --only-binary :all: -r build-requirements.txt`,
+  where `build-requirements.txt` is exactly the block below (its hashes are those of the files
+  PyPI serves for these versions, checked 2026-12-26); afterwards `pip list --format=freeze`
+  must list exactly these eight packages and pip 26.2.2, and `pip check` must report nothing.
+
+  ```text
+  # qivot build environment, ADR 0009 section 8 (2026-12-26)
+  build==1.6.1 \
+      --hash=sha256:ecd351a4be9d35a9eaaba244a7687143c9c7d4aea6ac964e7e7ddab20cbcf4e7
+  hatchling==1.33.0 \
+      --hash=sha256:415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d
+  packaging==26.4 \
+      --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
+  pathspec==1.1.1 \
+      --hash=sha256:a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189
+  pluggy==1.7.0 \
+      --hash=sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec
+  pyproject_hooks==1.3.3 \
+      --hash=sha256:5fc53fdac9f7bd63fbcdc868fb5f90b4784d78a53a3d3388cd738b807441a20b
+  tomlkit==0.15.3 \
+      --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1
+  trove-classifiers==2026.9.21.13 \
+      --hash=sha256:8b1ff4f9c191b1040b71c37f1e445ab99732911e3cd91de52838453a854d7a17
+  ```
 - **Clean-machine test for 0.2.0 (added 2026-12-26 by user decision).** Steps 1 to 3 above,
   plus, in the same isolated sessions:
   5. the interactive hub, in a pseudo-terminal: `qivot` alone opens the main menu, the Down
@@ -616,7 +650,10 @@ qci snapshot compare-run latest ibm_fez:latest
      fixed `--as-of`, text and `--json`, exit 0; the fixture is read from the checkout and
      never copied into a package or the default store;
   7. in the core-only environment: `qivot snapshot ages --workload` exits 2 with the extra
-     message, `qivot snapshot ages --footprint-run` exits 0, and the hub opens and quits;
+     message, `qivot snapshot ages --footprint-run` exits 0, and the hub opens and quits; in
+     the hub, "Run workload", "Capture snapshot", "Export fixture" and "Calibration ages" then
+     "A new circuit" each show the extra message before any prompt, and "Calibration ages"
+     then "A stored run" shows the report (added 2026-12-26 by user decision);
   8. a store created by the 0.1.0 wheel (rebuilt from `d7fe531` with the pinned build
      environment, its hash checked against the recorded one) is read by 0.2.0 with `qivot
      doctor`, `qivot runs`, `qivot show` and `qivot compare`, and its bytes are unchanged.
@@ -1129,7 +1166,11 @@ uploaded by the agent and no IBM service was called.
   `https://pypi.org/pypi/qivot/json` and `https://pypi.org/simple/qivot/` returned 404: no project named `qivot` on PyPI then.
   No search of PyPI for a distribution shipping a top-level `qivot` package was made.
 
-### Release 0.2.0 rehearsal (2026-12-26)
+### Release 0.2.0 rehearsal (2026-12-26, superseded)
+
+**Superseded** by the second rehearsal below (user decision, 2026-12-26): after it, the hub,
+the README and `CHANGELOG.md` changed and the build environment was pinned, so its two files
+must not be uploaded. Its findings are kept as a record.
 
 Run by Claude Code at the user's request, on branch `chore/release-0.2.0`; offline except for
 package downloads from PyPI. Nothing was uploaded, no IBM service was called, and
