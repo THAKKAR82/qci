@@ -684,6 +684,56 @@ selects `record_json` (test). On a synthetic store of 500 `ibm_fez` snapshots, e
 full committed payload and all 6,652 measurement rows (1.06 GB), it returned 20,000 rows in
 2.4 s on the first call and 0.66 s on later calls; the whole command took 0.45 to 1.3 s.
 
+**Default text after the live check (user decision, 2026-12-25).** Every summary line outside
+the table is wrapped at 100 columns, with continuation lines indented two more spaces; names,
+IDs and footprint counts such as `rz 5` are kept whole. When `--history-days` is not given,
+one line follows the stored history lines, every time and with no threshold: "Snapshots
+stored at uneven spacing can lengthen these intervals; use --history-days N to choose a
+window." JSON and `--verbose` are unchanged.
+
+### M1.6c live check (2026-12-25, run by the user on their own store)
+
+Run on the branch `feat/m1.6c-stored-intervals` at `2cbe751`, before the line wrapping and
+the window hint above. Not run with `--verbose`.
+
+- Run `01M53WS95J24M0GKV7TW2QHV4G` (`fake_fez`) against snapshot `01M53VD2ZQWXPP8FZYKN4SJEEE`
+  (`ibm_fez`), `--as-of 2026-10-19T00:00:00Z`, with `--history-days 7` and without it. Both:
+  status `complete`, capture to as-of 45.4 h, 31 entries excluded.
+- The store's SHA-256 was `9be8d4bd12e9cfac29b3e5f66ab94dcb38ff557ec665becfa790246c6e205b1b`
+  before and after the commands, the same as at the M1.6b live check. The two
+  `--history-days 7` `--json` outputs were byte-identical.
+- **With `--history-days 7`** (window 2026-10-12 00:00:00Z to 2026-10-19 00:00:00Z): 143
+  snapshots read, calibrated 2026-10-12 00:36:37Z to 2026-10-18 23:41:06Z, median gap 1.0 h,
+  largest gap 16.4 h. Range of the series' median stored intervals, each an upper bound:
+
+  | Group | Median intervals | Series with 4 or more dates |
+  |---|---|---|
+  | `cz` `gate_error` | 24.9 h | 5 of 5 |
+  | `sx` `gate_error` | 24.6 h to 24.7 h | 5 of 5 |
+  | qubit `T1` | 24.5 h | 5 of 5 |
+  | qubit `T2` | 24.5 h | 5 of 5 |
+  | qubit `init_error` | 1.7 h to 2.7 h | 4 of 5 |
+  | qubit `prob_meas0_prep1` | 1.5 h | 5 of 5 |
+  | qubit `prob_meas1_prep0` | 1.5 h | 5 of 5 |
+  | qubit `readout_error` | 1.5 h | 5 of 5 |
+
+- **Without a window** (all stored history up to `as_of`): 226 snapshots read, calibrated
+  2025-10-23 23:57:39Z to 2026-10-18 23:41:06Z, median gap 1.3 h, largest gap 7.7 days. The
+  ranges were 4.9 to 5.0 days for `cz`, `sx`, `T1` and `T2`, 4.8 days for `readout_error` and
+  both `prob_meas*`, and 3.8 h to 5.0 days for `init_error`, all with 5 of 5 series. The
+  sparse backfill, about five days apart, sets the median when the whole store is read: the
+  case amendment e was added for.
+- **Comparison with M1.5d** (`docs/experiments/2026-10-calibration-history.md`, section
+  (c) item 1, dense set, whose week is the same 2026-10-12 to 2026-10-19 window). The study
+  found 24.5 to 25.8 h for `T1`, `T2`, `sx` and `cz` on all 60 series, about 1.5 h on
+  `ibm_fez` for `readout_error` and `prob_meas*`, 1.3 to 4.9 h for `init_error` on most
+  series, and a single measurement in the week for `ibm_fez` qubit 141 `init_error`. The
+  7-day figures agree: 24.5 to 24.9 h, 1.5 h, 1.7 to 2.7 h, and 4 of 5 `init_error` series
+  with enough history. Both are read from documents in the same store, so this is a check of
+  the implementation against the study's analysis, not an independent measurement.
+
+No calibration value is recorded here: only dates, intervals, counts and the store hash.
+
 ## Decisions of 2026-12-25
 
 The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the
