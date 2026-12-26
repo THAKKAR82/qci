@@ -150,7 +150,8 @@ def test_cli_matches_golden_files(home: Path, case: str) -> None:
     summary = ok(*args)
     check_golden(GOLDEN / f"{case}.summary.txt", summary, HINT)
     assert summary.endswith(FOOTER)
-    assert len(summary.splitlines()) <= 30
+    # 30 before M1.6c: wrapping at 100 columns and the window hint add lines.
+    assert len(summary.splitlines()) <= 36
     verbose = ok(*args, "--verbose")
     assert verbose.startswith(summary + "\n")
     check_golden(GOLDEN / f"{case}.txt", verbose.removeprefix(summary + "\n"), HINT)
