@@ -552,6 +552,11 @@ are inputs there; the ages report stays separate and is never folded into the es
 score; and validation against real executions is paid hardware use that needs its own
 approval. Until then nothing in M1.6 predicts an outcome.
 
+*Dated pointer (2026-12-26):* the estimate is designed in
+[ADR 0012](0012-modeled-no-error-probability.md) (accepted 2026-12-26) as the "modeled no-error
+probability". Its implementation is in the deferred backlog, unscheduled. The text above is
+left as accepted on 2026-12-25.
+
 ## Plain-English summary
 
 Every value IBM publishes about a qubit or a gate comes with a date: when IBM last set that

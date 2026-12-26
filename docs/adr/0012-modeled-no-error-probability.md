@@ -1,8 +1,10 @@
 # ADR 0012: Modeled no-error probability (pre-run estimate)
 
-- **Status:** Proposed (2026-12-26). Design only; no code. Hardware validation (section 6,
-  stage 2) needs the user's separate approval.
-- **Date:** 2026-12-26
+- **Status:** Accepted (2026-12-26, with the user's answers and amendments a to f; see
+  "Decisions of 2026-12-26" at the end). Design only; no code. The implementation sub-steps
+  are in the deferred backlog, unscheduled, until a user asks for a pre-run estimate. No
+  hardware use is approved.
+- **Date:** 2026-12-26 (proposed and accepted)
 - **Milestone:** M1.6e (`PLAN.md`). Branch `docs/m1.6e-estimate-design`. ADR 0011 section 10
   set the boundary this ADR works within: a named model over the same footprint and snapshot,
   labeled `EvidenceKind.MODEL_PREDICTION`, kept apart from the ages report, with paid hardware
@@ -353,34 +355,52 @@ about real hardware.
   from the same snapshot values: a Pauli channel after each gate with the section 2 fault
   probability, a Pauli idle channel on each scheduled idle period inserted as explicit delays,
   and a symmetric bit flip with `readout_error` at each measurement. For each mirror circuit,
-  20,000 seeded shots give the return probability R̂ (the fraction of shots equal to the ideal
-  bitstring). In this model a shot with no fault always returns the ideal bitstring, so the
-  model's return probability is at least the estimate. Required: for every circuit, the
-  estimate is at most the one-sided 99.9% Clopper–Pearson upper bound of R̂. A violation means
-  a defect in the code or the schedule, to be found and fixed before stage 2. It is not a
-  model result.
+  with its random Pauli layer (amendment b), 20,000 seeded shots give the return probability R̂
+  (the fraction of shots equal to that circuit's computed ideal bitstring). In this model a
+  shot with no fault always returns the ideal bitstring, so the model's return probability is
+  at least the estimate. Required: for every circuit, the estimate is at most the one-sided
+  99.9% Clopper–Pearson upper bound of R̂. A violation means a defect in the code or the
+  schedule, to be found and fixed before stage 2. It is not a model result. This check is
+  one-sided: an estimate far too low would still satisfy it. Check D closes that side.
+- **Check D, direct Monte Carlo of the modeled fault events (amendment e).** Independently of
+  Aer and of the estimate's code, the script lists every modeled fault event of the circuit
+  (one per gate occurrence, one per measurement, one per scheduled idle period, each with its
+  section 2 probability), draws each event independently in 10⁶ seeded trials, and counts the
+  trials with no event. Required: for every circuit, the estimate lies inside the two-sided
+  99.9% Clopper–Pearson interval of that fraction. An estimate too high or too low is caught.
 - **Check C, descriptive.** The same circuits under Aer's `NoiseModel.from_backend` built from
   the same snapshot (depolarizing plus thermal relaxation, asymmetric readout). Report R̂, the
   estimate and their difference per circuit, and the within-group Spearman ρ (measure M1
   below). No rule applies: this model is not the estimate's model, and agreement with it says
   nothing about hardware.
 - Building noise models in an experiment script is new for this project (the product never
-  builds one, `docs/architecture.md`). It is confined to `experiments/` and needs approval with
-  this ADR (Q7).
+  builds one, `docs/architecture.md`). It is confined to `experiments/`, as approved with this
+  ADR (Q7, 2026-12-26).
 
 **Stage 2: real hardware (needs the user's separate approval before any job is submitted).**
 
-- **Device and sessions.** One device, `ibm_fez` (the device with the most stored history),
-  three sessions on three different days within 14 days. In each session: `qivot snapshot
+- **Device and sessions (Q9: a proposal only; no hardware use is approved).** One device,
+  `ibm_fez` (the device with the most stored history), three sessions on three different days
+  within 14 days. In each session: `qivot snapshot
   capture` immediately before submission and immediately after the last job ends, one job
   containing every circuit in a random order drawn from a logged seed, and the job ID, queue
   time and both snapshot IDs recorded. The estimate uses the snapshot captured before
   submission.
-- **Circuits (fixed now).** Mirror circuits: a seeded random X layer, the forward circuit C, a
-  barrier, C†, and measurement of every qubit, so that the ideal output is a single known
-  bitstring. Three families, three widths each (4, 6 and 8 qubits): a GHZ ladder, a
-  layered random Clifford circuit with 4 layers of nearest-neighbor `cz` on a chain, and the
-  QFT. That makes 9 logical circuits.
+- **Circuits (fixed now; amendments a and b).** Mirror circuits: a seeded random X layer, the
+  forward circuit C, a barrier, a seeded random Pauli layer P (one of I, X, Y, Z on each
+  qubit), a barrier, C†, and measurement of every qubit. The Pauli layer keeps coherent errors
+  in C and C† from simply cancelling each other. For a Clifford circuit C, C†·P·C is a Pauli
+  operator up to a phase, so the ideal output is still one known bitstring. The script
+  computes it for each circuit with a stabilizer simulation and records it before any data.
+  Three families, three widths each (4, 6 and 8 qubits): a GHZ ladder, a layered random
+  Clifford circuit with 4 layers, and a layered random Clifford circuit with 8 layers. Each
+  layer has seeded random single-qubit Cliffords and nearest-neighbor `cz` on the chain. That
+  makes 9 logical circuits. **Only Clifford circuits are tested**, and the results say nothing
+  about non-Clifford circuits. The QFT, in the proposal, was replaced (amendment a): on a
+  linear chain it needs routing, which the layout rule below excludes. For 8 qubits with
+  `qiskit` 2.6.3, the user found 68 `cz` all-to-all and 179 on a line. A recheck on this
+  branch found 68 and 173 (optimization level 1, seed 7, basis `cz`, `sx`, `rz`, `x`). Either
+  way routing adds more than 100 `cz`.
 - **Layouts (fixed now).** Each logical circuit is placed on 4 distinct linear chains of the
   device, given as the initial layout, so that no routing is needed and the two-qubit count is
   the same on every chain. The chains are drawn once, with a recorded seed, from chains whose
@@ -398,18 +418,34 @@ about real hardware.
   - E: the modeled no-error probability. C: the two-qubit gate count. E₀: the literature
     convention product, descriptive only.
   - **M1 (primary, within group).** A group is one logical circuit in one session: 4 chains
-    with the same two-qubit count. M1 is the mean over the 27 groups of Spearman ρ(E, R̂),
-    with a 95% percentile bootstrap interval over groups (10,000 resamples, fixed seed). C is
+    with the same two-qubit count. M1 is the mean over the 27 groups of Spearman ρ(E, R̂). Its
+    95% percentile interval comes from a bootstrap over the 9 logical circuits as clusters,
+    each drawn with its 3 session groups (10,000 resamples, fixed seed; amendment c). The same
+    circuits and chains repeat across sessions, so the 27 groups are not independent. C is
     constant within a group and carries no information there. M1 asks whether E carries any
     information that the count does not.
-  - **M2 (secondary, across all executions).** Held-out MAE of a linear fit of R̂ on E, and of
-    R̂ on C, leaving one session out at a time. The difference MAE(C) − MAE(E) gets a 95%
+  - **M2 (secondary, across all executions).** Held-out MAE of two fits, leaving one session
+    out at a time: R̂ = a + b·E for the estimate, and R̂ = A·exp(−b·C) for the two-qubit count
+    (amendment d). Each fit has two parameters, and the exponential form gives the count the
+    decay shape that a straight line would deny it. The difference MAE(C) − MAE(E) gets a 95%
     bootstrap interval, resampling logical circuits as clusters.
+  - **Descriptive, no rule (amendment d).** M1 computed the same way for two simpler products:
+    readout alone (the product of 1 − `readout_error` over the measured qubits) and the
+    published product E₀. Findings states whether either does as well as the full model,
+    meaning its M1 point value is at or above the lower end of the full model's M1 interval.
+    M1 is also reported for E without its idle term (Q3), so the idle term's effect is
+    visible.
 - **Keep/drop rule (fixed now).** Keep the method only if all three hold: the lower end of M1's
   interval is above 0, M1's point value is at least 0.4, and M2's interval lies entirely above
   0 (E's held-out error lower than C's). Otherwise the recommendation is to drop the estimate:
   no command is released, the stage 1 code stays in `experiments/` only, and the result is
   recorded in this ADR's Findings. The rule is not tuned after the data is seen.
+- **Plausibility of the rule (amendment f).** An outside simulation of this plan, run outside
+  this repository on the `ibm_fez` fixture with assumed noise levels, was reported with the
+  acceptance. In it, the rule kept an estimate that carried no within-group information about
+  1% of the time and kept a useful one about 98% of the time. The noise levels were assumed, not measured, so this is a
+  plausibility check of the rule, not a guarantee of how it behaves on hardware. That
+  simulation is not part of this repository and was not rerun here.
 - **What stage 2 does not show.** Results on one device family, three sessions and mirror
   circuits do not carry over to other devices, to circuits whose ideal output is a
   distribution, or to future calibration procedures. A kept method is reported as "ranked
@@ -419,7 +455,8 @@ about real hardware.
 - **Execution path.** Qivot cannot submit to real hardware: execution uses fake backends only,
   and live hardware execution is in the deferred backlog. Stage 2 therefore needs either an
   experiment script that submits with `qiskit-ibm-runtime` directly, or the product feature.
-  The recommendation is the experiment script (Q8).
+  Decided (Q8): the experiment script; live hardware execution in the product stays in the
+  backlog.
 
 **Alternatives.** *Hellinger fidelity or TVD against an ideal distribution as the measure.*
 Rejected: for outputs close to uniform these measures barely move under noise (item 2), and
@@ -483,6 +520,10 @@ and leave the estimate unreleased. The design is cheap to carry to that point, a
 evidence does not justify releasing it without Qivot's own within-group test. The two-qubit
 count is worth showing whatever happens.
 
+**Decision of 2026-12-26 (Q10).** The design is accepted. The implementation sub-steps M1.6f,
+M1.6g and M1.6h are moved to the deferred backlog, unscheduled, until a user asks for a pre-run
+estimate. Nothing in this ADR is built until then, and the order above applies when it is.
+
 ### 9. Versioning and what does not change
 
 New identifiers: `qivot.no_error_model.1` (method) and `NoErrorEstimateReport` schema version
@@ -530,7 +571,10 @@ you more than "this circuit has 4 two-qubit gates" is what stage 2 of the valida
 whether a calibration is too old. Ages are in `qivot snapshot ages`, and that report never
 includes this number.
 
-## Sub-steps (proposed)
+## Sub-steps (deferred, unscheduled)
+
+Moved to the deferred backlog on 2026-12-26 (Q10), until a user asks for a pre-run estimate.
+Each needs its own approval when scheduled; M1.6g also needs approval of any hardware use.
 
 1. **M1.6f: core and offline validation.** The schedule from transpiled OpenQASM 3 (inside
    `compare/footprint.py`, ADR 0004), the model, the gap rules, offline tests on the fixture,
@@ -552,10 +596,13 @@ includes this number.
 - **Cost:** even labeled, a number between 0 and 1 will be over-read. The wording and the
   printed count reduce that; they do not remove it.
 - **Known gap:** Qivot's schedule is not the provider's. Idle time can differ from the real one.
-- **Revisit when:** IBM changes how `gate_error` is measured or publishes layered or
-  simultaneous error rates, another provider is added, or stage 2 is done.
+- **Revisit when:** a user asks for a pre-run estimate (the trigger to schedule M1.6f), IBM
+  changes how `gate_error` is measured or publishes layered or simultaneous error rates,
+  another provider is added, or stage 2 is done.
 
 ## Open questions
+
+The recommendations as proposed. The answers are in "Decisions of 2026-12-26" below.
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -570,3 +617,44 @@ includes this number.
 | Q9 | Stage 2 device, sessions and QPU cap | `ibm_fez`, 3 sessions within 14 days, a cap of 180 s; decided by the user at M1.6g. |
 | Q10 | Build at all | Yes, behind the gate: M1.6f, then M1.6g with approval, then M1.6h only if kept. |
 | Q11 | Hub entry | Not in version 1. |
+
+## Decisions of 2026-12-26
+
+The user accepted this ADR on 2026-12-26 and answered its open questions. The decision sections
+above are amended in place; this section records the answers and the amendments.
+
+| # | Answer |
+|---|---|
+| Q1 to Q5, Q7, Q8, Q11 | As recommended. |
+| Q6 | Thresholds as proposed (M1 interval's lower end above 0 and point value at least 0.4; M2 interval above 0), with amendments c and d. |
+| Q9 | `ibm_fez`, 3 sessions within 14 days and a 180 s cap are a proposal only. No hardware use is approved. |
+| Q10 | The design is accepted. M1.6f, M1.6g and M1.6h move to the deferred backlog, unscheduled, until a user asks for a pre-run estimate. M1.6 is complete with M1.6e. |
+
+Amendments, applied in section 6:
+
+- **a. No QFT family.** The QFT is replaced by a layered random Clifford circuit with 8 layers.
+  On a linear chain the QFT needs routing, which the layout rule excludes (8 qubits, `qiskit`
+  2.6.3: 68 `cz` all-to-all and 179 on a line, as found by the user; 68 and 173 on a recheck on
+  this branch at optimization level 1, seed 7). Only Clifford circuits are tested.
+- **b. Random Pauli layer.** A seeded random Pauli layer sits between C and C†, between two
+  barriers, so that coherent errors do not simply cancel. For Clifford circuits the ideal
+  output is still one known bitstring, computed for each circuit before any data. Stage 1
+  checks B and C use the same circuits.
+- **c. M1 bootstrap over circuits.** The interval resamples the 9 logical circuits as
+  clusters, each with its 3 session groups, not the 27 groups: the same circuits and chains
+  repeat across sessions.
+- **d. Count baseline fitted as R = A·exp(−b·C).** It has the same number of fitted parameters
+  as the estimate's fit, and a straight line would handicap the count. M1 is also reported,
+  descriptively, for readout error alone and for the published product, and Findings says
+  whether either does as well as the full model.
+- **e. Two-sided offline check.** Check B is one-sided, so an estimate far too low would still
+  satisfy it. Check D, a direct Monte Carlo of the modeled fault events, must agree with the
+  estimate on both sides.
+- **f. Plausibility of the rule.** An outside simulation of this plan, on the
+  `ibm_fez` fixture with assumed noise levels, kept an estimate without information about 1%
+  of the time and a useful one about 98%. The noise levels were assumed: this is a
+  plausibility check, not a guarantee.
+
+Also decided on 2026-12-26: ADR 0011 section 10 gets a dated pointer to this ADR, and in the
+interactive hub, Backspace in the expanded output view returns to the menu, as on the
+comparison screen (built on the same branch).
