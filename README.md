@@ -285,7 +285,9 @@ the baseline and candidate side by side and marks differing fields with `*`; cha
 also shown in blue (baseline) and magenta (candidate). It lists every limitation of the
 comparison and the evidence kind of every metric, and a set of more than 10 entries, such as
 coupling edges, shows its count, or only its differences when it changed. Use Up/Down or
-Page Up/Page Down to scroll, `f` to toggle full-screen view, and Backspace to return. Ctrl-C
+Page Up/Page Down to scroll, `f` to toggle full-screen view, and Backspace to return. Command
+output that does not fit in the panel, such as a calibration ages report, can be expanded the
+same way: `f` expands it and `f` shrinks it again, and Backspace returns from either view. Ctrl-C
 leaves the hub with the terminal restored.
 
 ### Selecting runs and snapshots

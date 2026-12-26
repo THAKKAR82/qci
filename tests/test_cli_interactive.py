@@ -188,6 +188,68 @@ def test_result_output_scrolls_inside_the_ui() -> None:
     assert any("3-4/8" in screen for screen in screens)
 
 
+def _visible_rows(screens: Sequence[str]) -> list[str]:
+    """The text rows of each drawn panel, without borders."""
+    return [line.strip(" │") for screen in screens for line in screen.splitlines()]
+
+
+def test_long_output_expands_and_shrinks_without_changing_the_text() -> None:
+    output = "\n".join(f"line-{index:02d} " + "word " * 30 for index in range(30))
+    screens: list[str] = []
+    keys = iter(["DOWN", "DOWN", "f", "PGDN", "f", "BACKSPACE"])
+    ui = interactive.InteractiveUI(
+        key_reader=lambda: next(keys), writer=screens.append, height=24, width=120
+    )
+
+    ui.show_output("Result", output)
+
+    enter = screens.index("\x1b[?1049h\x1b[H")
+    leave = screens.index("\x1b[?1049l")
+    compact, expanded, shrunk = (
+        [screen for screen in part if "╰" in screen]
+        for part in (screens[:enter], screens[enter:leave], screens[leave:])
+    )
+    assert all("f expands" in screen for screen in compact + shrunk)
+    assert all("f shrinks" in screen for screen in expanded)
+    assert max(len(line.strip()) for line in compact[0].splitlines()) <= 88
+    assert max(len(line.strip()) for line in expanded[0].splitlines()) > 110
+    assert "line-01" in expanded[0].splitlines()[1]
+    assert screens.count("\x1b[?1049l") == 1
+    for view in (compact, expanded):
+        rows = " ".join(_visible_rows(view))
+        assert "line-01 word word" in rows
+
+
+def test_expanded_output_shows_every_word_of_the_command_output() -> None:
+    output = "\n".join(f"line-{index:02d} " + "word " * 30 for index in range(3))
+    output += "\n" + "\n".join(f"tail-{index}" for index in range(20))
+    screens: list[str] = []
+    keys = iter(["f", *["PGDN"] * 5, "BACKSPACE"])
+    ui = interactive.InteractiveUI(
+        key_reader=lambda: next(keys), writer=screens.append, height=24, width=120
+    )
+
+    ui.show_output("Result", output)
+
+    shown = " ".join(_visible_rows(screens))
+    for index in range(20):
+        assert f"tail-{index}" in shown
+    assert shown.count("line-00 word") >= 1
+    assert screens[-1] == "\x1b[?1049l"
+
+
+def test_short_output_ignores_f_and_keeps_its_footer() -> None:
+    screens: list[str] = []
+    keys = iter(["f", "BACKSPACE"])
+    ui = interactive.InteractiveUI(key_reader=lambda: next(keys), writer=screens.append, height=24)
+
+    ui.show_output("Result", "one\ntwo")
+
+    assert not any("1049" in screen for screen in screens)
+    assert all("expands" not in screen for screen in screens)
+    assert "1-2/2  ↑/↓ PgUp/PgDn scroll • Backspace returns" in screens[-1]
+
+
 def test_browse_saved_run_opens_its_backend_snapshot(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -87,54 +87,95 @@ class InteractiveUI:
         answer = self.prompt(f"{message} (y to confirm)", "n")
         return (answer or "").strip().lower() in {"y", "yes"}
 
-    def show_output(self, title: str, output: str) -> None:
-        raw_lines = output.splitlines() or ["(No output)"]
-        lines = [
-            part
-            for line in raw_lines
-            for part in (
-                textwrap.wrap(
-                    line,
-                    width=max(10, min(84, self.width - 6)),
-                    drop_whitespace=False,
-                    replace_whitespace=False,
-                )
-                or [""]
-            )
-        ]
-        page_size = max(1, panel_body_rows(self.height))
-        offset = 0
-        while True:
-            visible = lines[offset : offset + page_size]
-            footer = (
-                f"{offset + 1}-{min(offset + page_size, len(lines))}/{len(lines)}  "
-                "↑/↓ PgUp/PgDn scroll • Backspace returns"
-            )
-            self._draw(title, visible, footer)
-            key = self.key_reader()
-            if key in ("BACKSPACE", "q", "Q", "ESC"):
-                return
-            delta = {
-                "UP": -1,
-                "DOWN": 1,
-                "PGUP": -page_size,
-                "PGDN": page_size,
-            }.get(key)
-            if delta is not None:
-                offset = min(max(0, offset + delta), max(0, len(lines) - page_size))
-
-    def show_comparison(self, comparison: Comparison) -> None:
-        """Browse semantic comparison rows in compact or alternate-screen mode."""
-        rows = comparison_rows(comparison)
-        expanded = False
-        offset = 0
-        full_panel = InlinePanel(
+    def _full_panel(self) -> InlinePanel:
+        """A panel that fills the alternate screen, used by the expanded views."""
+        return InlinePanel(
             self.writer,
             height=max(5, self.height - 1),
             width=self.width,
             max_width=max(8, self.width - 2),
             fill_height=True,
         )
+
+    @staticmethod
+    def _wrap_output(raw_lines: Sequence[str], width: int) -> tuple[list[str], list[int]]:
+        """Wrap output lines to ``width``; also return each row's source line index."""
+        rows: list[str] = []
+        sources: list[int] = []
+        for index, line in enumerate(raw_lines):
+            parts = textwrap.wrap(
+                line,
+                width=width,
+                drop_whitespace=False,
+                replace_whitespace=False,
+            ) or [""]
+            rows.extend(parts)
+            sources.extend([index] * len(parts))
+        return rows, sources
+
+    def show_output(self, title: str, output: str) -> None:
+        """Scroll captured output in the compact panel. Output that does not fit can be
+        expanded to the full terminal with f, and shrunk again with f; Backspace returns from
+        either view, as in the comparison view. The text itself is never changed."""
+        raw_lines = output.splitlines() or ["(No output)"]
+        compact_width = max(10, min(84, self.width - 6))
+        compact_lines, compact_sources = self._wrap_output(raw_lines, compact_width)
+        compact_page = max(1, panel_body_rows(self.height))
+        expandable = len(compact_lines) > compact_page
+        full_panel = self._full_panel()
+        full_width = max(10, min(max(8, self.width - 2), full_panel.max_width) - 4)
+        full_lines, full_sources = self._wrap_output(raw_lines, full_width)
+        expanded = False
+        offset = 0
+        try:
+            while True:
+                lines = full_lines if expanded else compact_lines
+                if expanded:
+                    help_text = "↑/↓ PgUp/PgDn scroll • f shrinks • Backspace returns"
+                    footer_rows = len(
+                        textwrap.wrap(f"9999-9999/9999  {help_text}", full_width) or [""]
+                    )
+                    page_size = max(1, full_panel.height - footer_rows - 3)
+                elif expandable:
+                    help_text = "↑/↓ PgUp/PgDn scroll • f expands • Backspace returns"
+                    page_size = compact_page
+                else:
+                    help_text = "↑/↓ PgUp/PgDn scroll • Backspace returns"
+                    page_size = compact_page
+                offset = min(max(0, offset), max(0, len(lines) - page_size))
+                visible = lines[offset : offset + page_size]
+                footer = (
+                    f"{offset + 1}-{min(offset + page_size, len(lines))}/{len(lines)}  {help_text}"
+                )
+                (full_panel if expanded else self.panel).draw(title, visible, footer)
+                key = self.key_reader()
+                if key in ("BACKSPACE", "q", "Q", "ESC"):
+                    return
+                if key in ("f", "F") and expandable:
+                    source = (full_sources if expanded else compact_sources)[offset]
+                    expanded = not expanded
+                    self.writer("\x1b[?1049h\x1b[H" if expanded else "\x1b[?1049l")
+                    full_panel.rows = 0
+                    offset = (full_sources if expanded else compact_sources).index(source)
+                    continue
+                delta = {
+                    "UP": -1,
+                    "DOWN": 1,
+                    "PGUP": -page_size,
+                    "PGDN": page_size,
+                }.get(key)
+                if delta is not None:
+                    offset = min(max(0, offset + delta), max(0, len(lines) - page_size))
+        finally:
+            if expanded:
+                self.writer("\x1b[?1049l")
+
+    def show_comparison(self, comparison: Comparison) -> None:
+        """Browse semantic comparison rows in compact or alternate-screen mode."""
+        rows = comparison_rows(comparison)
+        expanded = False
+        offset = 0
+        full_panel = self._full_panel()
         try:
             while True:
                 panel = full_panel if expanded else self.panel
