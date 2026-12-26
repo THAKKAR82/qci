@@ -99,6 +99,29 @@ exits with code 2. Whether load failures should also become runs is open as D11 
 Provenance is collected after the workload loads. Git state is read from the directory that
 contains the workload file, not from the current working directory.
 
+### Known limit: workload files run as ordinary Python
+
+`qivot run`, `qivot snapshot ages --workload` and the hub's "Run workload" and "Calibration
+ages" entries import the workload file in the Qivot process and call its entrypoint, as
+ordinary Python with the user's permissions. Qivot has no sandbox, subprocess or timeout
+around this step. `sys.exit()` in a workload is caught and reported as a load error (exit 2,
+nothing persisted), but the rest of the file's behavior is not contained:
+
+- A workload that never returns (an endless loop, a blocking read, a long sleep) blocks Qivot
+  until the user presses Ctrl-C, which stops the command (in the hub, it closes the hub).
+  Nothing is persisted, because loading has not finished.
+- A workload that calls `os._exit()`, or that makes the interpreter abort, ends the Qivot
+  process at once: no error is printed, nothing is persisted, the exit code is the one the
+  workload chose, and in the hub the terminal settings are not restored (`reset` or `stty
+  sane` restores them).
+- Anything else the code does, such as writing files or opening network connections, happens
+  as written. Loading a workload is running it. The hub asks to confirm before either entry
+  loads a file, and its "Calibration ages" entry says that the file's Python code runs on this
+  computer.
+
+Only load workload files you would run with `python` yourself. Running workloads in a
+separate process, with a timeout, would contain these cases; it is not planned.
+
 ### CLI exit codes
 
 The exit codes are a contract.
