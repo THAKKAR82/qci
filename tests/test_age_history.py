@@ -31,9 +31,10 @@ from qivot.core.ports import HistoryRow, HistorySnapshot, MeasurementHistory
 from qivot.domain import ages as ages_domain
 from qivot.domain.ages import MINIMUM_DATES, AgeGroup, FootprintAgeReport, IntervalSeries
 from qivot.domain.metric import EvidenceKind
+from qivot.domain.run import Run
 from qivot.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
 from qivot.storage.snapshots import SqliteSnapshotRepository
-from test_cli_ages import LIVE_ID, RUN_ID, save, save_run
+from test_cli_ages import LIVE_ID, RUN_ID, TORINO_RUN_ID, save, save_run
 from test_cli_golden import pinned_fake_fez_run
 from test_footprint_ages import CZ, QUBITS, WORDS
 
@@ -609,3 +610,19 @@ def test_the_window_hint_appears_exactly_without_history_days(home: Path) -> Non
     for args in ([], ["--history-days", "3"]):
         result = invoke(LIVE_ID, "--footprint-run", RUN_ID, "--as-of", iso(as_of), "--json", *args)
         assert "uneven spacing" not in result.stdout
+
+
+def test_the_window_hint_needs_a_group_with_history(home: Path) -> None:
+    """Amendment f, item 7: a report without a parameter group reads no history, so the hint
+    is not shown, even without --history-days."""
+    as_of = mixed_store(home)
+    assert "uneven spacing" in text_of("--as-of", iso(as_of))
+    torino = pinned_fake_fez_run().model_dump(mode="json")
+    torino["run_id"] = TORINO_RUN_ID
+    torino["backend"]["name"] = "fake_torino"
+    save_run(home, Run.model_validate(torino))
+    result = invoke(LIVE_ID, "--footprint-run", TORINO_RUN_ID, "--as-of", iso(as_of))
+    assert result.exit_code == 0, result.output
+    assert "status: not_applicable" in result.stdout
+    assert "stored history window: all stored snapshots" in result.stdout
+    assert "uneven spacing" not in result.stdout

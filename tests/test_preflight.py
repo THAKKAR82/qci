@@ -493,6 +493,7 @@ def test_a_dynamic_circuit_gives_the_unsupported_status(home: Path, tmp_path: Pa
     result = invoke(LIVE_ID, "--workload", str(workload), "--seed", "7", "--as-of", AS_OF)
     assert result.exit_code == 0, result.output
     assert "no footprint (unsupported_dynamic)" in result.stdout
+    assert "uneven spacing" not in result.stdout
     report = report_of(LIVE_ID, "--workload", str(workload), "--seed", "7", "--as-of", AS_OF)
     assert report.status is AgeReportStatus.UNAVAILABLE
     assert report.footprint.status is FootprintStatus.UNSUPPORTED_DYNAMIC
