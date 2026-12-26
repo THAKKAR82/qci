@@ -10,6 +10,7 @@ and seconds as in the JSON. Every age and interval carries its unit.
 import textwrap
 from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 
 from qivot.domain.ages import (
     MINIMUM_DATES,
@@ -18,13 +19,15 @@ from qivot.domain.ages import (
     AgeReportStatus,
     ExcludedEntry,
     FootprintAgeReport,
+    FootprintCompilationSource,
+    FootprintRunSource,
     HistoryCoverage,
     HistoryWindow,
     IntervalSeries,
     OldestAge,
     UnavailableResource,
 )
-from qivot.domain.comparison import ResourceKind
+from qivot.domain.comparison import FootprintStatus, ResourceKind
 from qivot.domain.metric import Metric
 
 FOOTER = "Full detail: rerun with --verbose. Machine-readable: --json."
@@ -182,6 +185,8 @@ def _oldest_lines(report: FootprintAgeReport) -> list[str]:
 def _fake_note(report: FootprintAgeReport) -> tuple[str | None, set[str]]:
     """One short line for the mapping and fake-layout notes, and the notes it replaces."""
     src, device = report.footprint_source, report.snapshot.backend_name
+    if not isinstance(src, FootprintRunSource):
+        return None, set()
     mapping = src.device_mapping
     replaced = {n for n in report.notes if n.startswith("This footprint was chosen when compiling")}
     if mapping:
@@ -199,13 +204,54 @@ def _fake_note(report: FootprintAgeReport) -> tuple[str | None, set[str]]:
     )
 
 
+def _workload_label(src: FootprintCompilationSource) -> str:
+    w = src.workload
+    return f"{Path(w.source_path).name}:{w.entrypoint}"
+
+
+def _title(report: FootprintAgeReport) -> str:
+    src = report.footprint_source
+    if isinstance(src, FootprintRunSource):
+        return (
+            f"Calibration ages for the footprint of run {src.run_id} "
+            f"({src.backend_name or 'no backend'})"
+        )
+    return (
+        f"Calibration ages for the footprint of workload {_workload_label(src)} (pre-flight "
+        f"for {src.backend_name})"
+    )
+
+
+def compilation_line(report: FootprintAgeReport) -> list[str]:
+    """For a pre-flight report, what was compiled and how, right after the "Oldest" line
+    (amendment f)."""
+    src, fp = report.footprint_source, report.footprint
+    if not isinstance(src, FootprintCompilationSource):
+        return []
+    config = src.compile_config
+    seed = f"transpiler seed {config.seed_transpiler} ({src.seed_transpiler_source})"
+    level = f"optimization level {config.optimization_level}"
+    if src.transpiled is None:
+        return [f"Pre-flight: not compiled ({seed}, {level}); nothing was executed."]
+    if fp.status is not FootprintStatus.AVAILABLE:
+        chosen = f"no footprint ({fp.status.value})"
+    else:
+        qubits = ", ".join(str(q) for q in fp.qubits)
+        gates = _plural(src.transpiled.two_qubit_gate_count, "two-qubit gate")
+        chosen = f"{_plural(len(fp.qubits), 'qubit')} ({qubits}); {gates}"
+    return [
+        f"Pre-flight, compiled offline and not executed: {chosen}; {seed}; {level}. "
+        "Another seed can choose other qubits."
+    ]
+
+
 def _header(report: FootprintAgeReport) -> list[str]:
-    s, src = report.snapshot, report.footprint_source
+    s = report.snapshot
     fake_note, replaced = _fake_note(report)
     lines = [
-        f"Calibration ages for the footprint of run {src.run_id} "
-        f"({src.backend_name or 'no backend'})",
+        _title(report),
         *_oldest_lines(report),
+        *compilation_line(report),
         f"snapshot {s.snapshot_id}: {s.backend_name} {s.backend_version or ''}".rstrip()
         + f", calibrated {_time(s.calibrated_at)}",
         f"  first live capture {_first_live(report)} "
@@ -460,17 +506,9 @@ def _oldest_line(label: str, g: AgeGroup, oldest: OldestAge | None) -> str:
     )
 
 
-def render_ages(report: FootprintAgeReport) -> str:
-    """The full text printed after the summary with ``--verbose``."""
-    s, src = report.snapshot, report.footprint_source
+def _run_source_lines(src: FootprintRunSource) -> list[str]:
     mapping = src.device_mapping
-    lines = [
-        f"Calibration ages report {report.age_report_id} ({report.method_version})",
-        f"snapshot: {s.snapshot_id}, provider {s.provider}, backend {s.backend_name} "
-        f"{s.backend_version or ''}".rstrip()
-        + f", source {s.source.value}, content hash {s.content_hash}",
-        f"  calibrated {_time(s.calibrated_at)}, first stored {_time(s.captured_at)}, first live "
-        f"capture {_first_live(report)}",
+    return [
         f"footprint source: run {src.run_id} on {src.backend_name or 'no backend'} "
         f"(calibration source {src.snapshot_source.value if src.snapshot_source else 'none'}, "
         f"calibrated {_time(src.calibrated_at) if src.calibrated_at else 'unknown'}, recorded "
@@ -478,6 +516,54 @@ def render_ages(report: FootprintAgeReport) -> str:
         f"device mapping: {mapping.fake} -> {mapping.device} [{mapping.source}]"
         if mapping
         else "device mapping: none",
+    ]
+
+
+def _compilation_source_lines(src: FootprintCompilationSource) -> list[str]:
+    w, config, t = src.workload, src.compile_config, src.transpiled
+    options = ", ".join(f"{k}={v}" for k, v in sorted(src.target.options.items()))
+    packages = ", ".join(f"{k} {v or 'not installed'}" for k, v in sorted(src.packages.items()))
+    lines = [
+        f"footprint source: pre-flight compilation ({src.method_version}) for "
+        f"{src.backend_name}, nothing executed",
+        f"  workload {w.source_path}, entrypoint {w.entrypoint}, name {w.name}, sha256 "
+        f"{w.source_sha256}",
+        f"  transpiler seed {config.seed_transpiler} ({src.seed_transpiler_source}), "
+        f"optimization level {config.optimization_level}; packages: {packages}",
+        f"  target: {src.target.builder} ({options})",
+    ]
+    lines += [f"  not applied: {stage}" for stage in src.target.stages_not_applied]
+    if t is None:
+        lines.append("  transpiled: not compiled")
+    else:
+        ops = ", ".join(f"{k} {v}" for k, v in sorted(t.op_counts.items()))
+        lines.append(
+            f"  transpiled with {t.compiler.name} {t.compiler.version}: depth {t.depth}, "
+            f"{_plural(t.two_qubit_gate_count, 'two-qubit gate')}, operations {ops}"
+        )
+        lines.append(
+            f"  OpenQASM 3 sha256 {t.qasm3_sha256}"
+            if t.qasm3_sha256
+            else f"  OpenQASM 3 export failed: {t.qasm3_error}"
+        )
+    return lines
+
+
+def render_ages(report: FootprintAgeReport) -> str:
+    """The full text printed after the summary with ``--verbose``."""
+    s, src = report.snapshot, report.footprint_source
+    lines = [
+        f"Calibration ages report {report.age_report_id} ({report.method_version})",
+        f"snapshot: {s.snapshot_id}, provider {s.provider}, backend {s.backend_name} "
+        f"{s.backend_version or ''}".rstrip()
+        + f", source {s.source.value}, content hash {s.content_hash}",
+        f"  calibrated {_time(s.calibrated_at)}, first stored {_time(s.captured_at)}, first live "
+        f"capture {_first_live(report)}",
+        *(
+            _run_source_lines(src)
+            if isinstance(src, FootprintRunSource)
+            else _compilation_source_lines(src)
+        ),
         f"presence checked: {'yes' if report.presence_checked else 'no'}",
     ]
     if report.missing_resources:

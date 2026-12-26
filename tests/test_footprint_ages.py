@@ -49,6 +49,7 @@ from qivot.domain.ages import (
     AgeGroup,
     AgeReportStatus,
     FootprintAgeReport,
+    FootprintRunSource,
 )
 from qivot.domain.comparison import ComparisonPolicy, ResourceKind
 from qivot.domain.metric import EvidenceKind, Metric
@@ -105,6 +106,12 @@ def ages(
         else [live_capture(snap.snapshot_id, snap.captured_at)]
     )
     return footprint_ages(run or rsc.fake_fez_run(), snap, caps, as_of, "given", SUPPORT.get)
+
+
+def run_source(r: FootprintAgeReport) -> FootprintRunSource:
+    """The report's footprint source, which is a run's in this module."""
+    assert isinstance(r.footprint_source, FootprintRunSource)
+    return r.footprint_source
 
 
 def group(r: FootprintAgeReport, operation: str | None, parameter: str) -> AgeGroup:
@@ -585,20 +592,20 @@ def test_same_device_name_is_accepted_without_presence_check() -> None:
     run = rsc.run_with(backend={"name": "ibm_fez"})
     r = ages(run=run)
     assert r.status is AgeReportStatus.COMPLETE
-    assert r.footprint_source.device_mapping is None and r.presence_checked is False
+    assert run_source(r).device_mapping is None and r.presence_checked is False
     assert rsc.MAPPING_NOTE not in r.notes
 
 
 def test_mapped_fake_with_every_resource_present() -> None:
     r = ages()
-    mapping = r.footprint_source.device_mapping
+    mapping = run_source(r).device_mapping
     assert mapping is not None
     assert (mapping.fake, mapping.device, mapping.source) == (
         "fake_fez",
         "ibm_fez",
         "qiskit_ibm FAKE_DEVICE_SOURCES",
     )
-    assert r.footprint_source.recorded_device == "ibm_fez"
+    assert run_source(r).recorded_device == "ibm_fez"
     assert r.presence_checked is True and r.missing_resources == []
 
 
@@ -659,7 +666,7 @@ def test_an_unmapped_fake_is_refused() -> None:
     assert r.reason is not None
     assert "fake_torino" in r.reason and "ibm_fez" in r.reason
     assert "has no entry in qiskit_ibm FAKE_DEVICE_SOURCES" in r.reason
-    assert r.footprint_source.device_mapping is None
+    assert run_source(r).device_mapping is None
     assert_no_ages(r)
 
 

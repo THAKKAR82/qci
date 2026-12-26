@@ -33,6 +33,19 @@ the package version; an entry names any of them that change.
   and adds no table, column or index. `age_report_id` is unchanged. The default text wraps
   every line outside the table at 100 columns and, without `--history-days`, adds a line that
   names it, since snapshots stored at uneven spacing can lengthen the intervals.
+- Pre-flight in `qivot snapshot ages` (M1.6d, ADR 0011 section 7 and amendment f):
+  `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
+  `--optimization-level` (the defaults of `qivot run`) compiles the workload once, offline,
+  against a transpiler target built from the snapshot's stored configuration and properties,
+  and reports the ages for the footprint it chose. Nothing is executed or stored. Needs the
+  `ibm` extra (exit 2 without it); a workload that does not load exits 2, a compilation that
+  cannot be done exits 1. Without a transpiler seed Qivot chooses one, prints it and records
+  it. The target is built with fixed options (`include_control_flow=True`,
+  `include_fractional_gates=False`, `filter_faulty=True`), without the provider's translation
+  stage plugin `ibm_dynamic_circuits`, which the report states. A circuit with control flow
+  gets the footprint's `unsupported_dynamic` status, and a snapshot without configuration the
+  status `unavailable`. `from_jsonable` decodes stored payloads. New method identifier
+  `qivot.footprint_ages.preflight.1`; the JSON of `--footprint-run` reports is unchanged.
 - An interactive terminal (PR #10, by dhruvhptl, an addition approved by the user): `qivot`
   without arguments and `qivot browse` open a keyboard-driven command hub to run a workload,
   browse runs and snapshots, compare runs and snapshots, capture a snapshot and export a

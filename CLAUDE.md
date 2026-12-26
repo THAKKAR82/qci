@@ -31,6 +31,7 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot snapshot compare <BASELINE_SNAPSHOT> <CANDIDATE_SNAPSHOT> --footprint-run <RUN> [--allow-footprint-backend-mismatch] [--json] [--verbose]
 .venv/bin/qivot snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
 .venv/bin/qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--history-days N] [--json] [--verbose]
+.venv/bin/qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N] [--seed-transpiler N] [--optimization-level L] [--as-of TIME] [--history-days N] [--json] [--verbose]
 ```
 
 `qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
@@ -43,8 +44,11 @@ are ordered by `calibrated_at`). The three comparison commands and `snapshot age
 summary; `--verbose` adds the full text. `snapshot ages` (ADR 0011) needs `--as-of` with an
 explicit UTC offset for reproducible output; without it, ages are as of now. Its stored
 intervals read every stored snapshot of the device up to the as-of time, or only the last
-`--history-days N` days of them (amendment e). `run`, `snapshot capture`, `snapshot backfill` and `snapshot export` need
-the `ibm` extra.
+`--history-days N` days of them (amendment e). With `--workload` instead of `--footprint-run`
+(pre-flight, ADR 0011 section 7), the footprint comes from one offline compilation against a
+target built from the snapshot's stored configuration; nothing is executed or stored, and
+without a transpiler seed Qivot chooses one and prints it. `run`, `snapshot capture`,
+`snapshot backfill`, `snapshot export` and `snapshot ages --workload` need the `ibm` extra.
 
 The store is per user (`~/Library/Application Support/qivot/qci.db` on macOS; see ADR 0009,
 section 3, for other platforms); `QIVOT_HOME` overrides it (`QCI_HOME` too, when `QIVOT_HOME`

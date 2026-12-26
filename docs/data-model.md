@@ -320,6 +320,18 @@ never persisted. It judges no age: there is no threshold, label or score.
   than 4 distinct dates. Distinct dates count once, so a value carried over to later documents
   is one measurement. No ratio to an age, expected next date or threshold exists. The history
   is not part of `age_report_id`.
+- Pre-flight (M1.6d, ADR 0011 section 7 and amendment f). `footprint_source` is a
+  `FootprintCompilationSource` (`kind="compilation"`, discriminated from `kind="run"`):
+  `method_version` (`qivot.footprint_ages.preflight.1`), provider and backend (the snapshot's
+  device), `workload` (`WorkloadSource`), `compile_config` (optimization level and transpiler
+  seed), `seed_transpiler_source` (`given` or `chosen`), `packages` (installed provider package
+  versions), `target` (`PreflightTarget`: the builder, its fixed options and
+  `stages_not_applied`, the provider-specific stages a provider backend would add) and
+  `transpiled` (`PreflightTranspiled`: compiler and version, the OpenQASM 3 SHA-256 or its
+  export error, depth, two-qubit gate count and operation counts; null when the snapshot has no
+  configuration and nothing was compiled). The OpenQASM 3 text itself is not kept. Its
+  `age_report_id` hashes the compilation source without the workload's local path. The JSON of
+  a run report is unchanged.
 
 ## R1: where records live, and how they are selected
 

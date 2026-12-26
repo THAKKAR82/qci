@@ -108,7 +108,7 @@ The exit codes are a contract.
 | `qivot run` | 0 | The run succeeded and was persisted. |
 | `qivot run` | 1 | The run failed and **was persisted** with `status=failed` and the failing stage. |
 | `qivot run` | 2 | The workload could not be loaded. **Nothing was persisted.** |
-| `qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export` | 2 | The `ibm` extra is missing (`this command needs the ibm extra: pip install 'qivot[ibm]'`). Checked first: no store is opened or created and no workload is loaded. |
+| `qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export`, `qivot snapshot ages --workload` | 2 | The `ibm` extra is missing (`this command needs the ibm extra: pip install 'qivot[ibm]'`). Checked first: no store is opened or created and no workload is loaded. |
 | `qivot show`, `qivot compare` | 1 | A run ID or selector matches nothing, or a selector is ambiguous (candidates listed). |
 | `qivot show`, `qivot compare`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run`, `qivot snapshot ages` | 2 | A selector is malformed: text that is not a stored ID and is shorter than 8 characters, `~` without an integer of 1 or more, a snapshot `latest` without `BACKEND:`, or anything else that fits no form. |
 | `qivot compare` | 2 | An `--observable` argument is invalid. |
@@ -121,8 +121,8 @@ The exit codes are a contract.
 | `qivot snapshot compare` | 1 | A snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
 | `qivot snapshot compare-run` | 1 | The run or the snapshot matches nothing, or a selector is ambiguous. Nothing is stored. |
 | `qivot snapshot ages` | 0 | A report was printed, whatever its status (`complete`, `partial`, `unavailable`, `not_applicable`). Nothing is stored. |
-| `qivot snapshot ages` | 1 | The snapshot or the footprint run matches nothing, or a selector is ambiguous. Nothing is stored. |
-| `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, `--history-days` is not a positive whole number, or `--footprint-run` is missing. Checked before the store is opened. |
+| `qivot snapshot ages` | 1 | The snapshot or the footprint run matches nothing, or a selector is ambiguous; or, with `--workload`, the pre-flight compilation cannot be done (the stored payloads cannot be decoded, the target cannot be built, or the transpiler raises). Nothing is stored. |
+| `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, `--history-days` is not a positive whole number, there is not exactly one of `--footprint-run` and `--workload`, or a compile option is given without `--workload`. Checked before the store is opened. Also, with `--workload`, the workload does not load (as for `qivot run`). |
 | `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
 | `qivot where` | 0 | Always. It prints the path and opens nothing. |
 | `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
@@ -411,6 +411,33 @@ qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--history-days 
 The first live capture is the earliest `live_capture` row of the snapshot. A snapshot reached
 only by historical lookup has no age at capture, with one report-level reason. A mapped fake
 against a snapshot without configuration is reported with "presence could not be checked".
+
+## M1.6d pre-flight flow
+
+Offline and read-only; needs the `ibm` extra. ADR 0011 section 7 and amendment f. Only the
+footprint source differs from the run form; steps 3 to 5 above are shared.
+
+```
+qivot snapshot ages SNAPSHOT --workload PATH [--entrypoint NAME] [--seed N] [--seed-transpiler N]
+                    [--optimization-level L] [--as-of TIME] [--history-days N] [--json] [--verbose]
+  0. usage checks as above; exactly one footprint source; compile options only with --workload
+     ibm extra missing                                   → exit 2, before the store is opened
+     resolve the snapshot selector; open the snapshot store only, read-only
+  1. load the snapshot and its captures; seed: --seed-transpiler, else --seed, else chosen
+     (services.footprint_age_service.choose_seed) and printed on stderr
+  2. PreflightCompiler (adapters/qiskit_ibm/preflight.py):
+     loader.load(PATH, entrypoint)                       → exit 2 if it does not load
+     no configuration in the snapshot                    → unavailable, not compiled (exit 0)
+     omit redacted entries; from_jsonable; convert_to_target with fixed options
+       (include_control_flow=True, include_fractional_gates=False, filter_faulty=True)
+     transpile(circuit, target=..., optimization_level, seed_transpiler), as qivot run with
+       target= in place of backend=; no provider translation plugin  → exit 1 if it raises
+  3. extract_footprint(transpiled QASM 3, layout) (ADR 0004) → dynamic: unsupported (exit 0)
+  4. shared steps 3 to 5; the report carries FootprintCompilationSource and the
+     compilation note
+```
+
+No presence check is needed: the target was built from the snapshot's own configuration.
 
 ## Storage (M0)
 

@@ -22,6 +22,7 @@ from qivot.core.errors import (
     FixtureExportError,
     InvalidObservableError,
     LookupRejectedError,
+    PreflightCompilationError,
     QivotError,
     RunNotFoundError,
     SchemaVersionError,
@@ -37,6 +38,7 @@ from qivot.core.selectors import (
     SelectorUsageError,
     resolve,
 )
+from qivot.domain.ages import FootprintAgeReport
 from qivot.domain.circuit import CircuitSummary, CompileConfig
 from qivot.domain.comparison import Comparison, ObservableSpec
 from qivot.domain.execution import ExecutionConfig
@@ -1019,13 +1021,43 @@ def snapshot_ages(
         typer.Argument(help=f"The snapshot whose provider dates are read: {SNAPSHOT_SELECTOR}."),
     ],
     footprint_run: Annotated[
-        str,
+        str | None,
         typer.Option(
             help="Run whose physical footprint selects the resources. It must be on the "
             "snapshot's device, or on a fake listed against that device in the provider "
-            f"adapter. {RUN_SELECTOR[0].upper()}{RUN_SELECTOR[1:]}."
+            f"adapter. {RUN_SELECTOR[0].upper()}{RUN_SELECTOR[1:]}. Exactly one of "
+            "--footprint-run and --workload."
         ),
-    ],
+    ] = None,
+    workload: Annotated[
+        Path | None,
+        typer.Option(
+            help="Pre-flight: a Python file defining a workload, compiled once, offline, "
+            "against a target built from the snapshot's stored configuration and error rates. "
+            "Nothing is executed. Needs the ibm extra."
+        ),
+    ] = None,
+    entrypoint: Annotated[
+        str | None,
+        typer.Option(help="With --workload: the function returning the circuit (default build)."),
+    ] = None,
+    seed: Annotated[
+        int | None,
+        typer.Option(help="With --workload: transpiler seed, as for qivot run."),
+    ] = None,
+    seed_transpiler: Annotated[
+        int | None,
+        typer.Option(
+            help="With --workload: transpiler seed; overrides --seed. Without either, Qivot "
+            "chooses one and prints it."
+        ),
+    ] = None,
+    optimization_level: Annotated[
+        int | None,
+        typer.Option(
+            min=0, max=3, help="With --workload: transpiler optimization level (default 2)."
+        ),
+    ] = None,
     as_of: Annotated[
         str | None,
         typer.Option(
@@ -1054,12 +1086,13 @@ def snapshot_ages(
         ),
     ] = False,
 ) -> None:
-    """Report how old each calibration value of a run's footprint is in SNAPSHOT_ID: at the
+    """Report how old each calibration value of a footprint is in SNAPSHOT_ID: at the
     snapshot's first live capture, and as of a stated time, beside the intervals between
-    distinct dates seen in the stored snapshots of the device.
+    distinct dates seen in the stored snapshots of the device. The footprint is a stored
+    run's, or, with --workload, that of one offline compilation against the snapshot.
 
     Ages are provider dates subtracted from those times; nothing is judged. Offline and
-    read-only; nothing is stored.
+    read-only; nothing is executed or stored.
     """
     from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
     from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
@@ -1067,6 +1100,41 @@ def snapshot_ages(
     from qivot.services.footprint_age_service import FootprintAgeService
 
     when = parse_as_of(as_of)
+    compile_options = {
+        "--entrypoint": entrypoint,
+        "--seed": seed,
+        "--seed-transpiler": seed_transpiler,
+        "--optimization-level": optimization_level,
+    }
+    if (footprint_run is None) == (workload is None):
+        raise typer.BadParameter(
+            "give exactly one footprint source: --footprint-run RUN or --workload PATH",
+            param_hint="'--footprint-run' / '--workload'",
+        )
+    if workload is not None:
+        _require_ibm_extra()
+        report = _preflight_ages(
+            snapshot_id,
+            workload,
+            entrypoint or "build",
+            2 if optimization_level is None else optimization_level,
+            seed_transpiler if seed_transpiler is not None else seed,
+            when,
+            history_days,
+        )
+        typer.echo(
+            report.model_dump_json(indent=2)
+            if as_json
+            else _comparison_text(render_ages_summary(report), lambda: render_ages(report), verbose)
+        )
+        return
+    given = [name for name, value in compile_options.items() if value is not None]
+    if given:
+        raise typer.BadParameter(
+            f"compile options are accepted only with --workload (given: {', '.join(given)})",
+            param_hint="'--workload'",
+        )
+    assert footprint_run is not None
     runs = _repository(read_only=True)
     try:
         snapshots_repo = _snapshot_repository(read_only=True)
@@ -1090,6 +1158,57 @@ def snapshot_ages(
         if as_json
         else _comparison_text(render_ages_summary(report), lambda: render_ages(report), verbose)
     )
+
+
+def _preflight_ages(
+    snapshot_selector: str,
+    workload: Path,
+    entrypoint: str,
+    optimization_level: int,
+    seed_transpiler: int | None,
+    when: datetime | None,
+    history_days: int | None,
+) -> FootprintAgeReport:
+    """The pre-flight form of ``qivot snapshot ages`` (ADR 0011, section 7). Opens only the
+    snapshot store, read-only. A workload that does not load exits 2; a compilation that
+    cannot be done exits 1."""
+    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+    from qivot.adapters.qiskit_ibm.preflight import IbmPreflightCompiler
+    from qivot.services.footprint_age_service import PreflightAgeService
+
+    snapshots_repo = _snapshot_repository(read_only=True)
+    try:
+        snapshot_id = _select_snapshot(snapshots_repo, snapshot_selector, "snapshot")
+        report = PreflightAgeService(
+            snapshots_repo,
+            {PROVIDER_ID: footprint_age_support()},
+            {PROVIDER_ID: IbmPreflightCompiler()},
+        ).ages(
+            snapshot_id,
+            workload,
+            entrypoint=entrypoint,
+            optimization_level=optimization_level,
+            seed_transpiler=seed_transpiler,
+            as_of=when,
+            history_days=history_days,
+        )
+    except WorkloadLoadError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    except (SnapshotNotFoundError, PreflightCompilationError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    finally:
+        snapshots_repo.close()
+    src = report.footprint_source
+    if src.kind == "compilation" and src.seed_transpiler_source == "chosen":
+        chosen = src.compile_config.seed_transpiler
+        typer.echo(
+            f"transpiler seed: {chosen} (chosen; use --seed-transpiler {chosen} to repeat)",
+            err=True,
+        )
+    return report
 
 
 @app.command()

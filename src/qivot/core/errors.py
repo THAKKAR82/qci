@@ -61,3 +61,8 @@ class LookupRejectedError(QivotError):
 class BackfillRejectedError(QivotError):
     """A backfill cannot be made as requested (fake, simulator, or beyond the verified depth).
     Nothing was requested."""
+
+
+class PreflightCompilationError(QivotError):
+    """A pre-flight compilation could not be done: the stored payloads could not be decoded,
+    the target could not be built, or the transpiler raised (ADR 0011, section 7). Exit 1."""
