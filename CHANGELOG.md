@@ -33,7 +33,7 @@ the package version; an entry names any of them that change.
   and adds no table, column or index. `age_report_id` is unchanged. The default text wraps
   every line outside the table at 100 columns and, without `--history-days`, adds a line that
   names it, since snapshots stored at uneven spacing can lengthen the intervals; that line is
-  shown only when at least one parameter group has stored history (M1.6d, amendment f).
+  shown only when the table shows at least one stored interval (M1.6d, amendment f).
 - Pre-flight in `qivot snapshot ages` (M1.6d, ADR 0011 section 7 and amendment f):
   `--workload PATH` with `--entrypoint`, `--seed`, `--seed-transpiler` and
   `--optimization-level` (the defaults of `qivot run`) compiles the workload once, offline,

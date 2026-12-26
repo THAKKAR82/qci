@@ -44,8 +44,9 @@ WINDOW_HINT = (
     "Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N to "
     "choose a window."
 )
-"""Printed when --history-days is not given and at least one parameter group has stored
-history, whatever the spacing: no threshold (amendment f, item 7)."""
+"""Printed when --history-days is not given and the table shows at least one stored interval,
+whatever the spacing: no threshold (amendment f, item 7, as revised after the M1.6d live
+check)."""
 WIDTH = 100
 NBSP = "\u00a0"
 """Keeps a name and its count on one line when wrapping; printed as a space."""
@@ -341,13 +342,19 @@ def _coverage_lines(c: HistoryCoverage) -> list[str]:
     return lines
 
 
+def _shows_interval(g: AgeGroup) -> bool:
+    """Whether the summary table shows a stored interval for this group: at least one of its
+    series has enough history."""
+    return g.history is not None and g.history.series_with_enough_history > 0
+
+
 def _history_lines(report: FootprintAgeReport) -> list[str]:
     if report.history_window is None:
         return []
     lines = [window_line(report.history_window)]
     if report.history_coverage is not None:
         lines += _coverage_lines(report.history_coverage)
-    if report.history_window.days is None and any(g.history is not None for g in report.groups):
+    if report.history_window.days is None and any(_shows_interval(g) for g in report.groups):
         lines.append(WINDOW_HINT)
     return lines
 

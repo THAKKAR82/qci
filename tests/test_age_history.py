@@ -34,7 +34,7 @@ from qivot.domain.metric import EvidenceKind
 from qivot.domain.run import Run
 from qivot.domain.snapshot import CalibrationSnapshot, Measurement, SnapshotCapture
 from qivot.storage.snapshots import SqliteSnapshotRepository
-from test_cli_ages import LIVE_ID, RUN_ID, TORINO_RUN_ID, save, save_run
+from test_cli_ages import AS_OF, LIVE_ID, RUN_ID, TORINO_RUN_ID, save, save_run
 from test_cli_golden import pinned_fake_fez_run
 from test_footprint_ages import CZ, QUBITS, WORDS
 
@@ -626,3 +626,13 @@ def test_the_window_hint_needs_a_group_with_history(home: Path) -> None:
     assert "status: not_applicable" in result.stdout
     assert "stored history window: all stored snapshots" in result.stdout
     assert "uneven spacing" not in result.stdout
+
+
+def test_the_window_hint_needs_a_stored_interval(home: Path) -> None:
+    """Amendment f, item 7, as revised: when every series lacks enough history the table shows
+    no interval, so the hint is not shown, even without --history-days."""
+    only_the_capture = text_of("--as-of", AS_OF)
+    assert "not enough history (0 of 5)" in only_the_capture
+    assert "uneven spacing" not in only_the_capture
+    as_of = mixed_store(home)
+    assert "uneven spacing" in text_of("--as-of", iso(as_of))
