@@ -200,6 +200,50 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 @media (min-width: 640px) { .proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; } }
 @media (min-width: 1024px) { .proof-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
+/* Quotes, mobile first: portrait, button, credit, then quotes. */
+.quotes { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
+.quotes-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
+.portrait { display: flex; flex-direction: column; align-items: center; margin: 0; }
+.portrait-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(72vw, 300px); }
+/* Crisp cells: the canvas holds one pixel per cell and is scaled up without smoothing. */
+.portrait-canvas { display: block; width: 100%; aspect-ratio: 1; background: var(--paper); touch-action: pan-y; }
+.portrait-credit { max-width: 40ch; margin-top: 12px; color: var(--ink-2); font-size: 13px; text-align: center; }
+.who-help { width: 300px; }
+.who-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0 0 4px; }
+.who-name { color: var(--ink); font-size: 19px; font-weight: 600; }
+.who-body { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.45; }
+
+.quotes-carousel { min-width: 0; }
+/* Every slide sits in the same cell, so the block is as tall as the longest quote and never jumps. */
+.quote-slides { display: grid; }
+.quote-slide { grid-area: 1 / 1; margin: 0; transition: opacity .4s ease; }
+.quote-slide[hidden] { display: block !important; visibility: hidden; opacity: 0; }
+.quote-slide blockquote { margin: 0; }
+.quote-slide blockquote p { max-width: 24ch; margin: 0; color: var(--ink); font-size: var(--fs-section); font-weight: 600; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.quote-plain { color: var(--ink-2); }
+/* Seth Lloyd: the build-up in a lighter weight, the last line lands hardest. */
+.quote-lead { color: var(--ink-2); font-weight: 500; }
+.quote-land { color: var(--ink); font-weight: 600; }
+.quote-slide figcaption { margin-top: 20px; color: var(--ink-2); font-size: var(--fs-body); }
+.quote-note { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+.quote-controls { display: flex; align-items: center; gap: 16px; margin-top: 32px; }
+.quote-dots { display: flex; gap: 4px; }
+/* 8px dots with a 44px hit area. */
+.quote-dot { position: relative; display: grid; width: 24px; height: 44px; place-items: center; padding: 0; border: 0; background: transparent; }
+.quote-dot::after { content: ""; width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; }
+.quote-dot[aria-current="true"]::after { background: var(--ink); }
+.quote-pause { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: var(--fs-small); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.quote-pause:hover { color: var(--ink); }
+.quotes-disclaimer { margin: 8px 0 0; color: var(--ink-2); font-size: var(--fs-small); }
+
+@media (min-width: 768px) {
+  .quotes-grid { grid-template-columns: 5fr 7fr; align-items: center; column-gap: clamp(40px, 5vw, 96px); }
+  .portrait-stage { width: min(100%, 400px, 52svh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quote-slide { transition: none; }
+}
+
 /* The problem: three beats, mobile first. */
 .problem { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
 .problem-inner { display: grid; gap: clamp(72px, 12vh, 120px); }

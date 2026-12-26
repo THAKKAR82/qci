@@ -1,7 +1,8 @@
 # Website
 
 The static landing page for Qivot: `index.html` and the docs page `docs.html`, with `styles.css`, `docs.css` and their scripts
-(`script.js`, `terminal.js`, `bloch-sphere.js`, `docs.js`).
+(`script.js`, `terminal.js`, `bloch-sphere.js`, `quotes.js`, `docs.js`) and the portrait data in
+`portraits/`.
 `site-config.js` holds the outbound links and must stay free of secrets.
 
 The site is independent of the Python package: it has no build step, is never included in

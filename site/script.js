@@ -1,5 +1,6 @@
 import { githubStars, siteLinks } from "./site-config.js";
 import "./bloch-sphere.js";
+import "./quotes.js";
 import "./terminal.js";
 
 // The star count stays hidden until a real number is configured.
@@ -42,7 +43,7 @@ desktopNav.addEventListener("change", (event) => {
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// Explainer: "What's this?" on the sphere.
+// Explainers ("What's this?" on the sphere, "Who is this?" on the portrait).
 // Popover on desktop: hover (150 ms delay) or keyboard focus opens it, a click pins it, and it
 // closes 200 ms after the pointer leaves, on Escape, on blur or on an outside click.
 // Under 768px it becomes a bottom sheet with a backdrop, a close button and swipe-down to close.
@@ -191,6 +192,12 @@ setupExplainer({
   backdrop: document.querySelector(".sphere-help-backdrop"),
   placement: "above",
   onLink: () => document.querySelector("#problem").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" }),
+});
+setupExplainer({
+  trigger: document.querySelector(".who-trigger"),
+  panel: document.querySelector("#who-help"),
+  backdrop: document.querySelector(".who-help-backdrop"),
+  placement: "below",
 });
 
 // One-time hint under the sphere: first load of the session only.

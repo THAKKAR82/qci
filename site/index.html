@@ -76,6 +76,70 @@
         </div>
       </section>
 
+      <section class="quotes" aria-labelledby="quotes-title">
+        <div class="quotes-inner shell">
+          <h2 class="visually-hidden" id="quotes-title">What people say about quantum computing</h2>
+          <div class="quotes-grid">
+            <figure class="portrait">
+              <div class="portrait-stage">
+                <canvas class="portrait-canvas" role="img" aria-label="Pixel portrait"></canvas>
+                <button class="who-trigger sphere-help-trigger" type="button" aria-expanded="false" aria-controls="who-help">
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" /><path d="M6.2 6.2a1.9 1.9 0 0 1 3.7.5c0 1.3-1.9 1.6-1.9 2.8" /><circle class="dot" cx="8" cy="11.6" r=".55" /></svg>
+                  <span data-who-label>Who is this?</span>
+                </button>
+                <div class="sphere-help-backdrop who-help-backdrop" hidden></div>
+                <div class="sphere-help who-help" id="who-help" role="dialog" aria-labelledby="who-name" hidden>
+                  <div class="sheet-handle" aria-hidden="true"></div>
+                  <button class="sheet-close" type="button" aria-label="Close">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+                  </button>
+                  <p class="who-heading"><span class="who-name" id="who-name" data-who-name></span></p>
+                  <p class="who-body" data-who-body></p>
+                </div>
+              </div>
+              <figcaption class="portrait-credit" data-credit hidden></figcaption>
+            </figure>
+
+            <div class="quotes-carousel" aria-roledescription="carousel" aria-label="Quotes about quantum computing">
+              <div class="quote-slides" aria-live="off">
+                <figure class="quote-slide is-current" data-portrait="lloyd" aria-roledescription="slide" aria-label="1 of 5">
+                  <blockquote><p><span class="quote-lead">“When we build quantum computers, we’re hijacking that underlying computation in order to make it do things we want…</span> <strong class="quote-land">We’re hacking into the universe.”</strong></p></blockquote>
+                  <figcaption>Seth Lloyd, Professor at MIT, 2006</figcaption>
+                </figure>
+                <figure class="quote-slide" data-portrait="jensen" aria-roledescription="slide" aria-label="2 of 5" hidden>
+                  <blockquote><p>“Quantum computing is reaching an inflection point.”</p></blockquote>
+                  <figcaption>Jensen Huang, CEO of NVIDIA, 2025</figcaption>
+                </figure>
+                <figure class="quote-slide" data-portrait="pichai" aria-roledescription="slide" aria-label="3 of 5" hidden>
+                  <blockquote><p>“The quantum moment reminds me of where AI was in the 2010s.”</p></blockquote>
+                  <figcaption>Sundar Pichai, CEO of Google, 2025</figcaption>
+                </figure>
+                <figure class="quote-slide" data-portrait="chip" aria-roledescription="slide" aria-label="4 of 5" hidden>
+                  <blockquote><p><span class="quote-said">“In under five minutes”</span> <span class="quote-plain">Google’s Willow chip ran a computation</span> <span class="quote-said">“that would take one of today’s fastest supercomputers 10 septillion years.”</span></p></blockquote>
+                  <figcaption>Google Quantum AI, 2024</figcaption>
+                  <p class="quote-note">A benchmark task, not a practical application.</p>
+                </figure>
+                <figure class="quote-slide" data-portrait="feynman" aria-roledescription="slide" aria-label="5 of 5" hidden>
+                  <blockquote><p>“Nature isn’t classical, dammit, and if you want to make a simulation of Nature, you’d better make it quantum mechanical.”</p></blockquote>
+                  <figcaption>Richard Feynman, physicist, 1981</figcaption>
+                </figure>
+              </div>
+              <div class="quote-controls">
+                <div class="quote-dots" role="group" aria-label="Choose a quote">
+                  <button type="button" class="quote-dot" aria-label="Quote 1" aria-current="true"></button>
+                  <button type="button" class="quote-dot" aria-label="Quote 2"></button>
+                  <button type="button" class="quote-dot" aria-label="Quote 3"></button>
+                  <button type="button" class="quote-dot" aria-label="Quote 4"></button>
+                  <button type="button" class="quote-dot" aria-label="Quote 5"></button>
+                </div>
+                <button type="button" class="quote-pause" aria-pressed="false">Pause</button>
+              </div>
+              <p class="quotes-disclaimer">Quotes about quantum computing. Not endorsements of Qivot.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="problem" id="problem" aria-labelledby="problem-title">
         <div class="problem-inner">
           <div class="beat">
