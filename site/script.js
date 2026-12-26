@@ -1,7 +1,7 @@
 import { githubStars, siteLinks } from "./site-config.js";
 import "./bloch-sphere.js";
-import "./qubits.js";
 import "./quotes.js";
+import "./story.js";
 import "./terminal.js";
 
 // The star count stays hidden until a real number is configured.
@@ -41,39 +41,6 @@ document.addEventListener("keydown", (event) => {
 desktopNav.addEventListener("change", (event) => {
   if (event.matches) setMenu(false);
 });
-
-const copyStatus = document.querySelector("[data-copy-status]");
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const field = document.createElement("textarea");
-    field.value = text;
-    field.setAttribute("readonly", "");
-    field.style.position = "fixed";
-    field.style.opacity = "0";
-    document.body.append(field);
-    field.select();
-    document.execCommand("copy");
-    field.remove();
-  }
-}
-
-// "Copy" buttons in the install boxes show "Copied" for 1.5 s.
-for (const button of document.querySelectorAll(".copy-button")) {
-  let reset;
-  button.addEventListener("click", async () => {
-    await copyText(button.dataset.copy);
-    clearTimeout(reset);
-    button.querySelector("[data-copy-label]").textContent = "Copied";
-    copyStatus.textContent = `Copied: ${button.dataset.copy}`;
-    reset = setTimeout(() => {
-      button.querySelector("[data-copy-label]").textContent = "Copy";
-      copyStatus.textContent = "";
-    }, 1500);
-  });
-}
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -260,3 +227,40 @@ if (!hintSeen) {
   sphereVisual.addEventListener("pointermove", dismissHint, { passive: true });
   setTimeout(dismissHint, 6000);
 }
+
+// "Was it …?": light up the table row of the suspect that is on screen. The roll is pure CSS
+// (12 s, five stops); this reads its clock, so the two never drift apart.
+const rollTrack = document.querySelector(".roll-track");
+const suspectRows = [...document.querySelectorAll(".suspects-table tbody tr")];
+if (rollTrack && !reducedMotion.matches) {
+  const STOP_MS = 2400;
+  let lit = -1;
+  setInterval(() => {
+    const animation = rollTrack.getAnimations()[0];
+    if (!animation || animation.currentTime === null) return;
+    // Switch halfway through each slide (the slide runs from 80% to 100% of a stop).
+    const index = Math.floor(((animation.currentTime % (STOP_MS * 5)) + STOP_MS * 0.1) / STOP_MS) % 5;
+    if (index === lit) return;
+    lit = index;
+    suspectRows.forEach((row, i) => row.classList.toggle("is-suspect", i === index));
+  }, 120);
+}
+
+// Mark the nav link of the section on screen: the last one whose top has passed the middle
+// of the viewport. Sections before the first linked one (hero, quotes) mark nothing.
+const navLinks = [...document.querySelectorAll(".primary-nav a[href^='#'], .nav-sheet a[href^='#']")];
+const navTargets = [...new Set(navLinks.map((a) => a.getAttribute("href")))].map((id) => document.querySelector(id));
+function markNav() {
+  let current = null;
+  for (const section of navTargets) {
+    if (section.getBoundingClientRect().top <= window.innerHeight * 0.4) current = `#${section.id}`;
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = `#${navTargets.at(-1).id}`;
+  for (const a of navLinks) {
+    if (a.getAttribute("href") === current) a.setAttribute("aria-current", "true");
+    else a.removeAttribute("aria-current");
+  }
+}
+window.addEventListener("scroll", markNav, { passive: true });
+window.addEventListener("resize", markNav);
+markNav();

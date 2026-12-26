@@ -1,4 +1,5 @@
-// "Try it." terminal demo: click a qivot command, watch it type, then zoom onto what matters.
+// "Try it." terminal demo: click a qivot command, watch it type, then step through notes that
+// fade in under the line they explain, one at a time, before a one-line summary.
 // Every screen follows the plain-text output of Qivot 0.2.0 line for line: `qivot run` and
 // `qivot runs` (src/qivot/cli/app.py), `qivot show` (render_run), the `qivot compare` summary
 // (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
@@ -13,9 +14,9 @@ if (section) {
   const TYPE_MS = 30;
   const TYPE_BUDGET_MS = 1400; // long commands type faster so no command takes more than ~1.4 s
   const LINE_MS = 45;
-  const ZOOM_DELAY_MS = 400;
-  const HOLD_MS = 2500;
-  const ZOOM = 1.12;
+  const NOTE_DELAY_MS = 350;
+  const NOTE_MS = 2600; // how long each note stays up
+  const NOTE_FADE_MS = 220;
 
   const RUN_A = "01M53RN4JD8M0J8K8EXZZ8WBEE";
   const RUN_B = "01M540PCBN5YP8GN6K1VWXYQDA";
@@ -36,7 +37,11 @@ if (section) {
         plain(RUN_B, "", true),
         { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B}`)], hi: true },
       ],
-      callout: "The run is saved for good: code, settings, circuits, hardware data and results.",
+      notes: [
+        { at: RUN_B, text: "Every run gets a permanent ID. Qivot never edits or deletes a record." },
+        { at: "Run succeeded", text: "Stored: the code, settings, circuits, calibration and counts." },
+      ],
+      callout: "Saved for good: code, settings, circuits, calibration and results.",
     },
     runs: {
       typed: "qivot runs",
@@ -45,6 +50,11 @@ if (section) {
         plain(`${RUN_B}  2026-12-26 14:07:35  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
         plain(`${RUN_A}  2026-12-26 13:52:10  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
         plain(`01M53RG3Q6KGR4B9YWPE1MGERZ  2026-12-26 13:44:21  failed     ghz_star_5        ${BACKEND}            c507fae415`),
+      ],
+      notes: [
+        { at: "RUN ID", text: "One row per run, newest first." },
+        { at: RUN_B, text: "The same workload, bell, run twice on the same simulator." },
+        { at: "failed", text: "Failed runs are kept too, with the stage where they stopped." },
       ],
       callout: "The same program, run twice. Newest first, and failed runs are kept too.",
     },
@@ -73,7 +83,14 @@ if (section) {
         plain("  c: 00=488, 11=471, 01=22, 10=19", "", true),
         more,
       ],
-      callout: "One record per run: which code, which qubits, which hardware data, which answer.",
+      notes: [
+        { at: "source sha256", text: "A hash of the workload file, so any edit to the code shows up." },
+        { at: "git: commit", text: "The commit it came from, and whether the tree was clean." },
+        { at: "static_fake", text: "The calibration it ran against: here, a simulator's frozen copy." },
+        { at: "layout: initial", text: "The physical qubits the compiler chose." },
+        { at: "c: 00=", text: "What was measured." },
+      ],
+      callout: "One record per run: which code, which qubits, which calibration, which answer.",
     },
     // Pre-flight: compile a workload offline against a stored calibration snapshot of ibm_fez.
     ages: {
@@ -99,7 +116,12 @@ if (section) {
         plain("An age says when the provider dated a value, not how close the value is to the device's present"),
         plain("  behavior."),
       ],
-      callout: "Before anything runs: which qubits your program would use, and how old their hardware data is.",
+      notes: [
+        { at: "Pre-flight, compiled", text: "Compiled offline against a stored calibration snapshot. Nothing runs." },
+        { at: "Oldest:", text: "The oldest value on those qubits, and how old it is." },
+        { at: "qubit T2                2", text: "Every parameter group: its age at capture, and now." },
+      ],
+      callout: "Before anything runs: which qubits your program would use, and how old their calibration is.",
     },
   };
 
@@ -125,7 +147,12 @@ if (section) {
       hi: ["source", "logical circuit"],
       result: ["  tvd = 0.1125 [calculated]", "  hellinger_distance = 0.1047 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.0005 [statistical]"],
       resultHi: [2],
-      callout: "Someone edited the code. And the gap is far bigger than luck alone would give.",
+      notes: [
+        { at: "source: changed", text: "The workload file changed." },
+        { at: "logical circuit: changed", text: "So the circuit itself changed." },
+        { at: "Monte Carlo p", text: "Chance alone almost never produces a gap this large." },
+      ],
+      callout: "The code was edited, and the gap is far larger than chance alone would produce.",
     },
     qubits: {
       status: "partially_comparable",
@@ -140,6 +167,11 @@ if (section) {
       hardwareNote: true,
       result: ["  tvd = 0.031 [calculated]", "  hellinger_distance = 0.0362 [calculated]", "  sampling floor of tvd: p95 0.0401, Monte Carlo p = 0.204 [statistical]"],
       resultHi: [],
+      notes: [
+        { at: "compilation: changed", text: "A different transpiler seed…" },
+        { at: "physical footprint: changed", text: "…put the program on different physical qubits." },
+        { at: "hardware (footprint-scoped)", text: "So calibration is compared only on the qubits both runs share." },
+      ],
       callout: "Same code, different qubits. Qivot compares hardware data only for the qubits both runs used.",
     },
     chance: {
@@ -151,7 +183,12 @@ if (section) {
       hi: ["execution"],
       result: ["  tvd = 0.017 [calculated]", "  hellinger_distance = 0.0213 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]"],
       resultHi: [0, 2],
-      callout: "Only the random sampling differed, and the gap is well under what luck alone often produces.",
+      notes: [
+        { at: "source: unchanged", text: "Same code, same compiler, same qubits." },
+        { at: "execution: changed", text: "Only the sampling seed differs." },
+        { at: "Monte Carlo p", text: "A gap this size is common from chance alone." },
+      ],
+      callout: "Only the sampling seed differed, and the gap is well within what chance alone produces.",
     },
     missing: {
       status: "partially_comparable",
@@ -168,6 +205,10 @@ if (section) {
       candidateBackend: "-",
       result: ["  note: candidate run has no successful result"],
       resultHi: [0],
+      notes: [
+        { at: "compilation: unavailable", text: "The second run stopped before it compiled." },
+        { at: "result distribution: unavailable", text: "Qivot says what it can't compare, instead of guessing." },
+      ],
       callout: "The second run failed before it compiled. Qivot says what it can't compare instead of guessing.",
     },
   };
@@ -193,7 +234,7 @@ if (section) {
       ...(s.result.length > 1 ? [more] : []),
       muted("Full detail: rerun with --verbose. Machine-readable: --json."),
     ];
-    return { typed: "qivot compare 'latest~1' latest", lines, callout: s.callout };
+    return { typed: "qivot compare 'latest~1' latest", lines, notes: s.notes, callout: s.callout };
   }
 
   const buttons = [...section.querySelectorAll("[data-cmd]")];
@@ -231,31 +272,47 @@ if (section) {
     return el;
   }
 
-  function resetZoom() {
-    body.style.transform = "";
-    body.classList.remove("is-zoomed");
-  }
-
-  function showCallout(text, { small = false } = {}) {
+  function showCallout(text, { muted = false } = {}) {
     calloutText.textContent = text;
-    callout.hidden = false;
-    callout.classList.toggle("is-small", small);
+    callout.classList.toggle("is-muted", muted);
   }
 
-  function zoomTo(highlighted) {
-    if (!highlighted.length || mobile.matches || reducedMotion.matches) return;
-    const first = highlighted[0];
-    const last = highlighted[highlighted.length - 1];
-    const originY = (first.offsetTop + last.offsetTop + last.offsetHeight) / 2;
-    body.style.transformOrigin = `0 ${originY}px`;
-    body.classList.add("is-zoomed");
-    body.style.transform = `scale(${ZOOM})`;
+  // A note opens up directly under the line it explains, pushing the lines below it down, so it
+  // never covers output. It folds away again before the next one opens.
+  let note = null;
+
+  function hideNote() {
+    if (!note) return;
+    const el = note;
+    note = null;
+    el.classList.remove("is-visible");
+    setTimeout(() => el.remove(), NOTE_FADE_MS + 80);
+  }
+
+  function placeNote(line, text) {
+    const el = document.createElement("div");
+    el.className = "term-note";
+    el.textContent = text;
+    line.after(el);
+    void el.offsetHeight; // start the open transition from the closed state
+    el.classList.add("is-visible");
+    note = el;
+    // Keep the note in view when the output is taller than the window.
+    const overflow = line.offsetTop + line.offsetHeight + 72 - body.clientHeight;
+    if (overflow > body.scrollTop) body.scrollTop = overflow;
+  }
+
+  function focusLines(lines, targets) {
+    for (const el of lines) {
+      if (targets.includes(el)) el.dataset.hi = "";
+      else delete el.dataset.hi;
+    }
   }
 
   async function play(spec) {
     const my = ++token;
-    resetZoom();
-    callout.hidden = true;
+    hideNote();
+    showCallout("Running…", { muted: true });
     body.classList.add("is-clearing");
     if (!reducedMotion.matches) await wait(150, my);
     body.replaceChildren();
@@ -287,13 +344,24 @@ if (section) {
     body.classList.add("has-highlight");
     const highlighted = lines.filter((el) => el.hasAttribute("data-hi"));
     if (reducedMotion.matches) return showCallout(spec.callout);
-    await wait(ZOOM_DELAY_MS, my);
-    zoomTo(highlighted);
+
+    // Walk through the notes: light up one line, fade its note in, hold, fade out.
+    const steps = (spec.notes || [])
+      .map((step) => ({ ...step, target: lines.find((el) => el.textContent.includes(step.at)) }))
+      .filter((step) => step.target);
+    for (const [i, step] of steps.entries()) {
+      const { target } = step;
+      showCallout(`Step ${i + 1} of ${steps.length}`, { muted: true });
+      await wait(NOTE_DELAY_MS, my);
+      focusLines(lines, [target]);
+      placeNote(target, step.text);
+      live.textContent = step.text;
+      await wait(NOTE_MS, my);
+      hideNote();
+      await wait(NOTE_FADE_MS, my);
+    }
+    focusLines(lines, highlighted);
     showCallout(spec.callout);
-    await wait(HOLD_MS, my);
-    resetZoom();
-    body.classList.remove("has-highlight");
-    showCallout(spec.callout, { small: true });
   }
 
   // Guide people through the tour: once a command finishes, highlight the next one they haven't run
