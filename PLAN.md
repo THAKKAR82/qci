@@ -11,7 +11,8 @@ user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below)
 (stored intervals, with amendment e) is done (branch `feat/m1.6c-stored-intervals`; live
 check by the user passed 2026-12-25, ADR 0011 Findings). M1.6d (pre-flight, with amendment f)
 is done (branch `feat/m1.6d-preflight`; live check by the user passed 2026-12-25, ADR 0011
-Findings). Next: M1.6d-hub (snapshot ages in the interactive hub), then M1.6e.** Release 0.1.0 is frozen
+Findings). M1.6d-hub (snapshot ages in the interactive hub) is done (branch
+`feat/m1.6d-hub`; the user's manual check is pending). Next: M1.6e.** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1402,7 +1403,7 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       `--history-days 7`, seeds 7, 9 and a chosen seed; store hash unchanged, both seed 7 JSON
       outputs identical, every report states that nothing was executed; ADR 0011 Findings.)
 
-### M1.6d-hub acceptance criteria (approved 2026-12-25 with the user's changes; current)
+### M1.6d-hub acceptance criteria (approved 2026-12-25 with the user's changes; done)
 
 A small step after M1.6d and before M1.6e (user decision, 2026-12-25): offer `qivot snapshot
 ages` in the interactive hub (PR #10) for both footprint sources. Branch `feat/m1.6d-hub`
@@ -1410,38 +1411,40 @@ ages` in the interactive hub (PR #10) for both footprint sources. Branch `feat/m
 behavior: the hub calls the existing command. The criteria below were rewritten from the
 user's approval prompt of 2026-12-25, which takes precedence over the proposal.
 
-- [ ] "Calibration ages" is on the main menu, where it asks for a stored run or a new circuit,
+- [x] "Calibration ages" is on the main menu, where it asks for a stored run or a new circuit,
       then for the snapshot; and in the action menu of a snapshot chosen under "Snapshots",
       with that snapshot already chosen. Both entries share one flow.
-- [ ] A stored run is chosen with the existing run picker. A new circuit is a workload file,
+- [x] A stored run is chosen with the existing run picker. A new circuit is a workload file,
       with optional prompts for the transpiler seed, the optimization level and the
       entrypoint, defaulting as the command does. Both then offer the as-of time and the
       history days, where Enter accepts the command's default, and show the command's
       default text in the existing scrollable panel.
-- [ ] The hub calls the existing `snapshot ages` command function: no age, rule, text, JSON or
+- [x] The hub calls the existing `snapshot ages` command function: no age, rule, text, JSON or
       exit code is computed, reworded or changed, and nothing is stored (store bytes
       unchanged).
-- [ ] The snapshot picker labels each snapshot live or historical lookup, with its device and
+- [x] The snapshot picker labels each snapshot live or historical lookup, with its device and
       calibration date, newest calibration first. For a new circuit it lists only snapshots
       that can build a target and says how many were left out and why. When the per-snapshot
       menu was opened on a snapshot that cannot build a target, the hub says so before asking
       for a file.
-- [ ] Opening the picker reads no raw payload (`record_json`), checked by a test; the time to
-      open it on a synthetic store of 500 snapshots is measured and reported.
-- [ ] Before a workload file is run, the hub says that it runs that file's Python code on this
+- [x] Opening the picker reads no raw payload (`record_json`), checked by a test; the time to
+      open it on a synthetic store of 500 snapshots is measured and reported. (Measured
+      2026-12-25: 500 snapshots with the fixture's payload and measurements, 1.06 GB, 3.3
+      million measurement rows; 9 to 10 ms median, 42 ms on the first call, warm page cache.)
+- [x] Before a workload file is run, the hub says that it runs that file's Python code on this
       computer and that nothing is sent to IBM, and asks to confirm.
-- [ ] A wrong path, a bad as-of time, a bad number of days, a workload that does not load,
+- [x] A wrong path, a bad as-of time, a bad number of days, a workload that does not load,
       the missing `ibm` extra, or a run and snapshot from different devices shows the message
       and returns to the menu without a traceback.
-- [ ] When Qivot chooses the seed, the panel shows it, as the command prints it.
-- [ ] The existing key handling and neutral colors are used. Pseudo-terminal tests with real
+- [x] When Qivot chooses the seed, the panel shows it, as the command prints it.
+- [x] The existing key handling and neutral colors are used. Pseudo-terminal tests with real
       key bytes (as `tests/test_cli_terminal_keys.py`, skipped on Windows), on a store built in
       the test from the committed fixture and the pinned `fake_fez` run, cover both entry
       points, both choices, cancelling (Esc) at each prompt and picker, and Ctrl-C, with the
       terminal restored.
-- [ ] Direct command output, JSON, goldens, comparison IDs and stored records are unchanged; all
+- [x] Direct command output, JSON, goldens, comparison IDs and stored records are unchanged; all
       gates and the neutral-wording check pass.
-- [ ] `CHANGELOG.md` (Unreleased), `README.md`, `CLAUDE.md` and `PLAN.md` describe the new hub
+- [x] `CHANGELOG.md` (Unreleased), `README.md`, `CLAUDE.md` and `PLAN.md` describe the new hub
       entries.
 
 ### M1.6e acceptance criteria (proposed)
