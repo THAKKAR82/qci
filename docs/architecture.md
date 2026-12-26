@@ -499,8 +499,11 @@ qivot check FILE [--as-of TIME] [--json] [--verbose]
      value: usable = finite number in the file's unit (provider's empty unit = "");
        beyond = strictly above (any_above) or below (any_below) the limit
      age: usable = age_at_as_of; beyond = strictly more than older_than_hours
-     met if any beyond; not met if every matching resource is usable; otherwise not
-       evaluated, listing each resource without a usable value or age
+     met if any entry beyond; not met if every entry of every matching resource is usable;
+       otherwise not evaluated, listing each entry without a usable value or age
+     reported for every check with a usable entry: the largest value (any_above), smallest
+       (any_below) or oldest age, with every resource holding it; counts are of distinct
+       resources
   4. exit 3 if any met, else 4 if any not evaluated, else 0
 ```
 

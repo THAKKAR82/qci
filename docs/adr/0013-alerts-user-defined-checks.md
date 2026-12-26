@@ -555,6 +555,9 @@ insert-only table.
 covers it). Unknown keys, missing keys, wrong types and duplicate check names are usage
 errors (exit 2), reported with the key and the check name, before the store is opened. The
 file starts with `schema = "qivot.checks.1"`. Every limit is a required key with no default.
+A check's `name` starts with a letter or a digit, holds only letters, digits, `.`, `_` and
+`-`, and has at most 64 characters, so that the summary lines (`1 met: a, b`) stay
+unambiguous (added in M2a, 2026-12-26).
 Ages and spacings are whole hours (`*_hours`), 0 or more; where the user wants no limit,
 the value is the string `"no_limit"`, written out, never implied by a missing key. Every
 number must be finite (amendment b, 2026-12-26): `nan`, `inf` and `-inf`, which TOML allows,
@@ -677,7 +680,10 @@ not be evaluated, so both outputs state it first (decided 2026-12-26):
 
 - The **first lines of the text output**, before anything else, give the count and the names
   for each outcome, one line each: `1 met: ghz-probability`, `0 not met`, `2 could not be
-  evaluated: cz-error, t1-age`. These lines are printed for every exit code.
+  evaluated: cz-error, t1-age`. These lines are printed whenever the file was evaluated
+  (exit 0, 3 and 4). With exit 2 (an invalid file or `--as-of`) or exit 1 (a damaged
+  store), nothing is evaluated: stdout is empty and the error goes to stderr (corrected in
+  M2a, 2026-12-26; the earlier text said "for every exit code").
 - The **JSON** has a top-level `summary` object with `met`, `not_met` and `not_evaluated`,
   each `{"count": N, "checks": [names in file order]}`, so a script reads both facts from
   one field: `summary.not_evaluated.count`.
@@ -696,6 +702,21 @@ method version: the candidates' and the group's values (`calculated`), the rule'
 `alarm` or `healthy`, checked by a test. ("False alarm" is the design's word, in docs only;
 the output says "the chance with nothing changed" and "the stated rate".) The output never
 says what produced a difference and never proposes a value of n, k, the shift or a rate.
+
+**Calibration output (M2a, 2026-12-26).** Every evaluated calibration check prints the
+hardware it watches: the footprint run, its backend and, for a fake, the device it is mapped
+to, and the qubits of each matching resource (`gate_error of cz on (0,1) (1,2)`, or `T1 of
+qubits 0, 1, 2`); with more than 12, the default text prints the first 12 in sorted order and
+how many more `--verbose` lists. Whatever the outcome, it prints the figure on the watched
+side: the largest value for `any_above`, the smallest for `any_below`, or the oldest age with
+its provider date, each with every resource holding it. When some matching resources have no
+usable value or age, the figure is labeled as covering only those that have one. With "met",
+every resource beyond the limit is listed as well, unless it is the only one, whose value the
+figure already states. The figure is stated as a number, never called close, near or safe.
+`--verbose` lists every matching resource with its value, date and age; JSON gives the same
+facts in `watched_resources`, `extreme` and `readings`. Counts labeled as resources count
+distinct resources: a resource the provider reports twice has two readings, is "not met" only
+if every entry is usable, and is "met" if any entry is beyond the limit.
 
 **Limitations, emitted with every evaluation** (in JSON, and in text with `--verbose`):
 
@@ -768,7 +789,8 @@ takes the newest eligible run, then repeatedly the newest eligible run created a
 **Calibration checks** use the device's snapshot with the newest live capture at or before
 `as_of`. Capturing identical content adds a capture to the existing snapshot (ADR 0005), so
 that time is when Qivot last read the device. If it is older than `snapshot_max_age_hours`,
-the check is not evaluated. Two snapshots with the same newest live capture time are ordered
+the check is not evaluated; the JSON still names that snapshot and its age, as the reason
+refers to them, but none of its values is used (recorded in M2a, 2026-12-26). Two snapshots with the same newest live capture time are ordered
 by snapshot ID, the larger first.
 
 **Calibration checks do not read measurement history (amendment f, 2026-12-26).** They reuse

@@ -1704,6 +1704,13 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   refactored or re-decomposed circuit with the same observable, is not checkable in M2. A
   later design would state what makes the observable comparable across circuits and how
   the user declares it. Not scheduled.
+- A store file that is not SQLite at all (added 2026-12-26 by the user, from the M2a
+  report): every read-only command (`qivot runs`, `qivot show`, `qivot compare`,
+  `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`,
+  `qivot snapshot compare-run`, `qivot snapshot ages`, `qivot check`, and `qivot doctor`'s
+  store check) prints a raw SQLAlchemy traceback ("file is not a database") instead of a
+  `DamagedStoreError` and exit 1. Damage to a SQLite store (missing tables or version rows)
+  is already reported cleanly. Not fixed in M2a.
 - Old-goal wording outside the docs (added 2026-12-26 by the user, after the vision update):
   replace "execution intelligence" in `pyproject.toml` (`description`) and in the docstring
   of `src/qivot/__init__.py` at the next version bump, since the description is part of the

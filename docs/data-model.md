@@ -348,13 +348,19 @@ one file at `as_of`, and is never persisted (rule 8).
 - `checks` (`CheckResult`): the outcome, the method (`qivot.check.calibration_value` or
   `qivot.check.calibration_age`, version 1), the condition in the file's terms, the file's
   keys, `snapshot` (`CheckSnapshot`: the snapshot with the newest live capture at or before
-  `as_of`, and `capture_to_as_of`, a `calculated` `Metric` in seconds), `footprint`
-  (`CheckFootprint`: the run, its qubits and distinct operations), `readings` (one
-  `ResourceReading` per matching resource: the provider's value and unit, its date and
-  `age_at_as_of` from the ages report, and `beyond_limit`, null with `unusable_reason` when
-  the resource has no usable value or age), the counts, `reasons` when the check could not
-  be evaluated, and `available` (the footprint's operations and parameters) when nothing
-  matched.
+  `as_of`, and `capture_to_as_of`, a `calculated` `Metric` in seconds; set also when the
+  snapshot is older than its limit and not used), `footprint` (`CheckFootprint`: the run, its
+  backend, its qubits and distinct operations, and for a fake the mapped device and the
+  mapping list), `watched_resources` (the qubits of every matching resource), `readings` (one
+  `ResourceReading` per provider entry of a matching resource: the provider's value and unit,
+  its date and `age_at_as_of` from the ages report, and `beyond_limit`, null with
+  `unusable_reason` when the entry has no usable value or age), the counts of distinct
+  resources (`matching_resources`, `beyond_limit`, `within_limit`, `without_usable`),
+  `extreme` (`ReportedExtreme`: the largest value for `any_above`, the smallest for
+  `any_below`, or the oldest age with its date, every resource holding it, and whether it
+  covers all matching resources or only those with a usable value; null when none has one),
+  `reasons` when the check could not be evaluated, and `available` (the footprint's
+  operations and parameters) when nothing matched.
 - `limitations`: ADR 0013 limitations 1, 5, 7 and 8, the ones that apply to calibration
   checks.
 

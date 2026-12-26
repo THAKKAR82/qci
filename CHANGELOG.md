@@ -25,7 +25,10 @@ the package version; an entry names any of them that change.
   is never "not met". New exit codes, used by this command only: 3 (a condition met) and 4
   (none met, one or more not evaluated); 0, 2 (invalid file, every error naming the check and
   the key) and 1 (damaged store) keep their meaning. The first three lines of the text, and
-  the JSON `summary`, give the count and names of each outcome. Read-only, offline, works
+  the JSON `summary`, give the count and names of each outcome. Every evaluated check prints
+  the hardware it watches (the footprint run, its backend and the qubits of each matching
+  resource) and, whatever the outcome, the largest value (`any_above`), the smallest
+  (`any_below`) or the oldest age with every resource holding it. Read-only, offline, works
   without the `ibm` extra, never stored, and sends no notification. `kind = "observable"` is
   refused with exit 2 until M2c. New identifiers: file schema `qivot.checks.1`, policy
   `qivot.check.v1`, methods `qivot.check.calibration_value` and
