@@ -1465,6 +1465,9 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   under exact comparison nearly every re-measured continuous value counts as changed
   (M1.4c, 2026-10-16). Now scheduled in R1b (ADR 0009 section 6).
 - A Hellinger sampling floor.
+- A device filter for the hub's "Calibration ages" snapshot picker (added 2026-12-25 by the
+  user after M1.6d-hub): with several hundred stored snapshots, choose a device first or
+  filter the list by device. Unscheduled.
 - qivot-pqc (added 2026-12-25): a separate add-on, not part of the `qivot` package, that
   records which key exchange a server actually negotiates with several client profiles,
   compares two such records, and reports a silent fallback from a post-quantum to a
