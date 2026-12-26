@@ -270,6 +270,16 @@ keys and Enter to run a workload, browse saved runs and snapshots, compare runs,
 snapshot. Choose a saved record to view details, see its JSON, or open related actions. The hub
 asks for confirmation before executing a workload, capturing calibration, or exporting a fixture.
 
+"Calibration ages", on the main menu and in the menu of a chosen snapshot, runs
+`qivot snapshot ages` for a stored run or for a new circuit (a workload file, with an optional
+transpiler seed, optimization level and entrypoint). The snapshot picker marks each snapshot
+live or historical lookup, with its device and calibration date, newest first; for a new
+circuit it lists only live snapshots, since historical lookups hold no configuration to build
+a target from, and says how many it left out. The as-of time and the history days default as
+the command does when you press Enter. Before a workload file is run, the hub says that it
+runs that file's Python code on this computer and that nothing is sent to IBM; when Qivot
+chooses the seed, the report shows it. Esc cancels at any prompt or picker.
+
 In a terminal, `qivot compare` without arguments opens the run picker. The comparison shows
 the baseline and candidate side by side and marks differing fields with `*`; changed text is
 also shown in blue (baseline) and magenta (candidate). It lists every limitation of the

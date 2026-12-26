@@ -58,6 +58,18 @@ the package version; an entry names any of them that change.
   `qivot browse` outside a terminal prints a note and exits 1. Direct command output, JSON,
   goldens, `ComparisonPolicy.version`, `ENGINE_VERSION`, comparison IDs and both store
   schemas are unchanged.
+- "Calibration ages" in the interactive hub (M1.6d-hub), on the main menu and in the menu of
+  a chosen snapshot: `qivot snapshot ages` for a stored run or for a new circuit (a workload
+  file, with optional transpiler seed, optimization level and entrypoint), then the as-of time
+  and the history days, with the command's defaults on Enter. The hub calls the existing
+  command and shows its default text; output, JSON and exit codes are unchanged. The snapshot
+  picker labels each snapshot live or historical lookup with its device and calibration date,
+  newest first, and for a new circuit leaves out and counts historical lookups, which hold no
+  configuration to build a target from. It reads list columns only, never a raw payload
+  (`SnapshotListItem` gains `source`, read from the existing column; no schema change).
+  Before a workload file is run, the hub says that it runs the file's Python code on this
+  computer and that nothing is sent to IBM, and asks to confirm. Esc cancels at every prompt
+  (`InteractiveUI.prompt` returns an empty string, not None, for Enter on an empty line).
 
 ### Changed
 

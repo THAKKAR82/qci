@@ -36,7 +36,9 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 
 `qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
 terminal (`browse` exits 1 without one); in a terminal, `qivot compare` without selectors
-opens its run picker. The hub calls the commands above and adds no behavior of its own.
+opens its run picker. The hub calls the commands above and adds no behavior of its own. Its
+"Calibration ages" entry (main menu and per-snapshot menu, M1.6d-hub) runs `snapshot ages` for a
+stored run or a workload file; its snapshot picker reads list items only, never `record_json`.
 
 `<RUN>` and `<SNAPSHOT>` are selectors (ADR 0009, section 5): a full ID, a unique ID prefix of
 8 or more characters, or `[BACKEND:]latest[~N]` (`BACKEND:` is required for snapshots, which
