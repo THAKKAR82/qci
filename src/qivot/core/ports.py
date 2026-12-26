@@ -12,8 +12,15 @@ from typing import Protocol
 
 from pydantic import JsonValue
 
+from qivot.domain.ages import PreflightTarget
 from qivot.domain.backend import Backend, BackendSnapshot, SnapshotSource
-from qivot.domain.circuit import CircuitSummary, CompilationRecord, CompileConfig
+from qivot.domain.circuit import (
+    CircuitSummary,
+    CompilationRecord,
+    CompileConfig,
+    CompilerInfo,
+    Layout,
+)
 from qivot.domain.comparison import FootprintCalibration
 from qivot.domain.execution import ExecutionConfig, ExecutionResult
 from qivot.domain.provenance import WorkloadSource
@@ -272,6 +279,41 @@ class FootprintAgeSupport:
     exclusions."""
     measurement_resources: MeasurementResourceIndex
     """Maps footprint resources to stored measurement resources, for the stored history."""
+
+
+@dataclass(frozen=True)
+class PreflightOutput:
+    """One offline compilation of a workload against a target built from a stored snapshot."""
+
+    transpiled: CircuitSummary
+    layout: Layout | None
+    compiler: CompilerInfo
+
+
+class PreflightCompiler(Protocol):
+    """One provider's pre-flight compilation (ADR 0011, section 7): it loads a workload and
+    compiles it, offline, against a target built from a stored snapshot's configuration and
+    properties. No network, no account, nothing executed or stored."""
+
+    @property
+    def loader(self) -> WorkloadLoader: ...
+
+    @property
+    def target(self) -> PreflightTarget:
+        """How the target is built: the builder, its fixed options, and the provider stages
+        that are not applied."""
+        ...
+
+    def packages(self) -> dict[str, str | None]:
+        """Installed versions of the provider packages that build the target and compile."""
+        ...
+
+    def compile(
+        self, workload: LoadedWorkload, snapshot: CalibrationSnapshot, config: CompileConfig
+    ) -> PreflightOutput:
+        """Raises ``PreflightCompilationError`` when the payloads cannot be decoded, the
+        target cannot be built, or the transpiler raises."""
+        ...
 
 
 @dataclass(frozen=True)

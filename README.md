@@ -213,7 +213,12 @@ record in the same store as your runs. Snapshots are read-only: nothing runs on 
   snapshots of that device in your store, each labeled as an upper bound on the provider's
   interval (a re-measurement between two stored snapshots is not seen). `--history-days N`
   reads only snapshots calibrated in the N days before the as-of time; the window used is
-  always shown.
+  always shown. With `--workload PATH` instead of `--footprint-run` (pre-flight, needs the
+  `ibm` extra), the footprint comes from compiling the workload once, offline, against a
+  target built from the snapshot's own stored configuration and error rates; nothing is
+  executed or stored. The report gives the qubits chosen, the transpiler seed (chosen and
+  printed when you give none) and the optimization level. Another seed, a later calibration or
+  the provider's own compilation can choose other qubits.
 
 Fakes and simulators cannot be captured, a parameter whose unit differs between the two sides
 is not compared, and units are never converted.
@@ -244,6 +249,7 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
 | `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot, beside stored intervals (`--as-of TIME`, `--history-days N`, `--verbose`, `--json`). Unreleased, on `main`. | no |
+| `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Unreleased, on `main`. | yes |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
 | `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Unreleased, on `main`. | no |
 | `qivot where` | Print the path of the store file in use. | no |

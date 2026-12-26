@@ -14,6 +14,7 @@ EXTRA_COMMANDS = (
     "qivot snapshot capture",
     "qivot snapshot backfill",
     "qivot snapshot export",
+    "qivot snapshot ages --workload",
 )
 """The commands that need the extra; every other command works without it."""
 

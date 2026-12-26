@@ -479,8 +479,9 @@ Requirements and rules for B:
   that was not applied: "Not applied: the translation stage plugin ibm_dynamic_circuits, which
   the provider's runtime backends name; the plain target was used, as qivot run uses for a
   fake backend." (the plugin and its wording come from the adapter). When Qivot chose the seed
-  it adds: "No transpiler seed was given, so Qivot chose S. Pass --seed-transpiler S to repeat
-  this compilation."
+  it adds: "No transpiler seed was given, so Qivot chose S. Use --seed-transpiler S to repeat
+  this compilation." (M1.6d: "Use" replaces the proposal's "Pass", which the word check of
+  section 9 refuses.)
 - **Default text (amendment f).** Right after the "Oldest" line, the summary gives the chosen
   qubits, the two-qubit gate count, the transpiler seed with its source and the optimization
   level, says that nothing was executed, and says that another seed can choose other qubits.
@@ -755,6 +756,45 @@ the window hint above. Not run with `--verbose`.
   the implementation against the study's analysis, not an independent measurement.
 
 No calibration value is recorded here: only dates, intervals, counts and the store hash.
+
+### M1.6d implementation (2026-12-25)
+
+Built on the branch `feat/m1.6d-preflight`, with amendment f. Checked against the installed
+`qiskit` 2.6.3 and `qiskit-ibm-runtime` 0.50.1 (the facts above were checked against 2.5.2 and
+0.50.0); no store was opened and no network was used. Choices made where section 7 left room,
+none changing a decision above:
+
+- **Redacted entries.** The stored configuration carries `{"$redacted": "key"}` in place of
+  `url` (ADR 0005, section 4). `from_jsonable` is a strict inverse of `to_jsonable` and refuses
+  that tag, so the adapter first omits every mapping entry whose value is a redaction tag; the
+  original is not stored and the converter does not read it. A redaction tag inside a list
+  would still be refused (exit 1).
+- **The compilation.** `transpile(circuit, target=..., optimization_level=...,
+  seed_transpiler=...)`, `qivot run`'s call with `target=` in place of `backend=`. On the
+  committed fixture, the GHZ-star workload with seed 7 at level 2 chooses qubits 136, 141, 142,
+  143 and 144, with 7 two-qubit gates; seed 9 chooses others.
+- **Options pinned.** On the fixture, `include_fractional_gates` and `filter_faulty` give the
+  same target (the fixture has no fractional gate and no non-operational gate or qubit). On
+  copies built in the test, an added `rzz` is dropped and a `cz` marked `operational=0` is
+  filtered. A static circuit compiles to the same OpenQASM 3 with and without
+  `translation_method="ibm_dynamic_circuits"` (GHZ-star and Bell, seeds 7 and 9). A target
+  rebuilt from `fake_fez`'s own payloads, through `to_jsonable` and `from_jsonable`, gives the
+  same OpenQASM 3 and layout as `qivot run`'s compilation for `fake_fez` (seeds 1, 7, 9, 42).
+- **What is recorded.** `FootprintCompilationSource` keeps the workload source, the compile
+  configuration and seed source, the package versions, the target builder with its options and
+  the stages not applied, and of the transpiled circuit its OpenQASM 3 SHA-256, depth,
+  two-qubit gate count and operation counts, not its text. `age_report_id` hashes this source
+  without the workload's local path, so the same file gives the same ID wherever it is.
+- **Without configuration** nothing is compiled: `transpiled` is null, the reason is the one of
+  section 7, and the compilation note is absent, since no qubits were chosen. The workload is
+  still loaded, so a workload that does not load exits 2 either way.
+- **Dynamic circuits** compile (control flow is kept in the target) and get the footprint's
+  `unsupported_dynamic` status with its reason; the compilation line then says "no footprint"
+  instead of a qubit list and a gate count, which would count top-level gates only.
+- **The chosen seed** is drawn with `secrets.randbelow(2**31)` and also printed on stderr, so
+  it is visible with `--json`.
+- **The run form is unchanged.** Its JSON, its `age_report_id` and its goldens are unchanged;
+  the shared parts of the report were moved into helpers used by both sources.
 
 ## Decisions of 2026-12-25
 

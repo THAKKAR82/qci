@@ -43,3 +43,49 @@ def to_jsonable(value: Any) -> JsonValue:
     if callable(item_method) and type(value).__module__ == "numpy":
         return to_jsonable(item_method())
     raise TypeError(f"cannot losslessly convert {type(value).__module__}.{type(value).__name__}")
+
+
+_FLOATS = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _tag(value: dict[str, Any]) -> str | None:
+    """The tag of a one-key mapping whose key starts with ``$``, the shape of every
+    ``to_jsonable`` tag. A provider mapping of that shape is read as a tag too, and raises
+    when the tag is unknown, so it is never decoded silently."""
+    if len(value) == 1:
+        (key,) = value
+        if key.startswith("$"):
+            return key
+    return None
+
+
+def from_jsonable(value: Any) -> Any:
+    """The inverse of ``to_jsonable``: decodes ``$datetime``, ``$complex`` and ``$float``
+    tags, recursively. Lists stay lists. Raises ``ValueError`` on an unknown or malformed
+    tag: nothing is guessed."""
+    if isinstance(value, list):
+        return [from_jsonable(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    tag = _tag(value)
+    if tag is None:
+        return {key: from_jsonable(item) for key, item in value.items()}
+    payload = value[tag]
+    if tag == "$datetime" and isinstance(payload, str):
+        try:
+            return datetime.fromisoformat(payload)
+        except ValueError as exc:
+            raise ValueError(f"malformed $datetime tag: {payload!r}") from exc
+    if tag == "$complex" and isinstance(payload, list) and len(payload) == 2:
+        real, imag = (from_jsonable(part) for part in payload)
+        if all(_is_number(part) for part in (real, imag)):
+            return complex(real, imag)
+    if tag == "$float" and isinstance(payload, str) and payload in _FLOATS:
+        return _FLOATS[payload]
+    if tag in ("$datetime", "$complex", "$float"):
+        raise ValueError(f"malformed {tag} tag: {payload!r}")
+    raise ValueError(f"unknown tag {tag!r}")

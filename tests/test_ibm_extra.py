@@ -150,6 +150,7 @@ EXTRA_COMMANDS: list[list[str]] = [
     ["snapshot", "capture", "--backend", "ibm_fez"],
     ["snapshot", "backfill", "--backend", "ibm_fez", "--days", "1"],
     ["snapshot", "export", "FEZ-A", "--fixture", "exported.json"],
+    ["snapshot", "ages", "FEZ-A", "--workload", str(BELL), "--seed", "7"],
 ]
 
 

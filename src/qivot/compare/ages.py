@@ -28,6 +28,7 @@ from qivot.domain.ages import (
     CaptureAgeUnavailable,
     ExcludedEntry,
     FootprintAgeReport,
+    FootprintCompilationSource,
     FootprintRunSource,
     OldestAge,
     OldestOverall,
@@ -38,6 +39,7 @@ from qivot.domain.comparison import (
     CalibrationValue,
     FootprintCalibration,
     FootprintStatus,
+    PhysicalFootprint,
     ResourceKind,
 )
 from qivot.domain.metric import EvidenceKind, Metric
@@ -76,6 +78,9 @@ PRESENCE_NOT_CHECKED = (
     "D28), so the footprint's qubits and gates were not looked up in the device"
 )
 NO_ENTRIES = "the footprint has no calibration value that is in scope for ages"
+NO_CONFIGURATION_REASON = (
+    "this snapshot has no configuration (historical lookup, D28); a target cannot be built from it"
+)
 
 AGE_AT_CAPTURE_METHOD = "first live captured_at minus measured_at"
 AGE_AT_AS_OF_METHOD = "as_of minus measured_at"
@@ -391,24 +396,7 @@ def footprint_ages(
     backend, bs = run.backend, run.backend_snapshot
     support = support_for(snapshot.provider)
     recorded = support.devices.recorded_device(bs) if support and bs else (None, None)
-    notes: list[str] = []
-    capture_reason: str | None = None
-    if first_live is None:
-        capture_reason = LOOKUP_ONLY_REASON
-        if side.lookup_captures:
-            notes.append(LOOKUP_NOTE)
-    else:
-        if as_of < first_live:
-            notes.append(
-                f"as of {stamp(as_of)} is before this snapshot's first live capture "
-                f"({stamp(first_live)}): ages as of describe a document Qivot had not read at "
-                "that time"
-            )
-    if snapshot.calibrated_at is not None and as_of < snapshot.calibrated_at:
-        notes.append(
-            f"as of {stamp(as_of)} is before this snapshot's calibrated_at "
-            f"({stamp(snapshot.calibrated_at)}): the document was not yet stamped at that time"
-        )
+    notes, capture_reason = _timing_notes(side, snapshot, as_of)
 
     def report(
         status: AgeReportStatus,
@@ -420,15 +408,9 @@ def footprint_ages(
         split: _Split | None = None,
         groups: Sequence[AgeGroup] = (),
     ) -> FootprintAgeReport:
-        return FootprintAgeReport(
-            age_report_id=age_report_id(snapshot.snapshot_id, run.run_id, as_of),
-            method_version=FOOTPRINT_AGES_METHOD_VERSION,
-            status=status,
-            reason=reason,
-            as_of=as_of,
-            as_of_source=as_of_source,
-            snapshot=side,
-            footprint_source=FootprintRunSource(
+        return _assemble(
+            report_id=age_report_id(snapshot.snapshot_id, run.run_id, as_of),
+            source=FootprintRunSource(
                 run_id=run.run_id,
                 provider=backend.provider if backend else None,
                 backend_name=backend.name if backend else None,
@@ -437,26 +419,18 @@ def footprint_ages(
                 recorded_device=recorded[0],
                 device_mapping=mapping,
             ),
-            presence_checked=presence_checked,
-            missing_resources=list(missing),
+            status=status,
+            reason=reason,
+            as_of=as_of,
+            as_of_source=as_of_source,
+            side=side,
             footprint=footprint,
-            capture_to_as_of=None
-            if first_live is None
-            else _seconds(
-                "capture_to_as_of", "as_of minus first live captured_at", as_of, first_live
-            ),
-            age_at_capture_unavailable_reason=capture_reason,
-            groups=list(groups),
-            oldest_overall=oldest_overall(groups),
-            excluded=sorted(split.excluded, key=_excluded_key) if split else [],
-            unavailable_resources=sorted(
-                split.unavailable,
-                key=lambda u: (u.resource_kind.value, u.operation or "", u.qubits),
-            )
-            if split
-            else [],
+            capture_reason=capture_reason,
             notes=notes,
-            limitations=LIMITATIONS,
+            presence_checked=presence_checked,
+            missing=missing,
+            split=split,
+            groups=groups,
         )
 
     # 1. The run must name a backend of the snapshot's provider.
@@ -547,6 +521,58 @@ def footprint_ages(
             notes.append(PRESENCE_NOT_CHECKED)
 
     # 5. Ages.
+    status, reason, split, groups = _select_ages(
+        snapshot, qubits, operations, support, first_live, as_of
+    )
+    return report(
+        status,
+        reason,
+        mapping=mapping,
+        presence_checked=presence_checked,
+        split=split,
+        groups=groups,
+    )
+
+
+# --- shared by both footprint sources --------------------------------------------------------
+
+
+def _timing_notes(
+    side: AgeSnapshotSide, snapshot: CalibrationSnapshot, as_of: datetime
+) -> tuple[list[str], str | None]:
+    """Notes on how ``as_of`` relates to the snapshot's times, and the report-level reason
+    when there is no age at capture."""
+    first_live = side.first_live_capture_at
+    notes: list[str] = []
+    capture_reason: str | None = None
+    if first_live is None:
+        capture_reason = LOOKUP_ONLY_REASON
+        if side.lookup_captures:
+            notes.append(LOOKUP_NOTE)
+    else:
+        if as_of < first_live:
+            notes.append(
+                f"as of {stamp(as_of)} is before this snapshot's first live capture "
+                f"({stamp(first_live)}): ages as of describe a document Qivot had not read at "
+                "that time"
+            )
+    if snapshot.calibrated_at is not None and as_of < snapshot.calibrated_at:
+        notes.append(
+            f"as of {stamp(as_of)} is before this snapshot's calibrated_at "
+            f"({stamp(snapshot.calibrated_at)}): the document was not yet stamped at that time"
+        )
+    return notes, capture_reason
+
+
+def _select_ages(
+    snapshot: CalibrationSnapshot,
+    qubits: Sequence[int],
+    operations: Sequence[tuple[str, tuple[int, ...]]],
+    support: FootprintAgeSupport,
+    first_live: datetime | None,
+    as_of: datetime,
+) -> tuple[AgeReportStatus, str | None, _Split, list[AgeGroup]]:
+    """The groups of an available footprint's calibration in the snapshot, and the status."""
     view = support.resources.backend_snapshot(snapshot)
     split = split_calibration(
         support.reader.select(view, qubits, operations), support, first_live, as_of
@@ -563,19 +589,162 @@ def footprint_ages(
         key=lambda g: (g.resource_kind.value, g.operation or "", g.parameter),
     )
     if not groups:
-        status = AgeReportStatus.UNAVAILABLE
-        reason: str | None = NO_ENTRIES
-    else:
-        gaps = split.unavailable or any(
-            g.not_reported or g.with_age_at_as_of < len(g.entries) for g in groups
-        )
-        status = AgeReportStatus.PARTIAL if gaps else AgeReportStatus.COMPLETE
-        reason = None
-    return report(
-        status,
-        reason,
-        mapping=mapping,
-        presence_checked=presence_checked,
-        split=split,
-        groups=groups,
+        return AgeReportStatus.UNAVAILABLE, NO_ENTRIES, split, groups
+    gaps = split.unavailable or any(
+        g.not_reported or g.with_age_at_as_of < len(g.entries) for g in groups
     )
+    status = AgeReportStatus.PARTIAL if gaps else AgeReportStatus.COMPLETE
+    return status, None, split, groups
+
+
+def _assemble(
+    *,
+    report_id: str,
+    source: FootprintRunSource | FootprintCompilationSource,
+    status: AgeReportStatus,
+    reason: str | None,
+    as_of: datetime,
+    as_of_source: AsOfSource,
+    side: AgeSnapshotSide,
+    footprint: PhysicalFootprint,
+    capture_reason: str | None,
+    notes: list[str],
+    presence_checked: bool = False,
+    missing: Sequence[str] = (),
+    split: _Split | None = None,
+    groups: Sequence[AgeGroup] = (),
+) -> FootprintAgeReport:
+    first_live = side.first_live_capture_at
+    return FootprintAgeReport(
+        age_report_id=report_id,
+        method_version=FOOTPRINT_AGES_METHOD_VERSION,
+        status=status,
+        reason=reason,
+        as_of=as_of,
+        as_of_source=as_of_source,
+        snapshot=side,
+        footprint_source=source,
+        presence_checked=presence_checked,
+        missing_resources=list(missing),
+        footprint=footprint,
+        capture_to_as_of=None
+        if first_live is None
+        else _seconds("capture_to_as_of", "as_of minus first live captured_at", as_of, first_live),
+        age_at_capture_unavailable_reason=capture_reason,
+        groups=list(groups),
+        oldest_overall=oldest_overall(groups),
+        excluded=sorted(split.excluded, key=_excluded_key) if split else [],
+        unavailable_resources=sorted(
+            split.unavailable,
+            key=lambda u: (u.resource_kind.value, u.operation or "", u.qubits),
+        )
+        if split
+        else [],
+        notes=notes,
+        limitations=LIMITATIONS,
+    )
+
+
+# --- pre-flight: a footprint from one offline compilation (M1.6d) ---------------------------
+
+
+def preflight_report_id(
+    snapshot_id: str, source: FootprintCompilationSource, as_of: datetime
+) -> str:
+    """Like ``age_report_id``, over the compilation source without the workload's local path,
+    so the same file, settings and versions give the same ID wherever the file is."""
+    return hash_json(
+        {
+            "as_of": as_of.isoformat(),
+            "footprint_source": source.model_dump(
+                mode="json", exclude={"workload": {"source_path"}}
+            ),
+            "method_version": FOOTPRINT_AGES_METHOD_VERSION,
+            "snapshot_id": snapshot_id,
+        }
+    )
+
+
+def compilation_notes(source: FootprintCompilationSource) -> list[str]:
+    """The compilation note of ADR 0011 section 7 with the stages not applied (amendment f),
+    and the chosen-seed note when Qivot chose the seed. None without a compilation."""
+    transpiled = source.transpiled
+    if transpiled is None:
+        return []
+    seed = source.compile_config.seed_transpiler
+    note = (
+        "These qubits were chosen by one offline compilation against this snapshot's "
+        f"configuration and error rates, with transpiler seed {seed} and optimization level "
+        f"{source.compile_config.optimization_level}, using {transpiled.compiler.name} "
+        f"{transpiled.compiler.version}. A later compilation, by Qivot or by the provider's "
+        "service, with other seeds, settings, software versions or calibration, can choose "
+        "other qubits. Nothing was executed."
+    )
+    if source.target.stages_not_applied:
+        note += f" Not applied: {'; '.join(source.target.stages_not_applied)}."
+    notes = [note]
+    if source.seed_transpiler_source == "chosen":
+        notes.append(
+            f"No transpiler seed was given, so Qivot chose {seed}. Use --seed-transpiler "
+            f"{seed} to repeat this compilation."
+        )
+    return notes
+
+
+def preflight_ages(
+    source: FootprintCompilationSource,
+    footprint: PhysicalFootprint,
+    snapshot: CalibrationSnapshot,
+    captures: Sequence[SnapshotCapture],
+    as_of: datetime,
+    as_of_source: AsOfSource,
+    support: FootprintAgeSupport | None,
+) -> FootprintAgeReport:
+    """The ages report for a pre-flight footprint, compiled against a target built from
+    ``snapshot`` itself, so the device is the snapshot's and no presence check is needed.
+    ``source.transpiled`` is None when no target could be built: the snapshot has no
+    configuration (section 7)."""
+    side = snapshot_side(snapshot, captures)
+    first_live = side.first_live_capture_at
+    notes, capture_reason = _timing_notes(side, snapshot, as_of)
+    notes = compilation_notes(source) + notes
+
+    def report(
+        status: AgeReportStatus,
+        reason: str | None = None,
+        split: _Split | None = None,
+        groups: Sequence[AgeGroup] = (),
+    ) -> FootprintAgeReport:
+        return _assemble(
+            report_id=preflight_report_id(snapshot.snapshot_id, source, as_of),
+            source=source,
+            status=status,
+            reason=reason,
+            as_of=as_of,
+            as_of_source=as_of_source,
+            side=side,
+            footprint=footprint,
+            capture_reason=capture_reason,
+            notes=notes,
+            split=split,
+            groups=groups,
+        )
+
+    if support is None:
+        return report(
+            AgeReportStatus.UNAVAILABLE,
+            f"no footprint age support for provider {snapshot.provider!r}",
+        )
+    if source.transpiled is None:
+        return report(AgeReportStatus.UNAVAILABLE, NO_CONFIGURATION_REASON)
+    if footprint.status is not FootprintStatus.AVAILABLE:
+        return report(
+            AgeReportStatus.UNAVAILABLE,
+            f"footprint of the pre-flight compilation {footprint.status.value}: {footprint.reason}",
+        )
+    qubits = sorted(set(footprint.qubits))
+    operations = sorted({(op.name, op.qubits) for op in footprint.operations})
+    status, reason, split, groups = _select_ages(
+        snapshot, qubits, operations, support, first_live, as_of
+    )
+    return report(status, reason, split, groups)

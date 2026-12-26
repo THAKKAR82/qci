@@ -12,14 +12,20 @@ from pydantic import AwareDatetime, Field, NonNegativeInt, PositiveInt
 
 from qivot.domain.backend import SnapshotSource
 from qivot.domain.base import DomainModel
+from qivot.domain.circuit import CompileConfig, CompilerInfo
 from qivot.domain.comparison import PhysicalFootprint, ResourceKind
 from qivot.domain.metric import Metric
+from qivot.domain.provenance import WorkloadSource
 from qivot.domain.snapshot import DeviceMapping
 
 FOOTPRINT_AGES_METHOD_VERSION = "qivot.footprint_ages.1"
 """Covers the age definitions, the exclusion list, the status rules, the median definition and
 the stored-interval rules with their minimum of 4 dates (ADR 0011, section 8). Hashed into
 ``age_report_id``."""
+
+PREFLIGHT_METHOD_VERSION = "qivot.footprint_ages.preflight.1"
+"""Covers the target-building options and the compilation rules of a pre-flight footprint
+(ADR 0011, section 7, with amendment f). Recorded in ``FootprintCompilationSource``."""
 
 MINIMUM_DATES = 4
 """Distinct measurement dates a series needs for interval figures (ADR 0011, section 3). A
@@ -72,6 +78,48 @@ class FootprintRunSource(DomainModel):
     """The run's stored calibration date (a fake's frozen calibration). Not used in ages."""
     recorded_device: str | None
     device_mapping: DeviceMapping | None = None
+
+
+class PreflightTarget(DomainModel):
+    """How the adapter built the transpiler target from the snapshot's stored payloads."""
+
+    builder: str
+    """The installed function that built the target, as the adapter names it."""
+    options: dict[str, bool]
+    """The builder's options, fixed in the adapter."""
+    stages_not_applied: list[str]
+    """Provider-specific compilation stages that a provider backend would add and this
+    compilation did not apply, as the adapter states them (amendment f)."""
+
+
+class PreflightTranspiled(DomainModel):
+    """What one offline compilation produced. The OpenQASM 3 itself is not kept; its hash is."""
+
+    compiler: CompilerInfo
+    qasm3_sha256: str | None
+    qasm3_error: str | None
+    depth: NonNegativeInt
+    two_qubit_gate_count: NonNegativeInt
+    op_counts: dict[str, NonNegativeInt]
+
+
+class FootprintCompilationSource(DomainModel):
+    """A footprint from one offline compilation of a workload against a target built from the
+    snapshot itself (pre-flight, ADR 0011 section 7). Nothing was executed."""
+
+    kind: Literal["compilation"] = "compilation"
+    method_version: str
+    provider: str
+    backend_name: str
+    """The snapshot's device: the target was built from the snapshot."""
+    workload: WorkloadSource
+    compile_config: CompileConfig
+    seed_transpiler_source: Literal["given", "chosen"]
+    packages: dict[str, str | None]
+    """Installed versions of the provider packages used to build the target and compile."""
+    target: PreflightTarget
+    transpiled: PreflightTranspiled | None
+    """None when no compilation was done (the snapshot has no configuration)."""
 
 
 class AgeEntry(DomainModel):
@@ -236,7 +284,7 @@ class FootprintAgeReport(DomainModel):
     as_of: AwareDatetime
     as_of_source: AsOfSource
     snapshot: AgeSnapshotSide
-    footprint_source: FootprintRunSource
+    footprint_source: FootprintRunSource | FootprintCompilationSource = Field(discriminator="kind")
     presence_checked: bool
     """Whether every footprint resource was looked up in the snapshot's configuration."""
     missing_resources: list[str] = Field(default_factory=list)

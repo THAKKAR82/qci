@@ -168,6 +168,20 @@ class QiskitFakeBackendCatalog:
         )
 
 
+def compiler_info() -> CompilerInfo:
+    return CompilerInfo(name="qiskit.transpile", version=qiskit.__version__)
+
+
+def layout_of(compiled: QuantumCircuit) -> Layout | None:
+    """The physical layout the transpiler reports, or None when it reports none."""
+    if compiled.layout is None:
+        return None
+    return Layout(
+        initial=[int(q) for q in compiled.layout.initial_index_layout(filter_ancillas=True)],
+        final=[int(q) for q in compiled.layout.final_index_layout()],
+    )
+
+
 class QiskitTranspiler:
     def compile(
         self, workload: LoadedWorkload, backend: ResolvedBackend, config: CompileConfig
@@ -183,20 +197,12 @@ class QiskitTranspiler:
         )
         duration_ms = (time.perf_counter() - start) * 1000
 
-        layout = None
-        if compiled.layout is not None:
-            layout = Layout(
-                initial=[
-                    int(q) for q in compiled.layout.initial_index_layout(filter_ancillas=True)
-                ],
-                final=[int(q) for q in compiled.layout.final_index_layout()],
-            )
         record = CompilationRecord(
-            compiler=CompilerInfo(name="qiskit.transpile", version=qiskit.__version__),
+            compiler=compiler_info(),
             config=config,
             config_hash=hash_json(config),
             output=summarize_circuit(compiled),
-            layout=layout,
+            layout=layout_of(compiled),
             duration_ms=duration_ms,
         )
         return CompiledCircuit(record=record, native=compiled)
