@@ -50,8 +50,15 @@ def type_text(ui):
     result["typed"] = ui.prompt("Text")
 
 
+def long_output(ui):
+    ui.show_output("Result", "\n".join(f"line-{index:02d}" for index in range(40)))
+    result["chosen"].append("output closed")
+
+
 if mode == "menu":
     actions = [Action(f"item {index}", f"action {index}", choose(index)) for index in range(4)]
+elif mode == "output":
+    actions = [Action("output", "long output", long_output)]
 else:
     actions = [Action("type", "type text", type_text)]
 
@@ -168,6 +175,49 @@ def test_ctrl_c_exits_without_a_traceback_and_restores_the_terminal(tmp_path: Pa
     assert b"KeyboardInterrupt" not in screen
     assert screen.rstrip().endswith(b"\x1b[?25h")
     assert result["restored"] is True
+
+
+def _between(screen: bytes, start: bytes, end: bytes) -> bytes:
+    begin = screen.index(start) + len(start)
+    return screen[begin : screen.index(end, begin)]
+
+
+def test_long_output_expands_with_f_and_shrinks_with_f(tmp_path: Path) -> None:
+    result, code, screen = _drive(tmp_path, "output", [b"\r", b"f", b"f", b"\x7f", b"q"])
+    text = screen.decode(errors="replace")
+    assert code == 0, text
+    assert result["chosen"] == ["output closed"], text
+    assert result["restored"] is True
+    compact = _between(screen, b"READY", b"\x1b[?1049h")
+    expanded = _between(screen, b"\x1b[?1049h", b"\x1b[?1049l")
+    assert b"f expands" in compact and b"line-15" not in compact, text
+    assert b"f shrinks" in expanded and b"line-15" in expanded, text
+    after = screen[screen.index(b"\x1b[?1049l") :]
+    assert b"f expands" in after, text
+    assert screen.count(b"\x1b[?1049h") == screen.count(b"\x1b[?1049l") == 1
+    assert screen.rstrip().endswith(b"\x1b[?25h")
+
+
+def test_backspace_returns_from_the_expanded_output(tmp_path: Path) -> None:
+    result, code, screen = _drive(tmp_path, "output", [b"\r", b"f", b"\x7f", b"q"])
+    text = screen.decode(errors="replace")
+    assert code == 0, text
+    assert result["chosen"] == ["output closed"], text
+    assert result["restored"] is True
+    assert screen.count(b"\x1b[?1049h") == screen.count(b"\x1b[?1049l") == 1
+    after = screen[screen.index(b"\x1b[?1049l") :]
+    assert b"long output" in after, text
+    assert screen.rstrip().endswith(b"\x1b[?25h")
+
+
+def test_ctrl_c_in_the_expanded_output_restores_the_main_screen(tmp_path: Path) -> None:
+    result, code, screen = _drive(tmp_path, "output", [b"\r", b"f", b"\x03"])
+    text = screen.decode(errors="replace")
+    assert code == 0, text
+    assert b"Traceback" not in screen
+    assert result["restored"] is True
+    assert screen.count(b"\x1b[?1049h") == screen.count(b"\x1b[?1049l") == 1
+    assert screen.rstrip().endswith(b"\x1b[?25h")
 
 
 def test_closed_input_ends_the_key_stream(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -70,6 +70,10 @@ the package version; an entry names any of them that change.
   Before a workload file is run, the hub says that it runs the file's Python code on this
   computer and that nothing is sent to IBM, and asks to confirm. Esc cancels at every prompt
   (`InteractiveUI.prompt` returns an empty string, not None, for Enter on an empty line).
+- In the interactive hub, command output that does not fit in the panel can be expanded to
+  the full terminal with `f`, as the comparison screen can, and shrunk again with `f`;
+  Backspace returns from either view, and the main screen is restored on every exit,
+  Ctrl-C included. The output text is unchanged; only its wrapping follows the panel width.
 
 ### Changed
 
