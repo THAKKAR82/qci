@@ -1,7 +1,8 @@
 # PLAN
 
 **Current step: M2a, `qivot check` with calibration conditions (branch
-`feat/m2a-check-calibration`; section "M2" below). M2-design is done:
+`feat/m2a-check-calibration`; section "M2" below): built and tested offline, awaiting the
+user's manual check on their own store. M2-design is done:
 [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) was accepted on 2026-12-26 with
 amendments a to f. M2b and M2c are not started, and each needs the user's approval. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
 below): part 1 on branch `chore/release-0.2.0`, with the user's changes of 2026-12-26 (the
@@ -1610,7 +1611,8 @@ acceptance; ADR 0013 covers what they asked for.
 Sub-steps (ADR 0013, "Build plan"), each with its own approval:
 
 - **M2a: `qivot check` with calibration conditions** (value and age), the file format, the
-  command, the outcomes and exit codes. **Current** (branch `feat/m2a-check-calibration`).
+  command, the outcomes and exit codes. **Current** (branch `feat/m2a-check-calibration`):
+  built and tested offline; awaiting the user's manual check on their own store.
 - **M2b: the rank method for k candidate runs and its offline validation, no command**
   (validation scripts committed before they run; acceptance limits fixed in the ADR,
   including shared device conditions between candidate runs). Not started; needs approval.
@@ -1644,33 +1646,33 @@ Sub-steps (ADR 0013, "Build plan"), each with its own approval:
 
 ### M2a acceptance criteria (from the user's step prompt, 2026-12-26)
 
-- [ ] ADR 0013 accepted with amendments a to f; `PLAN.md` names M2a as current and M2b and M2c
+- [x] ADR 0013 accepted with amendments a to f; `PLAN.md` names M2a as current and M2b and M2c
       as not started, each needing approval; the old M2 inputs removed (docs-only commit).
-- [ ] `qivot check FILE [--as-of TIME] [--json] [--verbose]`: read-only, offline, and working
+- [x] `qivot check FILE [--as-of TIME] [--json] [--verbose]`: read-only, offline, and working
       without the `ibm` extra; kinds `calibration_value` and `calibration_age`;
       `kind = "observable"` refused with exit 2 as not supported by this version.
-- [ ] The whole file validated before the store is opened, errors naming the check and the
+- [x] The whole file validated before the store is opened, errors naming the check and the
       key; `nan`, `inf`, `-inf` and booleans refused in every numeric key (amendment b).
-- [ ] Exit codes 0, 3, 4, 2 and 1 as in ADR 0013 section h; the three summary lines first in
+- [x] Exit codes 0, 3, 4, 2 and 1 as in ADR 0013 section h; the three summary lines first in
       text output and `summary` in JSON.
-- [ ] Strict limits (a value at the limit is not beyond it; an age of exactly the limit is not
+- [x] Strict limits (a value at the limit is not beyond it; an age of exactly the limit is not
       older), and a snapshot exactly at its maximum age still used; both rules in the docs.
-- [ ] A unit mismatch and a text value are unusable; a known value beyond the limit gives
+- [x] A unit mismatch and a text value are unusable; a known value beyond the limit gives
       "met" with the resources lacking values listed; nothing matched is never "not met"
       (amendment a); the footprint and its run printed in every evaluated calibration check
       (amendment c).
-- [ ] Each reason gives "could not be evaluated": no snapshot of the device, only historical
+- [x] Each reason gives "could not be evaluated": no snapshot of the device, only historical
       lookups, no live capture at or before as-of, a snapshot older than its limit, a missing
       footprint run, a run without a usable footprint, a run of another device; one check
       that could not be evaluated never stops the others.
-- [ ] The snapshot chosen without loading every snapshot's raw payload, and
+- [x] The snapshot chosen without loading every snapshot's raw payload, and
       `measurement_history` never called (amendment f).
-- [ ] Offline tests of every outcome, reason and exit code; amendments a and b; exact limits;
+- [x] Offline tests of every outcome, reason and exit code; amendments a and b; exact limits;
       snapshot choice; a byte-identical store and no store created; byte-identical JSON with
       `--as-of`; the output word list; one text and one JSON golden with made-up values.
-- [ ] Docs: README section (not in 0.2.0), `docs/architecture.md` exit codes, `CLAUDE.md`
+- [x] Docs: README section (not in 0.2.0), `docs/architecture.md` exit codes, `CLAUDE.md`
       commands, `CHANGELOG.md` (Unreleased), this plan; Qivot sends no notifications.
-- [ ] All gates and the neutral-wording check, with raw output in the report.
+- [x] All gates and the neutral-wording check, with raw output in the report.
 - [ ] Manual check by the user on their own store.
 
 ## Deferred backlog (unplanned order)
