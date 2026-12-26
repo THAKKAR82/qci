@@ -28,8 +28,6 @@ stored interval: range of the median intervals between distinct dates of the gro
 stored history window: all stored snapshots calibrated up to as of 2026-10-11 01:12:12Z
   2 snapshots of ibm_fez read, calibrated 2026-10-09 23:19:17Z to 2026-10-10 00:19:17Z
   median gap 1.0 h, largest gap 1.0 h; a re-measurement between two stored snapshots is not seen
-Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N to choose a
-  window.
 An age says when the provider dated a value, not how close the value is to the device's present
   behavior.
 Full detail: rerun with --verbose. Machine-readable: --json.

@@ -712,7 +712,7 @@ IDs and footprint counts such as `rz 5` are kept whole. When `--history-days` is
 one line follows the stored history lines, every time and with no threshold: "Snapshots
 stored at uneven spacing can lengthen these intervals; use --history-days N to choose a
 window." JSON and `--verbose` are unchanged. (Amendment f, item 7, later shows this line only
-when the report has at least one parameter group with history; the spacing has no threshold.)
+when the summary table shows at least one stored interval; the spacing has no threshold.)
 
 ### M1.6c live check (2026-12-25, run by the user on their own store)
 
@@ -869,7 +869,10 @@ Amendments:
   6. A dynamic circuit gives the existing unsupported status with its reason, not an error.
      This needs `include_control_flow=True`, the converter's default, now fixed in the adapter.
   7. The uneven-spacing hint (M1.6c Findings) is shown only when the report has at least one
-     parameter group with history (a group whose stored history was read).
+     parameter group with history (a group whose stored history was read). Revised after the
+     M1.6d live check (user decision, 2026-12-25): it is shown only when the summary table shows
+     at least one stored interval, that is, a group with at least one series of 4 or more
+     distinct dates.
 
 Interpretations made when accepting, stated so they can be corrected:
 

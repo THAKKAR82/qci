@@ -1386,7 +1386,9 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       `--footprint-run`; a dynamic circuit gives the existing unsupported status with its
       reason, exit 0.
 - [x] Amendment f, in its own commit: the uneven-spacing hint is shown only when the report has
-      at least one parameter group with history.
+      at least one parameter group with history. (Revised after the live check, user decision
+      2026-12-25, in its own commit: only when the summary table shows at least one stored
+      interval. Only the ages summary goldens changed.)
 - [x] JSON for `--footprint-run` reports, every golden outside `tests/golden/ages`, comparison
       IDs and stored records are unchanged.
 - [ ] Manual check by the user, recorded in ADR 0011 Findings.
