@@ -73,6 +73,13 @@ class QiskitWorkloadLoader:
             circuit = build()
         except WorkloadLoadError:
             raise
+        except SystemExit as exc:
+            # sys.exit() in a workload, at import or in the entrypoint, is a load error, not the
+            # end of Qivot. KeyboardInterrupt is not caught: Ctrl-C still stops Qivot.
+            code = "" if exc.code is None else repr(exc.code)
+            raise WorkloadLoadError(
+                f"workload {path}:{entrypoint} called sys.exit({code}) while loading"
+            ) from exc
         except Exception as exc:
             raise WorkloadLoadError(
                 f"workload {path}:{entrypoint} raised {type(exc).__name__}: {exc}"

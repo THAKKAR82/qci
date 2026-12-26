@@ -76,6 +76,15 @@ the package version; an entry names any of them that change.
 - The version on `main` is `0.2.0.dev0`. Release 0.1.0 is frozen at commit `d7fe531` and the
   two files recorded for it (ADR 0009, section 8, clarification of 2026-12-25).
 
+### Fixed
+
+- A workload that calls `sys.exit()` at import or inside its entrypoint is now a workload load
+  error, reported as `workload PATH:ENTRYPOINT called sys.exit(CODE) while loading`. Before,
+  `qivot run` on such a file printed nothing, recorded nothing and exited 0 (or exited with
+  the workload's own code), and the interactive hub closed. Now `qivot run` and `qivot snapshot
+  ages --workload` exit 2 like other load errors, nothing is recorded, and the hub shows the
+  message and stays open. Ctrl-C is not caught and still stops Qivot.
+
 ## [0.1.0] - 2026-12-24
 
 Release 1 (R1, ADR 0009): packaging and first-run usability. Comparison rules, record schemas
