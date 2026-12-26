@@ -14,7 +14,10 @@
   of the README and the README written for users, by user decision, sections 1, 7 and 10;
   clarifications from implementation in sections 1, 4, 5 and 10, recorded in Findings),
   2026-12-24 (R1c part 1 run as a rehearsal on a branch build, with the release files rebuilt
-  from `main` after the merge, by user decision; sections 8 and 10, recorded in Findings)
+  from `main` after the merge, by user decision; sections 8 and 10, recorded in Findings),
+  2026-12-26 (the first PyPI release will be 0.2.0 or later, not the frozen 0.1.0; release
+  0.2.0 to TestPyPI with an extended clean-machine test, by user decision; sections 8 and 10,
+  recorded in Findings)
 - **Milestone:** R1, release 1 (`PLAN.md`). This ADR is R1a. R1b implements it, R1c is the
   clean-machine install test and the TestPyPI release, and R1d is the PyPI release.
 - **Resolves:** D5 in `PLAN.md` (project-local or user-global store), once R1b ships it.
@@ -595,6 +598,28 @@ qci snapshot compare-run latest ibm_fez:latest
   `v0.1.0` on `d7fe531`, whatever `main` contains by then; a later change on `main` does not
   require a new build or a repeat of R1c. The version on `main` is `0.2.0.dev0`, and
   `CHANGELOG.md` keeps an Unreleased section.)
+  (Decided 2026-12-26 by the user: the first PyPI release will be 0.2.0 or later, not the
+  frozen 0.1.0, which stays on TestPyPI only. R1d is still gated on D29(a) and the full name
+  check above, and uploads the files of that later release, after their own rehearsal,
+  release build from `main`, clean-machine test and TestPyPI check. Release 0.2.0 goes to
+  TestPyPI now, with the process of this section. After it, M2 starts with alerts
+  (user-defined checks), design first; CUDA-Q follows M2. These may proceed while R1d waits on
+  IBM; `PLAN.md` records the order.)
+- **Clean-machine test for 0.2.0 (added 2026-12-26 by user decision).** Steps 1 to 3 above,
+  plus, in the same isolated sessions:
+  5. the interactive hub, in a pseudo-terminal: `qivot` alone opens the main menu, the Down
+     and Up arrow keys move the selection, and Esc quits with exit 0 and the terminal
+     restored;
+  6. `qivot snapshot ages`, in a temporary store (`QIVOT_HOME` set to a new directory) seeded
+     with the committed `ibm_fez` fixture through the installed package: for a stored
+     `fake_fez` run (`--footprint-run`) and for a workload file (`--workload`), each with a
+     fixed `--as-of`, text and `--json`, exit 0; the fixture is read from the checkout and
+     never copied into a package or the default store;
+  7. in the core-only environment: `qivot snapshot ages --workload` exits 2 with the extra
+     message, `qivot snapshot ages --footprint-run` exits 0, and the hub opens and quits;
+  8. a store created by the 0.1.0 wheel (rebuilt from `d7fe531` with the pinned build
+     environment, its hash checked against the recorded one) is read by 0.2.0 with `qivot
+     doctor`, `qivot runs`, `qivot show` and `qivot compare`, and its bytes are unchanged.
 
 ### 9. Out of scope for R1
 
@@ -798,7 +823,9 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
-      by then.)
+      by then. Replaced 2026-12-26 by user decision: the first PyPI release will be 0.2.0 or
+      later, not 0.1.0; the user tags that release's commit and uploads its two recorded
+      files, and the criteria above that name 0.1.0 apply to those files in the same way.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
 - [ ] `PLAN.md` marks R1 done.

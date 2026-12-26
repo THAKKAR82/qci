@@ -1,8 +1,16 @@
 # PLAN
 
-**Current milestone: R1 (release 1: packaging and first-run usability). Current step: R1d
-(PyPI release, by the user), gated on D29(a), publishing the package on PyPI, and waiting
-only on IBM's written answer; meanwhile M1.6 may proceed (dated exception below). M1.6a is
+**Current step: release 0.2.0 to TestPyPI (branch `chore/release-0.2.0`, user decision
+2026-12-26; section "Release 0.2.0" below): the version, the changelog and the README are
+set for 0.2.0; the rehearsal build and the clean-machine test on the branch come next (ADR
+0009 Findings); then, after the merge, the release files are built once from `main`,
+and the user uploads them to TestPyPI. After this release, M2 starts with alerts
+(user-defined checks), design first; CUDA-Q follows M2. Current milestone: R1 (release 1:
+packaging and first-run usability), whose last step, R1d (PyPI release, by the user), is
+gated on D29(a), publishing the package on PyPI, and on the full name check, and waits only
+on IBM's written answer. The first PyPI release will be 0.2.0 or later, not the frozen 0.1.0
+(user decision, 2026-12-26). Meanwhile M1.6 (done), this release, M2 and CUDA-Q may proceed
+(dated exceptions below). M1.6a is
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
 amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
 --footprint-run`, built on the same branch by user decision; live check by the user passed
@@ -15,10 +23,10 @@ Findings). M1.6d-hub (snapshot ages in the interactive hub) is done (branch
 `feat/m1.6d-hub`; manual check by the user passed 2026-12-25). M1.6e (pre-run estimate design)
 is done: [ADR 0012](docs/adr/0012-modeled-no-error-probability.md) accepted 2026-12-26 with the
 user's answers and amendments a to f (branch `docs/m1.6e-estimate-design`); its implementation
-sub-steps M1.6f, M1.6g and M1.6h are in the deferred backlog, unscheduled. M1.6 is complete. No
-step after M1.6 is scheduled; R1d still waits on IBM's answer.** Release 0.1.0 is frozen
-(user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
-`d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
+sub-steps M1.6f, M1.6g and M1.6h are in the deferred backlog, unscheduled. M1.6 is complete.**
+Release 0.1.0 is frozen (user decision, 2026-12-25) at `d7fe531` and the two files in
+`~/qivot-release/0.1.0/`, and was published on TestPyPI only. By user decision of 2026-12-26, the
+first PyPI release (R1d) will be 0.2.0 or later, not 0.1.0. `main` is at `0.2.0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
 check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
 afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
@@ -77,6 +85,13 @@ follows the step workflow in `CLAUDE.md`.
 **Exception (user decision, 2026-12-25):** while R1d waits only on IBM's written answer to
 D29(a), M1.6 may proceed. If R1d becomes ready while an M1.6 sub-step is open, that sub-step
 is finished or paused before R1d continues. The exception covers M1.6 only.
+
+**Exception (user decision, 2026-12-26):** while R1d waits on IBM's written answer to D29(a),
+release 0.2.0 to TestPyPI, then M2 (starting with the alerts design) and then CUDA-Q may
+proceed, in that order, each step with its own approval. R1d stays gated on D29(a) and the
+full name check (R1d criteria), and its first PyPI release will be 0.2.0 or later, not the
+frozen 0.1.0. If R1d becomes ready while one of these steps is open, that step is finished or
+paused before R1d continues.
 
 ---
 
@@ -948,7 +963,9 @@ Sub-steps, each reviewed separately:
 - **R1d: PyPI release,** by the user. Gated on D29(a), publishing the package on PyPI (split
   2026-12-25; the repository stays private until D29(c) is resolved). The licensing gate is met (PR #5, 2026-10-20).
   Uploads the exact files R1c tested (hashes checked) and repeats the offline quickstart from
-  PyPI.
+  PyPI. (User decision, 2026-12-26: the first PyPI release will be 0.2.0 or later, not the
+  frozen 0.1.0; R1d uploads the files of that release after their own clean-machine test and
+  TestPyPI upload. R1d is still gated on D29(a) and the full name check.)
 
 ### R1b acceptance criteria (approved 2026-10-20; ADR 0009 section 10)
 
@@ -1159,7 +1176,11 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
-      by then.)
+      by then. Replaced 2026-12-26 by user decision: the first PyPI release will be 0.2.0 or
+      later, not 0.1.0. The user uploads to PyPI the two files of that release whose hashes
+      its own rehearsal, release build and TestPyPI check recorded, and tags its release
+      commit; the hashes PyPI reports equal the recorded ones. The two criteria above that
+      name 0.1.0 apply to that release's files in the same way.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings.
 - [ ] `PLAN.md` marks R1 done.
@@ -1489,6 +1510,58 @@ Branch `docs/m1.6e-estimate-design`. Design only: no source or test changes for 
       1; and an outside plausibility simulation recorded. No hardware use is approved. ADR
       0011 section 10 has a dated pointer to ADR 0012.)
 
+## Release 0.2.0 (TestPyPI; user decision, 2026-12-26)
+
+**Goal:** publish the work since 0.1.0 (calibration ages, pre-flight, the interactive
+terminal, the `sys.exit` fix) as 0.2.0 on TestPyPI, with the release process of ADR 0009
+section 8, while R1d waits on IBM. Branch `chore/release-0.2.0`. No code changes beyond the
+version.
+
+Decisions recorded 2026-12-26 (user decisions; also ADR 0009, section 8):
+
+- The first PyPI release will be 0.2.0 or later, not the frozen 0.1.0. Release 0.1.0 stays
+  frozen at `d7fe531` and `~/qivot-release/0.1.0/`, published on TestPyPI only.
+- R1d is still gated on D29(a) and the full name check.
+- After this release, M2 starts with alerts (user-defined checks), design first, in its own
+  ADR. CUDA-Q (the second provider, deferred backlog) follows M2.
+- This release, M2 and CUDA-Q may proceed while R1d waits on IBM (dated exception above).
+
+### Release 0.2.0 acceptance criteria (from the user's step prompt, 2026-12-26)
+
+Part 1, on the branch:
+
+- [ ] These decisions are recorded in `PLAN.md` and ADR 0009, dated 2026-12-26.
+- [ ] `__version__` is `0.2.0`; `CHANGELOG.md` has a `[0.2.0] - 2026-12-26` entry with an
+      empty `Unreleased` section above it; the README names version 0.2.0 and no
+      "unreleased" label remains.
+- [ ] Rehearsal (ADR 0009 section 8): the two files are built once from a fresh clone of the
+      committed branch tip with the pinned build environment, both hashes are recorded, and
+      the archive test, `twine check --strict` and the full clean-machine test (steps 1 to 3)
+      pass on Python 3.12 and 3.13, from the wheel and from the sdist.
+- [ ] The clean-machine test is extended to the features of 0.2.0: the interactive menu opens
+      in a terminal, moves with the arrow keys and quits; `qivot snapshot ages` works for a
+      stored run and for a workload file, in a temporary store seeded from the committed
+      `ibm_fez` fixture; a core-only install gives a clear message where the `ibm` extra is
+      needed.
+- [ ] A store created by the 0.1.0 wheel opens in 0.2.0 with its bytes unchanged.
+- [ ] The two files contain no IBM calibration data.
+- [ ] All gates and the neutral-wording check pass; every problem a new user would hit is
+      reported.
+
+Part 2, after the merge (by Claude Code at the user's request; the upload is the user's):
+
+- [ ] `origin/main` has the same tree as the branch tip. A fresh clone from GitHub, with
+      `origin/main` checked out by its full commit ID, is built once with the pinned build
+      environment into a new, empty `~/qivot-release/0.2.0/`. Both hashes equal the
+      rehearsal's; the archive test and `twine check --strict` pass on those files.
+- [ ] The user uploads both files to TestPyPI.
+
+## M2: Alerts (user-defined checks) (next after release 0.2.0, not started)
+
+User decision, 2026-12-26: M2 starts with alerts, user-defined checks, design first in its
+own ADR, before any code. Its scope, and how it relates to the meaningfulness policy listed
+in the deferred backlog, are settled in that design step.
+
 ## Deferred backlog (unplanned order)
 
 None of these is scheduled. M0.5 stays unscheduled. The rest have no planned order:
@@ -1564,8 +1637,8 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   logging and redaction.
 - Summary-first text output for `qivot show` and `qivot snapshot show` (ADR 0009 section 6 covers
   only the three comparison commands).
-- CUDA-Q adapter as the second provider (after M1.6): tests vendor neutrality; needs a Linux
-  NVIDIA-GPU environment for GPU features.
+- CUDA-Q adapter as the second provider (after M2, user decision 2026-12-26; before, after
+  M1.6): tests vendor neutrality; needs a Linux NVIDIA-GPU environment for GPU features.
 - Run provenance: record simulator method, device (CPU or GPU) and numerical precision.
 - Watch item: NVIDIA Ising (AI calibration and decoding) and NVQLink: relevant to
   calibration and decoder provenance in the error-correction era (ADR 0006); revisit with
@@ -1624,7 +1697,7 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D27 | Research: estimate the noise in provider calibration estimates by tracking the same parameter across many recalibrations. | Partially addressed by M1.5d (2026-10-19, [results](docs/experiments/2026-10-calibration-history.md#results)). IBM publishes no uncertainty for these estimates: each parameter carries only `name`, `value`, `unit` and `date`. A `changed` value means only that the reported value changed. The spread across re-measurements is now quantified on 15 footprint qubits over one week (P1: median `T1` CV 0.19 to 0.27; `readout_error` CV and `d / m` larger on every device). Physical change and estimation noise are not separated. |
 | D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qivot snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |
 | D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. Split into five questions on 2026-12-25 (user decision), D29(a) to D29(e) below; only D29(a) gates the PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)). The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); since 2026-12-25, until D29(c) is resolved. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |
-| D29(a) | May the `qivot` package be published on PyPI? It holds no IBM data (archive test). | Open, awaiting IBM's written answer (2026-12-25). Gates R1d. |
+| D29(a) | May the `qivot` package be published on PyPI? It holds no IBM data (archive test). | Open, awaiting IBM's written answer (2026-12-25). Gates R1d, whose first PyPI release will be 0.2.0 or later, not the frozen 0.1.0 (user decision, 2026-12-26). |
 | D29(b) | May users use Qivot commercially with their own IBM Quantum accounts? | Open, awaiting IBM's written answer (2026-12-25). |
 | D29(c) | May a public repository hold the committed `ibm_fez` calibration fixture? | Open, awaiting IBM's written answer (2026-12-25). The repository stays private until it is resolved. |
 | D29(d) | May aggregate statistics derived from IBM calibration data be published? | Open, awaiting IBM's written answer (2026-12-25). |

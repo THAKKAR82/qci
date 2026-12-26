@@ -9,6 +9,11 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+Calibration ages of a run's footprint, pre-flight, and the interactive terminal. Comparison
+rules, record schemas and JSON output are unchanged.
+
 ### Added
 
 - `qivot snapshot ages SNAPSHOT --footprint-run RUN [--as-of TIME] [--json] [--verbose]`
@@ -77,8 +82,9 @@ the package version; an entry names any of them that change.
 
 ### Changed
 
-- The version on `main` is `0.2.0.dev0`. Release 0.1.0 is frozen at commit `d7fe531` and the
-  two files recorded for it (ADR 0009, section 8, clarification of 2026-12-25).
+- Version 0.2.0. Release 0.1.0 stays frozen at commit `d7fe531` and the two files recorded
+  for it, which were published on TestPyPI only; the first PyPI release will be 0.2.0 or
+  later (ADR 0009, section 8, clarifications of 2026-12-25 and 2026-12-26).
 
 ### Fixed
 
