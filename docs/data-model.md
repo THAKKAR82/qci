@@ -333,6 +333,31 @@ never persisted. It judges no age: there is no threshold, label or score.
   `age_report_id` hashes the compilation source without the workload's local path. The JSON of
   a run report is unchanged.
 
+### Check files and check reports (M2a)
+
+A check file (`qivot/domain/checks.py`, schema `qivot.checks.1`,
+[ADR 0013](adr/0013-alerts-user-defined-checks.md)) is TOML the user keeps in version
+control. It is parsed into frozen models (`CalibrationValueCheck`, `CalibrationAgeCheck`); it
+is never stored. A `CheckReport` (policy `qivot.check.v1`) is the outcome of every check of
+one file at `as_of`, and is never persisted (rule 8).
+
+- `check_report_id` hashes the policy version, the file's SHA-256, `as_of` and each check's
+  name and snapshot ID; `file` gives the path as given, the SHA-256 and the file schema.
+- `summary`: `met`, `not_met` and `not_evaluated`, each `{count, checks}` with names in file
+  order.
+- `checks` (`CheckResult`): the outcome, the method (`qivot.check.calibration_value` or
+  `qivot.check.calibration_age`, version 1), the condition in the file's terms, the file's
+  keys, `snapshot` (`CheckSnapshot`: the snapshot with the newest live capture at or before
+  `as_of`, and `capture_to_as_of`, a `calculated` `Metric` in seconds), `footprint`
+  (`CheckFootprint`: the run, its qubits and distinct operations), `readings` (one
+  `ResourceReading` per matching resource: the provider's value and unit, its date and
+  `age_at_as_of` from the ages report, and `beyond_limit`, null with `unusable_reason` when
+  the resource has no usable value or age), the counts, `reasons` when the check could not
+  be evaluated, and `available` (the footprint's operations and parameters) when nothing
+  matched.
+- `limitations`: ADR 0013 limitations 1, 5, 7 and 8, the ones that apply to calibration
+  checks.
+
 ## R1: where records live, and how they are selected
 
 R1 ([ADR 0009](adr/0009-packaging-and-first-run.md)) changes no record schema, store schema

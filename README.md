@@ -251,6 +251,7 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
 | `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot, beside stored intervals (`--as-of TIME`, `--history-days N`, `--verbose`, `--json`). Needs a stored snapshot; capturing one needs an IBM Quantum account, free or paid. Since 0.2.0. | no |
 | `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Since 0.2.0. | yes |
+| `qivot check FILE` | Evaluate the conditions written in a check file against stored records (`--as-of TIME`, `--verbose`, `--json`). Not in 0.2.0. | no |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
 | `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Since 0.2.0. | no |
 | `qivot where` | Print the path of the store file in use. | no |
@@ -262,7 +263,44 @@ both snapshots, Qivot says which of three cases it is:
 capture or lookup request returned an error, the store is damaged, or a `qivot doctor` check
 reports a problem; 2 for a usage error, a workload that cannot be loaded, a missing `ibm`
 extra, or a backend that `capture` or `backfill` does not accept (a fake, a simulator, or a
-lookup beyond the device's verified depth).
+lookup beyond the device's verified depth). `qivot check` also uses 3 and 4 (below).
+
+### Checks (not in 0.2.0)
+
+`qivot check FILE` reads conditions you write in a small TOML file, kept in version control,
+and reports for each one "condition met", "condition not met" or "could not be evaluated".
+This version checks the calibration of the qubits and gates a stored run used: a reported
+value beyond a limit (`calibration_value`), or a value dated more than a number of hours
+before the check (`calibration_age`). Every number is yours; Qivot suggests none. All names,
+IDs and numbers below are made up:
+
+```toml
+schema = "qivot.checks.1"
+
+[[check]]
+name = "cz-error"
+kind = "calibration_value"
+device = "ibm_example"
+footprint_run = "01JEXAMPLEF00T000000000001"   # a full run ID
+operation = "cz"                               # omit for a qubit parameter such as T1
+parameter = "gate_error"
+unit = ""                                      # as the provider reports it; "" is no unit
+when = "any_above"                             # or "any_below"
+limit = 0.005
+snapshot_max_age_hours = 26                    # or "no_limit"
+```
+
+The check uses the device's snapshot with the newest live capture at or before the check
+time, and is not evaluated when that capture is more than `snapshot_max_age_hours` old (a
+capture exactly that old is used). "Above", "below" and "older than" are strict: a value
+exactly at the limit does not meet the condition. Units are compared, never converted. The
+footprint is fixed: the check watches the qubits and gates of the run you name.
+
+Exit codes: 3 when at least one condition is met, 0 when every check was evaluated and none
+is met, 4 when none is met and at least one could not be evaluated, 2 for an invalid file,
+1 for a damaged store. The first three lines always give the count and names of each
+outcome. Qivot sends no notification: your script, cron job or CI job acts on the exit code
+or on the JSON (`--json`). Nothing is stored. See ADR 0013 in the repository.
 
 ### Interactive terminal
 

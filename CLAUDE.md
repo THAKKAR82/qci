@@ -35,6 +35,7 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot snapshot compare-run <RUN> <SNAPSHOT> [--json] [--verbose]
 .venv/bin/qivot snapshot ages <SNAPSHOT> --footprint-run <RUN> [--as-of TIME] [--history-days N] [--json] [--verbose]
 .venv/bin/qivot snapshot ages <SNAPSHOT> --workload PATH [--entrypoint NAME] [--seed N] [--seed-transpiler N] [--optimization-level L] [--as-of TIME] [--history-days N] [--json] [--verbose]
+.venv/bin/qivot check FILE [--as-of TIME] [--json] [--verbose]
 ```
 
 `qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
@@ -54,6 +55,12 @@ intervals read every stored snapshot of the device up to the as-of time, or only
 target built from the snapshot's stored configuration; nothing is executed or stored, and
 without a transpiler seed Qivot chooses one and prints it. `run`, `snapshot capture`,
 `snapshot backfill`, `snapshot export` and `snapshot ages --workload` need the `ibm` extra.
+`qivot check FILE` (M2a, ADR 0013) evaluates the calibration checks written in a TOML file
+(`qivot.checks.1`) against stored records, read-only and offline, with the snapshot of the
+newest live capture at or before as-of and without measurement history. It exits 3 when a
+condition is met, 0 when every check was evaluated and none is met, 4 when none is met and a
+check could not be evaluated, 2 for an invalid file and 1 for a damaged store; Qivot sends no
+notification.
 
 The store is per user (`~/Library/Application Support/qivot/qci.db` on macOS; see ADR 0009,
 section 3, for other platforms); `QIVOT_HOME` overrides it (`QCI_HOME` too, when `QIVOT_HOME`

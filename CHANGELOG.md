@@ -9,6 +9,29 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+### Added
+
+- `qivot check FILE [--as-of TIME] [--json] [--verbose]` (M2a, ADR 0013): evaluates the
+  conditions written in a version-controlled TOML file (`schema = "qivot.checks.1"`, read with
+  `tomllib`) against stored records, and reports for each check "condition met", "condition
+  not met" or "could not be evaluated". This version evaluates two kinds on a stored run's
+  fixed footprint: `calibration_value` (any reported value strictly above or below the
+  user's limit, in the unit the file states, never converted) and `calibration_age` (any
+  value dated strictly more than `older_than_hours` before as of). The snapshot is the
+  device's snapshot with the newest live capture at or before as of; historical lookups are
+  never used, and a capture older than `snapshot_max_age_hours` (or `"no_limit"`) makes the
+  check not evaluated, while one exactly that old is used. A known value beyond the limit
+  gives "met"; "not met" needs a usable value for every matching resource; nothing matched
+  is never "not met". New exit codes, used by this command only: 3 (a condition met) and 4
+  (none met, one or more not evaluated); 0, 2 (invalid file, every error naming the check and
+  the key) and 1 (damaged store) keep their meaning. The first three lines of the text, and
+  the JSON `summary`, give the count and names of each outcome. Read-only, offline, works
+  without the `ibm` extra, never stored, and sends no notification. `kind = "observable"` is
+  refused with exit 2 until M2c. New identifiers: file schema `qivot.checks.1`, policy
+  `qivot.check.v1`, methods `qivot.check.calibration_value` and
+  `qivot.check.calibration_age` (version 1). `ComparisonPolicy.version`, `ENGINE_VERSION`,
+  every existing method identifier, every golden file and both store schemas are unchanged.
+
 ## [0.2.0] - 2026-12-26
 
 Calibration ages of a run's footprint, pre-flight, and the interactive terminal. Comparison

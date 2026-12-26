@@ -13,11 +13,12 @@ cli/            Typer commands: argument parsing and rendering only
   │
 services/       Use-case orchestration (RunService, CompareService, SnapshotService,
                 SnapshotCompareService, RunSnapshotCompareService, BackfillService,
-                FootprintAgeService)
+                FootprintAgeService, CheckService)
   │  depends on ports, never on adapters directly
 compare/        Pure comparison logic over stored runs: provider-neutral; summary.py
   │             computes the calibration magnitudes of the text summary (R1); ages.py
-  │             computes footprint calibration ages (M1.6b), which compare nothing
+  │             computes footprint calibration ages (M1.6b), which compare nothing;
+  │             checks.py evaluates calibration checks against user limits (M2a)
 core/           ports.py (Protocols), hashing.py, ids.py, selectors.py: pure Python
 domain/         Pydantic models: pure data, no I/O, no provider SDKs
   ▲
@@ -146,11 +147,15 @@ The exit codes are a contract.
 | `qivot snapshot ages` | 0 | A report was printed, whatever its status (`complete`, `partial`, `unavailable`, `not_applicable`). Nothing is stored. |
 | `qivot snapshot ages` | 1 | The snapshot or the footprint run matches nothing, or a selector is ambiguous; or, with `--workload`, the pre-flight compilation cannot be done (the stored payloads cannot be decoded, the target cannot be built, or the transpiler raises). Nothing is stored. |
 | `qivot snapshot ages` | 2 | `--as-of` has no UTC offset or is not an ISO 8601 date-time, `--history-days` is not a positive whole number, there is not exactly one of `--footprint-run` and `--workload`, or a compile option is given without `--workload`. Checked before the store is opened. Also, with `--workload`, the workload does not load (as for `qivot run`). |
+| `qivot check` | 0 | Every check in the file was evaluated, and no condition is met. Nothing is stored. |
+| `qivot check` | 3 | At least one condition is met, whatever the other checks gave. The first three lines of the text output (and the JSON `summary`) give the count and names of each outcome. |
+| `qivot check` | 4 | No condition is met, and at least one check could not be evaluated, including a footprint run named in the file that is not in the store. |
+| `qivot check` | 2 | The file cannot be read, is not TOML, or is invalid (an unknown, missing or wrongly typed key; `nan`, `inf`, `-inf` or a boolean in a numeric key; hours that are not whole or are negative; a run ID that is not full; two checks with one name; `kind = "observable"`, which this version does not support yet); or `--as-of` has no UTC offset. Every error names the check and the key. Checked before the store is opened. |
 | `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
 | `qivot where` | 0 | Always. It prints the path and opens nothing. |
 | `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
 | `qivot doctor` | 1 | At least one check reports `problem`. Nothing is written. |
-| `qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run`, `qivot snapshot ages` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qivot doctor` reports these as a `problem` line instead.) |
+| `qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`, `qivot snapshot compare-run`, `qivot snapshot ages`, `qivot check` | 1 | The store is damaged (`DamagedStoreError`) or has another schema version. Nothing is written. (`qivot doctor` reports these as a `problem` line instead.) |
 | any | 1 | Any other `QivotError` that reaches `main()`. |
 | any | 2 | A usage error reported by Typer. |
 
@@ -462,6 +467,43 @@ qivot snapshot ages SNAPSHOT --workload PATH [--entrypoint NAME] [--seed N] [--s
 
 No presence check is needed: the target was built from the snapshot's own configuration.
 
+## M2a check flow
+
+Offline and read-only. See [ADR 0013](adr/0013-alerts-user-defined-checks.md). Qivot sends
+no notification: the user's script, cron job or CI job acts on the exit code or the JSON.
+
+```
+qivot check FILE [--as-of TIME] [--json] [--verbose]
+  0. parse --as-of (offset required; default now, to the second)   → exit 2 if malformed
+     read FILE; tomllib; validate every check (domain/checks.py)    → exit 2, every error
+       naming the check and the key; no store opened
+  1. open both stores read-only                                     → exit 1 if damaged
+  2. per check, in file order (services/check_service.py); one check that could not be
+     evaluated never stops the others:
+     footprint_run: RunRepository.get(full ID)              → missing: not evaluated, named
+     snapshot: list_snapshots(device) and captures(each)    → summary columns and capture
+       rows only, never record_json; the snapshot with the newest live capture at or
+       before as_of, ties by larger snapshot ID; lookups never used
+       → no snapshot, only lookups, no live capture at or before as_of: not evaluated
+       → as_of minus that capture above snapshot_max_age_hours: not evaluated (exactly
+         at the limit is used)
+     SnapshotRepository.get(chosen ID) only; footprint_ages(run, snapshot, captures, as_of)
+       without stored intervals: measurement_history is never called (amendment f)
+     → no usable footprint, another device, a fake not listed against the device, a
+       resource missing from the device: not evaluated, with the ages report's reason
+  3. compare/checks.py over the ages report:
+     matching resources: the footprint's qubits (no operation) or uses of the operation
+     excluded parameter or operation                        → not evaluated, with the source
+     no matching resource, or none reports the parameter    → not evaluated, listing the
+       footprint's operations and parameters (amendment a)
+     value: usable = finite number in the file's unit (provider's empty unit = "");
+       beyond = strictly above (any_above) or below (any_below) the limit
+     age: usable = age_at_as_of; beyond = strictly more than older_than_hours
+     met if any beyond; not met if every matching resource is usable; otherwise not
+       evaluated, listing each resource without a usable value or age
+  4. exit 3 if any met, else 4 if any not evaluated, else 0
+```
+
 ## Storage (M0)
 
 - SQLite through SQLAlchemy 2 Core, at `$QIVOT_HOME/qci.db` or the per-user default (R1,
@@ -485,7 +527,8 @@ No presence check is needed: the target was built from the snapshot's own config
   `DamagedStoreError`.
 - Commands that only read (`qivot runs`, `qivot show`, `qivot compare`, `qivot snapshots`,
   `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`,
-  `qivot snapshot compare-run`, `qivot snapshot ages` and `qivot doctor`) open their stores
+  `qivot snapshot compare-run`, `qivot snapshot ages`, `qivot check` and `qivot doctor`) open
+  their stores
   with `read_only=True`, and
   `qivot where` opens nothing. SQLite then opens the file with `mode=ro`, so these
   commands never create the file, a table or a `schema_meta` row. A missing file, or a file
