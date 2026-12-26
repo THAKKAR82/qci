@@ -12,6 +12,7 @@ import qivot.cli.app as cli
 import qivot.cli.interactive as interactive
 from conftest import make_run
 from qivot.adapters.qiskit_ibm.live import DEFAULT_ACCOUNT
+from qivot.domain.backend import SnapshotSource
 from qivot.domain.snapshot import SnapshotListItem
 from qivot.storage.sqlite import SqliteRunRepository
 
@@ -46,6 +47,7 @@ def test_command_hub_lists_every_existing_operation(monkeypatch: pytest.MonkeyPa
         "Runs",
         "Compare runs",
         "Snapshots",
+        "Calibration ages",
         "Capture snapshot",
     ]
 
@@ -260,6 +262,7 @@ def test_run_menu_lists_separately_stored_snapshots_for_its_backend(
                     snapshot_id="snapshot-1",
                     provider="stub",
                     backend_name="stub_backend",
+                    source=SnapshotSource.LIVE_CALIBRATION,
                     calibrated_at=run.created_at,
                     first_captured_at=run.created_at,
                     last_captured_at=run.created_at,
@@ -304,6 +307,7 @@ def test_run_menu_compares_stored_snapshots_with_its_footprint(
                     snapshot_id=f"snapshot-{index}",
                     provider="stub",
                     backend_name="stub_backend",
+                    source=SnapshotSource.LIVE_CALIBRATION,
                     calibrated_at=run.created_at,
                     first_captured_at=run.created_at,
                     last_captured_at=run.created_at,
@@ -479,6 +483,7 @@ def test_snapshot_browser_keeps_record_export_and_comparison_actions(
         "Export fixture",
         "Compare with snapshot",
         "Compare with run",
+        "Calibration ages",
     ]
     for action in record_actions:
         action.handler(ui)

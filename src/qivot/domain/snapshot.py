@@ -94,9 +94,12 @@ class SnapshotCapture(DomainModel):
 
 
 class SnapshotListItem(DomainModel):
+    """One stored snapshot as listed: summary columns only, never its raw payload."""
+
     snapshot_id: str
     provider: str
     backend_name: str
+    source: SnapshotSource
     calibrated_at: AwareDatetime | None
     first_captured_at: AwareDatetime
     last_captured_at: AwareDatetime

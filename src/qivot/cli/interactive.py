@@ -60,7 +60,8 @@ class InteractiveUI:
         self.panel.draw(title, lines, footer)
 
     def prompt(self, label: str, default: str | None = None) -> str | None:
-        """Read one editable line, returning the default when Enter is pressed on an empty line."""
+        """Read one editable line. Enter on an empty line returns the default, or an empty
+        string without one; Esc returns None, so a caller can tell cancelling from Enter."""
         value = ""
         while True:
             default_hint = f" [{default}]" if default is not None else ""
@@ -74,7 +75,7 @@ class InteractiveUI:
             )
             key = self.key_reader()
             if key == "ENTER":
-                return value if value else default
+                return value or (default if default is not None else "")
             if key == "ESC":
                 return None
             if key == "BACKSPACE":
@@ -231,17 +232,20 @@ class InteractiveUI:
                 except Exception as exc:
                     self.show_output("Command error", f"error: {type(exc).__name__}: {exc}")
 
-    def pick(self, title: str, choices: Sequence[tuple[str, str, str]]) -> str | None:
-        """Select a stored record; each choice is (ID, label, description)."""
+    def pick(
+        self, title: str, choices: Sequence[tuple[str, str, str]], *, note: str | None = None
+    ) -> str | None:
+        """Select a stored record; each choice is (ID, label, description). A note, when
+        given, stays above the choices."""
         if not choices:
             self.show_output(title, "No records are available.")
             return None
         selected = 0
         offset = 0
-        page_size = max(1, panel_body_rows(self.height) - 1)
+        page_size = max(1, panel_body_rows(self.height) - (2 if note else 1))
         while True:
             visible = choices[offset : offset + page_size]
-            lines = [
+            lines = ([note] if note else []) + [
                 f"{'>' if offset + index == selected else ' '} {label}"
                 for index, (_, label, _) in enumerate(visible)
             ]
