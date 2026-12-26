@@ -2,8 +2,8 @@
 
 ## Vision
 
-> Every quantum result should come with proof of how it was made and whether it can be
-> trusted. Qivot is the reliability layer that provides it.
+> Every quantum result should come with a record of how it was made, and the evidence to
+> judge whether it can be trusted. Qivot is the reliability layer that provides it.
 
 This is the direction, not a description of today. Today Qivot provides records and
 comparisons: an immutable record of how each run was made, and a report of what differs
