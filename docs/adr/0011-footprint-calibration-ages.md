@@ -796,6 +796,47 @@ none changing a decision above:
 - **The run form is unchanged.** Its JSON, its `age_report_id` and its goldens are unchanged;
   the shared parts of the report were moved into helpers used by both sources.
 
+### M1.6d live check (2026-12-25, run by the user on their own store)
+
+Run on the branch `feat/m1.6d-preflight` after `a48d312`, before the hint revision of amendment
+f item 7 (`3b4148c`); every command gave `--history-days 7`, so the hint was not printed
+either way. Installed `qiskit` 2.6.3 and `qiskit-ibm-runtime` 0.50.1. Not run with `--verbose`.
+
+- Workload `examples/ghz_star.py` (entrypoint `build`, optimization level 2) against snapshot
+  `01M53VD2ZQWXPP8FZYKN4SJEEE` (`ibm_fez`, calibrated 2026-10-17 02:18:24Z, one live capture),
+  `--as-of 2026-10-19T00:00:00Z`, `--history-days 7`. All three reports: status `complete`,
+  capture to as-of 45.4 h, and "compiled offline and not executed" with the compilation note
+  ("Nothing was executed", the translation stage plugin `ibm_dynamic_circuits` not applied).
+- The store's SHA-256 was `9be8d4bd12e9cfac29b3e5f66ab94dcb38ff557ec665becfa790246c6e205b1b`
+  before and after the commands, the same as at the M1.6b and M1.6c live checks.
+- The two seed 7 `--json` outputs were byte-identical (file SHA-256
+  `f5d49473e33261bbf8ae0f20d5a39b89ace7341d16ca167043bd75741897021c`; `age_report_id`
+  `sha256:08bb3f372854a375582d83907b8d57a66c4d9813e17b0f5b68e01ea73760ce1c`, transpiled
+  OpenQASM 3 SHA-256 `da99ffa2406fb732635e57a94ee9431eaf242922feadf6bc2fe194c72c1f4373`).
+
+  | Transpiler seed | Source | Qubits chosen | Two-qubit gates | Distinct `cz` pairs | Excluded entries |
+  |---|---|---|---|---|---|
+  | 7 | given | 136, 141, 142, 143, 144 | 7 | 5 | 31 |
+  | 9 | given | 140, 141, 142, 143, 144 | 10 | 5 | 29 |
+  | 386167630 | chosen, printed on stderr and in the note | 136, 141, 142, 143, 144 | 7 | 4 | 28 |
+
+  The chosen seed picked the same qubits as seed 7 with a different routing (four distinct
+  `cz` pairs); seed 9 picked qubit 140 in place of 136.
+- Stored history (window 2026-10-12 00:00:00Z to 2026-10-19 00:00:00Z): 143 snapshots read,
+  calibrated 2026-10-12 00:36:37Z to 2026-10-18 23:41:06Z, median gap 1.0 h, largest gap
+  16.4 h (`history_snapshot_set`
+  `sha256:7abda3d16fa423ca612071492bc9ffe7c91adccd94e3b249749e8c8d54d0a864` for seed 7).
+  Range of the series' median stored intervals, each an upper bound, the same for all three
+  seeds: `cz` `gate_error` 24.9 h (5 of 5; 4 of 4 for the chosen seed), `sx` `gate_error`
+  24.6 h to 24.7 h, qubit `T1` and `T2` 24.5 h, `init_error` 1.7 h to 2.7 h (4 of 5),
+  `prob_meas0_prep1`, `prob_meas1_prep0` and `readout_error` 1.5 h (5 of 5 each). These are
+  the M1.6c live check's 7-day figures, as expected for the same snapshots and qubits.
+- The oldest value in all three reports was `init_error` on qubit 141, 6.5 days at capture and
+  8.4 days as of, as in the earlier checks.
+
+No calibration value is recorded here: only IDs, seeds, qubits, counts, dates, ages,
+intervals and hashes.
+
 ## Decisions of 2026-12-25
 
 The user accepted this ADR on 2026-12-25 and answered the thirteen open questions of the

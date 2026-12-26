@@ -9,7 +9,9 @@ amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapsho
 2026-12-25, ADR 0011 Findings). PR #10 (interactive terminal, an addition approved by the
 user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below). M1.6c
 (stored intervals, with amendment e) is done (branch `feat/m1.6c-stored-intervals`; live
-check by the user passed 2026-12-25, ADR 0011 Findings). Next: M1.6d (pre-flight).** Release 0.1.0 is frozen
+check by the user passed 2026-12-25, ADR 0011 Findings). M1.6d (pre-flight, with amendment f)
+is done (branch `feat/m1.6d-preflight`; live check by the user passed 2026-12-25, ADR 0011
+Findings). Next: M1.6d-hub (snapshot ages in the interactive hub), then M1.6e.** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1228,6 +1230,9 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 - **M1.6c: stored re-measurement intervals.** ADR 0011 section 3, added to the M1.6b report.
 - **M1.6d: pre-flight.** ADR 0011 section 7: `--workload`, a target built offline from a
   stored live snapshot.
+- **M1.6d-hub: ages in the interactive hub.** Added 2026-12-25 by the user, after M1.6d and
+  before M1.6e: offer `qivot snapshot ages` in the hub for a stored run and for a workload
+  file, reusing the existing command, with real-terminal tests.
 - **M1.6e: success estimate design.** Its own ADR, design only. Validation against real runs
   is the first paid hardware execution and needs its own approval.
 
@@ -1391,7 +1396,36 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       interval. Only the ages summary goldens changed.)
 - [x] JSON for `--footprint-run` reports, every golden outside `tests/golden/ages`, comparison
       IDs and stored records are unchanged.
-- [ ] Manual check by the user, recorded in ADR 0011 Findings.
+- [x] Manual check by the user, recorded in ADR 0011 Findings. (Passed 2026-12-25:
+      `examples/ghz_star.py` against an `ibm_fez` snapshot with `--as-of` and
+      `--history-days 7`, seeds 7, 9 and a chosen seed; store hash unchanged, both seed 7 JSON
+      outputs identical, every report states that nothing was executed; ADR 0011 Findings.)
+
+### M1.6d-hub acceptance criteria (proposed 2026-12-25; not started)
+
+A small step after M1.6d and before M1.6e (user decision, 2026-12-25): offer `qivot snapshot
+ages` in the interactive hub (PR #10) for both footprint sources. Branch
+`feat/m1.6d-hub-ages`. No new command behavior: the hub calls the existing command.
+
+- [ ] The action menu of a snapshot chosen under "Snapshots" (beside "Compare with run")
+      offers "Calibration ages" with two choices: for a stored run (`--footprint-run`) and for
+      a workload file (`--workload`, pre-flight).
+- [ ] The run is chosen from the stored runs with the existing picker; the workload path, `--seed`, `--as-of` and `--history-days` are
+      entered with the existing prompt, empty meaning the command's default. Without a seed the
+      screen shows the seed Qivot chose, as the command prints it.
+- [ ] The hub calls the existing `snapshot ages` command function and shows its default text
+      in the existing output view; no age, rule, text or JSON is computed or reworded in the
+      hub, and nothing is stored (store bytes unchanged).
+- [ ] The workload choice without the `ibm` extra shows the command's exit-2 message, and a
+      workload that does not load, or a compilation that raises, shows the command's error,
+      without a traceback and without leaving the hub.
+- [ ] Pseudo-terminal tests with real key bytes (as `tests/test_cli_terminal_keys.py`,
+      skipped on Windows), on a store built in the test from the committed fixture and the
+      pinned `fake_fez` run: both choices reach the report, Backspace returns from the
+      report and from each prompt, Esc and Ctrl-C leave the hub with the terminal restored.
+- [ ] Direct command output, JSON, goldens and comparison IDs are unchanged; all gates and
+      the neutral-wording check pass.
+- [ ] `CHANGELOG.md` (Unreleased), `README.md` and `CLAUDE.md` describe the new hub entries.
 
 ### M1.6e acceptance criteria (proposed)
 
