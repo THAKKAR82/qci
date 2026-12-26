@@ -545,7 +545,7 @@ def _compilation_source_lines(src: FootprintCompilationSource) -> list[str]:
         lines.append(
             f"  OpenQASM 3 sha256 {t.qasm3_sha256}"
             if t.qasm3_sha256
-            else f"  OpenQASM 3 export failed: {t.qasm3_error}"
+            else f"  OpenQASM 3 export error: {t.qasm3_error}"
         )
     return lines
 
