@@ -1231,8 +1231,9 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
 - **M1.6d: pre-flight.** ADR 0011 section 7: `--workload`, a target built offline from a
   stored live snapshot.
 - **M1.6d-hub: ages in the interactive hub.** Added 2026-12-25 by the user, after M1.6d and
-  before M1.6e: offer `qivot snapshot ages` in the hub for a stored run and for a workload
-  file, reusing the existing command, with real-terminal tests.
+  before M1.6e: offer `qivot snapshot ages` in the hub, on the main menu and in the
+  per-snapshot menu, for a stored run and for a workload file, reusing the existing command,
+  with real-terminal tests (criteria updated from the user's approval prompt, 2026-12-25).
 - **M1.6e: success estimate design.** Its own ADR, design only. Validation against real runs
   is the first paid hardware execution and needs its own approval.
 
@@ -1401,31 +1402,47 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
       `--history-days 7`, seeds 7, 9 and a chosen seed; store hash unchanged, both seed 7 JSON
       outputs identical, every report states that nothing was executed; ADR 0011 Findings.)
 
-### M1.6d-hub acceptance criteria (proposed 2026-12-25; not started)
+### M1.6d-hub acceptance criteria (approved 2026-12-25 with the user's changes; current)
 
 A small step after M1.6d and before M1.6e (user decision, 2026-12-25): offer `qivot snapshot
-ages` in the interactive hub (PR #10) for both footprint sources. Branch
-`feat/m1.6d-hub-ages`. No new command behavior: the hub calls the existing command.
+ages` in the interactive hub (PR #10) for both footprint sources. Branch `feat/m1.6d-hub`
+(the approval prompt's name, replacing the proposed `feat/m1.6d-hub-ages`). No new command
+behavior: the hub calls the existing command. The criteria below were rewritten from the
+user's approval prompt of 2026-12-25, which takes precedence over the proposal.
 
-- [ ] The action menu of a snapshot chosen under "Snapshots" (beside "Compare with run")
-      offers "Calibration ages" with two choices: for a stored run (`--footprint-run`) and for
-      a workload file (`--workload`, pre-flight).
-- [ ] The run is chosen from the stored runs with the existing picker; the workload path, `--seed`, `--as-of` and `--history-days` are
-      entered with the existing prompt, empty meaning the command's default. Without a seed the
-      screen shows the seed Qivot chose, as the command prints it.
-- [ ] The hub calls the existing `snapshot ages` command function and shows its default text
-      in the existing output view; no age, rule, text or JSON is computed or reworded in the
-      hub, and nothing is stored (store bytes unchanged).
-- [ ] The workload choice without the `ibm` extra shows the command's exit-2 message, and a
-      workload that does not load, or a compilation that raises, shows the command's error,
-      without a traceback and without leaving the hub.
-- [ ] Pseudo-terminal tests with real key bytes (as `tests/test_cli_terminal_keys.py`,
-      skipped on Windows), on a store built in the test from the committed fixture and the
-      pinned `fake_fez` run: both choices reach the report, Backspace returns from the
-      report and from each prompt, Esc and Ctrl-C leave the hub with the terminal restored.
-- [ ] Direct command output, JSON, goldens and comparison IDs are unchanged; all gates and
-      the neutral-wording check pass.
-- [ ] `CHANGELOG.md` (Unreleased), `README.md` and `CLAUDE.md` describe the new hub entries.
+- [ ] "Calibration ages" is on the main menu, where it asks for a stored run or a new circuit,
+      then for the snapshot; and in the action menu of a snapshot chosen under "Snapshots",
+      with that snapshot already chosen. Both entries share one flow.
+- [ ] A stored run is chosen with the existing run picker. A new circuit is a workload file,
+      with optional prompts for the transpiler seed, the optimization level and the
+      entrypoint, defaulting as the command does. Both then offer the as-of time and the
+      history days, where Enter accepts the command's default, and show the command's
+      default text in the existing scrollable panel.
+- [ ] The hub calls the existing `snapshot ages` command function: no age, rule, text, JSON or
+      exit code is computed, reworded or changed, and nothing is stored (store bytes
+      unchanged).
+- [ ] The snapshot picker labels each snapshot live or historical lookup, with its device and
+      calibration date, newest calibration first. For a new circuit it lists only snapshots
+      that can build a target and says how many were left out and why. When the per-snapshot
+      menu was opened on a snapshot that cannot build a target, the hub says so before asking
+      for a file.
+- [ ] Opening the picker reads no raw payload (`record_json`), checked by a test; the time to
+      open it on a synthetic store of 500 snapshots is measured and reported.
+- [ ] Before a workload file is run, the hub says that it runs that file's Python code on this
+      computer and that nothing is sent to IBM, and asks to confirm.
+- [ ] A wrong path, a bad as-of time, a bad number of days, a workload that does not load,
+      the missing `ibm` extra, or a run and snapshot from different devices shows the message
+      and returns to the menu without a traceback.
+- [ ] When Qivot chooses the seed, the panel shows it, as the command prints it.
+- [ ] The existing key handling and neutral colors are used. Pseudo-terminal tests with real
+      key bytes (as `tests/test_cli_terminal_keys.py`, skipped on Windows), on a store built in
+      the test from the committed fixture and the pinned `fake_fez` run, cover both entry
+      points, both choices, cancelling (Esc) at each prompt and picker, and Ctrl-C, with the
+      terminal restored.
+- [ ] Direct command output, JSON, goldens, comparison IDs and stored records are unchanged; all
+      gates and the neutral-wording check pass.
+- [ ] `CHANGELOG.md` (Unreleased), `README.md`, `CLAUDE.md` and `PLAN.md` describe the new hub
+      entries.
 
 ### M1.6e acceptance criteria (proposed)
 
