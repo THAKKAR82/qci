@@ -2,9 +2,12 @@
 
 **Current step: release 0.2.0 to TestPyPI (branch `chore/release-0.2.0`, user decision
 2026-12-26; section "Release 0.2.0" below): the version, the changelog and the README are
-set for 0.2.0, and part 1 is done: the rehearsal build from the branch (wheel
-`15773e32…6dd944315`, sdist `a9e4a48a…6b389a481f`) passed the archive test, `twine check` and
-the extended clean-machine test on Python 3.12 and 3.13 (ADR 0009 Findings). Next, part 2,
+set for 0.2.0, and part 1 is done, with the user's changes of 2026-12-26 (the hub's
+early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the pinned
+build environment): the second rehearsal build from the branch (wheel `7f4b00de…07af5b4`,
+sdist `4c2154d6…060c4bed`; the first rehearsal's files are superseded) passed the archive test,
+`twine check` and the extended clean-machine test on Python 3.12 and 3.13 (ADR 0009
+Findings). Next, part 2,
 after the merge: the release files are built once from `main` into `~/qivot-release/0.2.0/`
 and checked against those hashes, and the user uploads them to TestPyPI. After this release, M2 starts with alerts
 (user-defined checks), design first; CUDA-Q follows M2. Current milestone: R1 (release 1:
@@ -1516,8 +1519,8 @@ Branch `docs/m1.6e-estimate-design`. Design only: no source or test changes for 
 
 **Goal:** publish the work since 0.1.0 (calibration ages, pre-flight, the interactive
 terminal, the `sys.exit` fix) as 0.2.0 on TestPyPI, with the release process of ADR 0009
-section 8, while R1d waits on IBM. Branch `chore/release-0.2.0`. No code changes beyond the
-version.
+section 8, while R1d waits on IBM. Branch `chore/release-0.2.0`. Code changes: the version,
+and the hub changes the user asked for after the first rehearsal (below).
 
 Decisions recorded 2026-12-26 (user decisions; also ADR 0009, section 8):
 
@@ -1550,11 +1553,28 @@ Part 1, on the branch:
 - [x] All gates and the neutral-wording check pass; every problem a new user would hit is
       reported.
 
+Changes before the merge (user decision, 2026-12-26, after the first rehearsal):
+
+- [x] In the hub, "Run workload", "Capture snapshot", "Export fixture" and "Calibration
+      ages" then "A new circuit" show the extra's install message before any prompt when the
+      `ibm` extra is missing; tested with the hub's key reader and in a pseudo-terminal on a
+      core-only install.
+- [x] The hub suggests `fake_fez`; the README quickstart uses it (it already did, so ADR
+      0009's quickstart block and its test are unchanged).
+- [x] The README says, next to `snapshot ages`, that it needs a stored snapshot and that
+      capturing one needs an IBM Quantum account, free or paid.
+- [x] Every package of the build environment is pinned with its hash in ADR 0009 section 8,
+      and the rehearsal and the release build use that list.
+- [x] M2 is alerts, with the meaningfulness policy and `test --baseline` as design inputs;
+      the backlog has trying `snapshot ages` on made-up data and a smaller `ibm` extra.
+- [x] The full rehearsal is repeated on the new commit, with the old-store and no-IBM-data
+      checks; the first rehearsal is marked superseded.
+
 Part 2, after the merge (by Claude Code at the user's request; the upload is the user's):
 
 - [ ] `origin/main` has the same tree as the branch tip. A fresh clone from GitHub, with
       `origin/main` checked out by its full commit ID, is built once with the pinned build
-      environment into a new, empty `~/qivot-release/0.2.0/`. Both hashes equal the
+      environment into a new, empty `~/qivot-release/0.2.0/`. Both hashes equal the second
       rehearsal's; the archive test and `twine check --strict` pass on those files.
 - [ ] The user uploads both files to TestPyPI.
 
