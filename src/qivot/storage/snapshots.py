@@ -276,11 +276,13 @@ class SqliteSnapshotRepository:
         if self._engine is None:
             return []
         s, c = snapshots_table.c, captures_table.c
+        # Summary columns only: record_json, the raw payloads, is never read.
         query = (
             select(
                 s.snapshot_id,
                 s.provider,
                 s.backend_name,
+                s.source,
                 s.calibrated_at,
                 s.first_captured_at,
                 func.max(c.captured_at).label("last_captured_at"),

@@ -1,7 +1,7 @@
 """Qivot command-line interface: run, runs, show, compare, and calibration snapshots."""
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -39,11 +39,12 @@ from qivot.core.selectors import (
     resolve,
 )
 from qivot.domain.ages import FootprintAgeReport
+from qivot.domain.backend import SnapshotSource
 from qivot.domain.circuit import CircuitSummary, CompileConfig
 from qivot.domain.comparison import Comparison, ObservableSpec
 from qivot.domain.execution import ExecutionConfig
 from qivot.domain.run import Run, RunStatus
-from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
+from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture, SnapshotListItem
 from qivot.services.run_service import RunRequest, RunService, sanitize_error_message
 from qivot.services.snapshot_service import SnapshotService
 from qivot.storage.location import (
@@ -1258,8 +1259,13 @@ def _interactive_int(
     default: int | None = None,
     minimum: int | None = None,
     maximum: int | None = None,
+    escape_cancels: bool = False,
 ) -> tuple[bool, int | None]:
+    """``(True, value)``, or ``(True, default)`` for Enter on an empty line. ``(False, None)``
+    after an invalid number has been shown, and for Esc when ``escape_cancels``."""
     raw = ui.prompt(label, str(default) if default is not None else None)
+    if raw is None and escape_cancels:
+        return False, None
     if raw is None or not raw.strip():
         return True, default
     try:
@@ -1274,6 +1280,50 @@ def _interactive_int(
         ui.show_output("Invalid number", f"{label} must be at most {maximum}.")
         return False, None
     return True, value
+
+
+_TARGET_SOURCES = frozenset({SnapshotSource.LIVE_CALIBRATION})
+"""Snapshot sources that hold a device configuration, so a pre-flight target can be built from
+them. Historical lookups have none (ADR 0008, section 3; ``SnapshotSource``). The command
+still decides: for any snapshot without a configuration it reports its "not compiled" reason.
+"""
+
+AGES_PICKER_TITLE = "Snapshot · device · source · calibrated (UTC), newest first"
+
+_SOURCE_LABELS = {
+    SnapshotSource.LIVE_CALIBRATION: "live",
+    SnapshotSource.HISTORICAL_LOOKUP: "historical lookup",
+}
+
+
+def _ages_snapshot_choices(items: Sequence[SnapshotListItem]) -> list[tuple[str, str, str]]:
+    """Picker rows for ``snapshot ages``, newest calibration first (unknown dates last). Built
+    from list items, which carry no raw payload."""
+    oldest = datetime.min.replace(tzinfo=UTC)
+    ordered = sorted(
+        items,
+        key=lambda item: (
+            item.calibrated_at is not None,
+            item.calibrated_at or oldest,
+            item.snapshot_id,
+        ),
+        reverse=True,
+    )
+    return [
+        (
+            item.snapshot_id,
+            f"{item.snapshot_id[:12]}  {item.backend_name[:13]:<13}  "
+            f"{_SOURCE_LABELS.get(item.source, item.source.value):<17}  "
+            + (
+                item.calibrated_at.astimezone(UTC).strftime("%Y-%m-%d %H:%MZ")
+                if item.calibrated_at
+                else "unknown"
+            ),
+            f"{item.capture_count} capture(s); first captured "
+            f"{item.first_captured_at.astimezone(UTC).strftime('%Y-%m-%d %H:%MZ')}",
+        )
+        for item in ordered
+    ]
 
 
 def _interactive_observables(ui: InteractiveUI) -> list[str] | None:
@@ -1571,6 +1621,167 @@ def interactive_hub(*, start_action: str | None = None) -> None:
                 lambda: snapshot_compare_run(run_id, snapshot_id, as_json),
             )
 
+    def pick_ages_snapshot(ui: InteractiveUI, *, new_circuit: bool) -> str | None:
+        """The snapshot for ``snapshot ages``: list items only, no raw payload is read."""
+        repository = _snapshot_repository(read_only=True)
+        try:
+            items = repository.list_snapshots()
+        finally:
+            repository.close()
+        listed = [item for item in items if not new_circuit or item.source in _TARGET_SOURCES]
+        left_out = len(items) - len(listed)
+        note = (
+            f"{left_out} historical lookup(s) left out: no configuration to build a target from."
+            if left_out
+            else None
+        )
+        if not listed:
+            ui.show_output(
+                "Calibration ages",
+                note or "No calibration snapshots are stored. Capture one with Capture snapshot.",
+            )
+            return None
+        choices = _ages_snapshot_choices(listed)
+        choices.append(
+            (
+                "__enter_id__",
+                "Enter a snapshot ID or selector",
+                "A full ID, a unique prefix of 8 or more characters, or BACKEND:latest[~N]",
+            )
+        )
+        chosen = ui.pick(AGES_PICKER_TITLE, choices, note=note)
+        return ui.prompt("Snapshot ID or selector") if chosen == "__enter_id__" else chosen
+
+    def target_problem(selector: str) -> str | None:
+        """Why a new circuit cannot be compiled against this snapshot, if its source says so.
+        A selector that does not resolve is left to the command, which reports it."""
+        messages = StringIO()
+        repository = _snapshot_repository(read_only=True)
+        try:
+            with redirect_stderr(messages):
+                chosen = _select_snapshot(repository, selector, "snapshot")
+            item = next(i for i in repository.list_snapshots() if i.snapshot_id == chosen)
+        except (typer.Exit, StopIteration):
+            return None
+        finally:
+            repository.close()
+        if item.source in _TARGET_SOURCES:
+            return None
+        label = _SOURCE_LABELS.get(item.source, item.source.value)
+        return (
+            f"Snapshot {item.snapshot_id} ({item.backend_name}) is a {label}. It holds no "
+            "device configuration, so no target can be built from it and a new circuit cannot "
+            "be compiled against it. Choose a stored run instead, or open a live snapshot of "
+            f"{item.backend_name}."
+        )
+
+    def ages_times(ui: InteractiveUI) -> tuple[str | None, int | None] | None:
+        """The as-of time and history days, each defaulting as the command does; None when
+        cancelled or after an invalid value has been shown."""
+        raw = ui.prompt(
+            "As-of time: ISO 8601 with a UTC offset, such as 2027-01-11T06:30:00Z "
+            "(Enter: now, to the second)"
+        )
+        if raw is None:
+            return None
+        as_of = raw.strip() or None
+        try:
+            parse_as_of(as_of)
+        except typer.BadParameter as exc:
+            ui.show_output("Calibration ages", f"error: {exc.format_message()}")
+            return None
+        ok, days = _interactive_int(
+            ui,
+            "History days, a positive whole number (Enter: all stored history up to the as-of "
+            "time)",
+            minimum=1,
+            escape_cancels=True,
+        )
+        return (as_of, days) if ok else None
+
+    def ages_flow(ui: InteractiveUI, snapshot_id: str | None = None) -> None:
+        """``qivot snapshot ages`` for a stored run or a new circuit. Without ``snapshot_id``
+        the snapshot is asked for after the footprint source."""
+        choice = ui.pick(
+            "Calibration ages: footprint from",
+            [
+                ("run", "A stored run", "The physical resources a stored run used"),
+                (
+                    "circuit",
+                    "A new circuit",
+                    "A workload file compiled once, offline, against the snapshot; nothing "
+                    "is executed or sent to IBM",
+                ),
+            ],
+        )
+        if choice == "run":
+            run_id = pick_run(ui, "Footprint run")
+            if not run_id:
+                return
+            run_snapshot = snapshot_id or pick_ages_snapshot(ui, new_circuit=False)
+            if not run_snapshot:
+                return
+            times = ages_times(ui)
+            if times is None:
+                return
+            as_of, days = times
+            ui.execute(
+                "Calibration ages",
+                lambda: snapshot_ages(
+                    run_snapshot, footprint_run=run_id, as_of=as_of, history_days=days
+                ),
+            )
+        elif choice == "circuit":
+            problem = target_problem(snapshot_id) if snapshot_id else None
+            if problem:
+                ui.show_output("Calibration ages", problem)
+                return
+            entered = ui.prompt("Workload Python file")
+            if not entered:
+                return
+            workload = Path(entered).expanduser()
+            if not workload.is_file():
+                ui.show_output("Calibration ages", f"error: no workload file at {workload}")
+                return
+            ok, seed = _interactive_int(
+                ui, "Transpiler seed (optional; Enter: Qivot chooses one)", escape_cancels=True
+            )
+            if not ok:
+                return
+            ok, level = _interactive_int(
+                ui, "Optimization level", default=2, minimum=0, maximum=3, escape_cancels=True
+            )
+            if not ok:
+                return
+            entrypoint = ui.prompt("Workload entrypoint", "build")
+            if entrypoint is None:
+                return
+            snapshot = snapshot_id or pick_ages_snapshot(ui, new_circuit=True)
+            if not snapshot:
+                return
+            times = ages_times(ui)
+            if times is None:
+                return
+            as_of, days = times
+            if not ui.confirm(
+                f"This runs the Python code in {workload} on this computer to build the "
+                "circuit and compiles it offline. Nothing is sent to IBM and nothing is stored. "
+                "Continue?"
+            ):
+                return
+            ui.execute(
+                "Calibration ages (pre-flight)",
+                lambda: snapshot_ages(
+                    snapshot,
+                    workload=workload,
+                    entrypoint=entrypoint,
+                    seed_transpiler=seed,
+                    optimization_level=level,
+                    as_of=as_of,
+                    history_days=days,
+                ),
+            )
+
     def browse_snapshots_action(ui: InteractiveUI) -> None:
         snapshot_id = pick_snapshot(ui, "Browse snapshots")
         if not snapshot_id:
@@ -1607,6 +1818,11 @@ def interactive_hub(*, start_action: str | None = None) -> None:
                     "Compare a run's recorded calibration with this capture",
                     lambda view: compare_snapshot_with_run(view, snapshot_id),
                 ),
+                Action(
+                    "Calibration ages",
+                    "Ages of this capture's calibration for a stored run or a new circuit",
+                    lambda view: ages_flow(view, snapshot_id),
+                ),
             ],
         )
 
@@ -1615,6 +1831,11 @@ def interactive_hub(*, start_action: str | None = None) -> None:
         Action("Runs", "Browse saved runs and their related records", browse_runs_action),
         Action("Compare runs", "Compare two run records", compare_runs_action),
         Action("Snapshots", "Browse, export, and compare saved captures", browse_snapshots_action),
+        Action(
+            "Calibration ages",
+            "How old the calibration behind a stored run or a new circuit is",
+            ages_flow,
+        ),
         Action("Capture snapshot", "Read and record live IBM calibration", capture_snapshot_action),
     ]
     if start_action is None:
