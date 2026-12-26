@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f5f2" />
+    <meta name="description" content="Qivot documentation: install Qivot, record quantum runs, compare them, check calibration ages and use Qivot from Python scripts." />
+    <title>Docs | Qivot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Geist+Mono:wght@400..600&display=swap" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./docs.css" />
+    <script type="module" src="./docs.js"></script>
+  </head>
+  <body class="docs-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="shell header-inner docs-header-inner">
+        <a class="brand" href="./" aria-label="Qivot home">
+          <svg class="brand-glyph" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.5" /><ellipse cx="10" cy="10" rx="8.5" ry="3" /><path d="M10 10 14.6 4.2" /><path d="M11.9 4.3 14.6 4.2 14.3 6.9" /></svg>
+          <span>qivot</span><span class="docs-badge">docs</span>
+        </a>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <a href="./docs.html" aria-current="page">Docs</a>
+          <a href="./#example">Example</a>
+          <a href="./#direction">Roadmap</a>
+        </nav>
+        <div class="header-actions">
+          <a class="nav-github" href="#" data-link="github">GitHub</a>
+          <button class="docs-menu-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
+            <span>Contents</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="docs-layout">
+      <nav class="docs-sidebar" id="docs-sidebar" aria-label="Documentation">
+        <p class="docs-version">Qivot 0.2.0 · test release</p>
+        <div class="docs-nav-group">
+          <p class="docs-nav-title">Get started</p>
+          <a href="#overview">Overview</a>
+          <a href="#install">Install</a>
+          <a href="#quickstart">Quickstart</a>
+        </div>
+        <div class="docs-nav-group">
+          <p class="docs-nav-title">Guides</p>
+          <a href="#workloads">Write a workload</a>
+          <a href="#runs">Record runs</a>
+          <a href="#compare">Compare runs</a>
+          <a href="#sampling-floor">The luck check</a>
+          <a href="#observables">Observables</a>
+          <a href="#footprints">Footprints</a>
+          <a href="#snapshots">Calibration snapshots</a>
+          <a href="#simulator-check">Simulator check</a>
+          <a href="#ages">Calibration ages</a>
+          <a href="#preflight">Pre-flight</a>
+          <a href="#scripting">Use Qivot from Python</a>
+          <a href="#hub">Interactive hub</a>
+        </div>
+        <div class="docs-nav-group">
+          <p class="docs-nav-title">Reference</p>
+          <a href="#commands">Commands</a>
+          <a href="#selectors">Selecting runs</a>
+          <a href="#evidence">Evidence labels</a>
+          <a href="#exit-codes">Exit codes</a>
+          <a href="#data">Data and privacy</a>
+          <a href="#limits">What Qivot doesn't do</a>
+        </div>
+      </nav>
+      <div class="docs-scrim" hidden></div>
+
+      <main class="docs-main" id="main">
+        <article class="docs-article">
+
+          <section id="overview">
+            <p class="docs-eyebrow">Get started</p>
+            <h1>Qivot documentation</h1>
+            <p class="docs-lede">Qivot records exactly what happened when a quantum workload ran, and reports precisely what differs between two runs.</p>
+            <p>Quantum results move for many reasons at once: the code, the compiler's choices, the physical qubits, the device's calibration, and plain sampling noise. Qivot keeps an immutable record of every run and compares two records section by section. You see what changed, and by how much, before you decide what it means.</p>
+            <div class="docs-cards">
+              <a class="docs-card" href="#quickstart"><strong>Quickstart</strong><span>Record and compare two runs in about five minutes.</span></a>
+              <a class="docs-card" href="#compare"><strong>Compare runs</strong><span>Read a comparison, section by section.</span></a>
+              <a class="docs-card" href="#preflight"><strong>Pre-flight</strong><span>See the qubits a program would use, and how old their data is.</span></a>
+              <a class="docs-card" href="#scripting"><strong>Use from Python</strong><span>Drive Qivot from scripts and notebooks with <code>--json</code>.</span></a>
+            </div>
+            <div class="callout">
+              <p class="callout-title">Today</p>
+              <p>Qivot 0.2.0 supports IBM Quantum through Qiskit. Workloads run on local simulators of IBM devices, and calibration is read from the devices themselves. The core is provider-neutral. Nothing Qivot does today uses quantum machine time.</p>
+            </div>
+          </section>
+
+          <section id="install">
+            <h2>Install</h2>
+            <p>Qivot needs Python 3.12 or 3.13. Check which one you have:</p>
+            <div class="code" data-lang="bash"><pre><code>python3 --version</code></pre></div>
+            <p>If it is older than 3.12, use <code>python3.12</code> or <code>python3.13</code> by name below. The <code>python3</code> that comes with macOS is too old. Create a virtual environment and activate it:</p>
+            <div class="code" data-lang="bash"><pre><code>python3 -m venv qivot-env
+source qivot-env/bin/activate        <span class="c"># Windows: qivot-env\Scripts\activate</span></code></pre></div>
+            <p>Version 0.2.0 is a test release on TestPyPI. Install the wheel directly, checked against its SHA-256 hash. The <code>ibm</code> extra adds Qiskit, so Qivot can run workloads on local IBM simulators and read IBM calibration data:</p>
+            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4"</code></pre></div>
+            <div class="callout callout-note">
+              <p class="callout-title">Why not <code>--extra-index-url</code>?</p>
+              <p>With <code>--extra-index-url https://test.pypi.org/simple/</code>, pip searches both indexes for every requirement. A TestPyPI project that takes the name of a dependency, such as <code>qiskit</code> or <code>numpy</code>, could be installed in its place. The command above takes only the Qivot wheel from TestPyPI, and every dependency from PyPI.</p>
+            </div>
+            <p>The core install has no provider SDK. It lists, shows and compares runs and snapshots that are already in your store:</p>
+            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4"</code></pre></div>
+            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Once Qivot is on PyPI, the install will be <code>python -m pip install 'qivot[ibm]'</code>.</p>
+            <p>Check the installation and see where your runs will be stored:</p>
+            <div class="code" data-lang="bash"><pre><code>qivot doctor
+qivot where</code></pre></div>
+          </section>
+
+          <section id="quickstart">
+            <h2>Quickstart</h2>
+            <p>Write a two-qubit workload. A workload is a Python file with a <code>build()</code> function that returns a Qiskit <code>QuantumCircuit</code>:</p>
+            <div class="code" data-lang="python" data-file="bell.py"><pre><code><span class="k">from</span> qiskit <span class="k">import</span> QuantumCircuit
+
+
+<span class="k">def</span> <span class="f">build</span>() -> QuantumCircuit:
+    qc = QuantumCircuit(<span class="n">2</span>, <span class="n">2</span>, name=<span class="s">"bell"</span>)
+    qc.h(<span class="n">0</span>)
+    qc.cx(<span class="n">0</span>, <span class="n">1</span>)
+    qc.measure([<span class="n">0</span>, <span class="n">1</span>], [<span class="n">0</span>, <span class="n">1</span>])
+    <span class="k">return</span> qc</code></pre></div>
+            <p>Run it twice on <code>fake_fez</code>, a local simulator of IBM's <code>ibm_fez</code> that uses a frozen copy of its calibration as the noise model. Use different sampling seeds, then compare the two runs, baseline first:</p>
+            <div class="code" data-lang="bash"><pre><code>qivot run bell.py --backend fake_fez --seed 7
+qivot run bell.py --backend fake_fez --seed 7 --seed-simulator 8
+qivot runs
+qivot compare 'latest~1' latest</code></pre></div>
+            <p>Add a figure of merit, or ask for the full detail:</p>
+            <div class="code" data-lang="bash"><pre><code>qivot compare 'latest~1' latest --observable bell=00,11
+qivot compare 'latest~1' latest --verbose</code></pre></div>
+          </section>
+
+          <section id="workloads">
+            <p class="docs-eyebrow">Guides</p>
+            <h2>Write a workload</h2>
+            <p>Qivot imports the workload file as ordinary Python and calls its entrypoint with no arguments. The entrypoint must return a <code>QuantumCircuit</code>. It is <code>build</code> by default. Use <code>--entrypoint NAME</code> to call another function, so one file can hold several variants:</p>
+            <div class="code" data-lang="python" data-file="ghz.py"><pre><code><span class="s">"""GHZ states of two sizes, in one workload file."""</span>
+
+<span class="k">from</span> qiskit <span class="k">import</span> QuantumCircuit
+
+
+<span class="k">def</span> <span class="f">ghz</span>(n: int) -> QuantumCircuit:
+    qc = QuantumCircuit(n, n, name=<span class="s">f"ghz_</span>{n}<span class="s">"</span>)
+    qc.h(<span class="n">0</span>)
+    <span class="k">for</span> target <span class="k">in</span> range(<span class="n">1</span>, n):
+        qc.cx(<span class="n">0</span>, target)
+    qc.measure(range(n), range(n))
+    <span class="k">return</span> qc
+
+
+<span class="k">def</span> <span class="f">build</span>() -> QuantumCircuit:
+    <span class="k">return</span> ghz(<span class="n">3</span>)
+
+
+<span class="k">def</span> <span class="f">build_five</span>() -> QuantumCircuit:
+    <span class="k">return</span> ghz(<span class="n">5</span>)</code></pre></div>
+            <div class="code" data-lang="bash"><pre><code>qivot run ghz.py --backend fake_fez --seed 7
+qivot run ghz.py --backend fake_fez --seed 7 --entrypoint build_five</code></pre></div>
+            <div class="callout callout-warn">
+              <p class="callout-title">Workloads are code</p>
+              <p>Running a workload runs that file's Python on your computer, the same as <code>python ghz.py</code> would. Only run files you trust. If a workload raises, or calls <code>sys.exit()</code>, while loading, Qivot reports a load error, exits with code 2 and records nothing.</p>
+            </div>
+          </section>
+
+          <section id="runs">
+            <h2>Record runs</h2>
+            <p><code>qivot run WORKLOAD --backend NAME</code> executes the workload on a local simulator, prints the new run's ID and stores an immutable record of:</p>
+            <ul>
+              <li>the workload's source hash, and the git commit, branch and dirty state of its directory;</li>
+              <li>the Python version, the platform, and the versions of Qivot and the provider packages;</li>
+              <li>the logical and transpiled circuits, including their OpenQASM 3 text;</li>
+              <li>the transpiler settings, seed and qubit layout;</li>
+              <li>the backend's identity and calibration, with the provider's raw payload kept verbatim;</li>
+              <li>the execution settings, timing and measured counts;</li>
+              <li>labeled metrics: each value says whether it was measured or calculated, and how.</li>
+            </ul>
+            <p>Runs are never edited or deleted. A run that stops with an error after its workload loaded is still recorded, with the stage where it stopped and the error.</p>
+            <h3 id="seeds">Seeds</h3>
+            <p><code>--seed N</code> seeds both the transpiler and the simulator. <code>--seed-transpiler</code> and <code>--seed-simulator</code> each set one stage and take precedence for it. That lets you vary one source of randomness while holding the other fixed:</p>
+            <div class="code" data-lang="bash"><pre><code><span class="c"># Same compilation, different sampling: isolates chance.</span>
+qivot run bell.py --backend fake_fez --seed 7 --seed-simulator 8
+
+<span class="c"># Different compilation, so possibly different qubits.</span>
+qivot run bell.py --backend fake_fez --seed 7 --seed-transpiler 11 --seed-simulator 9</code></pre></div>
+            <p>An unseeded stage lets Qiskit choose its own randomness, so its output may differ between runs.</p>
+            <h3 id="run-options">Other options</h3>
+            <div class="code" data-lang="bash"><pre><code>qivot run bell.py --backend fake_fez --shots 4000 --optimization-level 3 --tag experiment=baseline</code></pre></div>
+            <p><code>--shots</code> defaults to 1000 and <code>--optimization-level</code> to 2. <code>--tag KEY=VALUE</code> is repeatable. Look at what you recorded with:</p>
+            <div class="code" data-lang="bash"><pre><code>qivot runs               <span class="c"># newest first; --limit N (default 20)</span>
+qivot show latest        <span class="c"># one run, as text</span>
+qivot show latest --json <span class="c"># the full record</span></code></pre></div>
+          </section>
+
+          <section id="compare">
+            <h2>Compare runs</h2>
+            <p><code>qivot compare BASELINE CANDIDATE</code> reports what differs from the baseline to the candidate, section by section: source, environment, logical circuit, compilation, execution, backend, physical footprint, calibration of that footprint, and result distribution. Every delta is candidate minus baseline.</p>
+            <div class="code" data-lang="text" data-file="qivot compare 'latest~1' latest"><pre><code>Comparison sha256:5c0d8e21f4a9…
+  baseline:  01M53RN4JD8M0J8K8EXZZ8WBEE  fake_fez
+  candidate: 01M540PCBN5YP8GN6K1VWXYQDA  fake_fez
+  status:    changed
+Sections (deltas are candidate minus baseline):
+  source: unchanged
+  environment: unchanged
+  logical circuit: unchanged
+  compilation: unchanged
+  execution: changed (seed_simulator)
+  backend: unchanged
+  physical footprint: unchanged
+  hardware (footprint-scoped): unchanged
+  result distribution: changed
+Result distribution:
+  tvd = 0.017 [calculated]
+  hellinger_distance = 0.0213 [calculated]
+  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]
+  note: changed means the observed (sampled) distributions differ; it is not a statement about the underlying probability distribution
+Full detail: rerun with --verbose. Machine-readable: --json.</code></pre></div>
+            <p class="docs-caption">Example output. The IDs and values are made up.</p>
+            <p>The default output is a short summary: each section's status, the names of the fields that differ, the key statistics and the calibration magnitudes. <code>--verbose</code> adds the full detail and every limitation of the comparison. <code>--json</code> prints the complete comparison. Comparisons are computed when you ask for them and are never stored.</p>
+            <p>Each section is <code>unchanged</code>, <code>changed</code>, <code>partially_comparable</code> or <code>unavailable</code>, and the last two always say why. Two terms need care:</p>
+            <ul>
+              <li><strong>A changed result distribution</strong> means the observed, sampled distributions differ. It does not mean the underlying probability distribution changed.</li>
+              <li><strong>Relevant hardware</strong> means the calibration of the physical resources the workload used. It does not mean those parameters are known to affect the result.</li>
+            </ul>
+          </section>
+
+          <section id="sampling-floor">
+            <h2>The luck check: sampling floor</h2>
+            <p>Flip 1,000 coins twice and you won't get exactly 500 heads both times. Two samples from one distribution almost never give identical counts, so their total variation distance (TVD) is rarely 0. The sampling floor estimates how large TVD would be from sampling alone.</p>
+            <p>Qivot pools both runs' counts as one shared distribution and draws 2,000 pairs of samples of the observed sizes from it. It then reports the 50th, 95th and 99th percentiles of their TVD, plus a Monte Carlo p-value: (1 + the number of resampled TVDs at least as large as the observed one) / 2001. The resampling is seeded from the comparison, so the numbers are reproducible.</p>
+            <div class="code" data-lang="text"><pre><code>  tvd = 0.017 [calculated]
+  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]</code></pre></div>
+            <p>Here the observed TVD is below what sampling alone reaches 95% of the time. That is evidence about these two samples, not a verdict and not a cause.</p>
+            <div class="callout callout-note">
+              <p class="callout-title">Same simulator seed, no floor</p>
+              <p>When both runs were simulated with the same simulator seed, their samples are not independent, so Qivot doesn't compute the floor, and the output says why. Give the runs different <code>--seed-simulator</code> values. The Hellinger distance is reported without a floor.</p>
+            </div>
+          </section>
+
+          <section id="observables">
+            <h2>Observables</h2>
+            <p><code>--observable NAME=BITS[,BITS...]</code> adds a workload-specific figure: the probability that a shot's outcome is in the given set of bitstrings. It is repeatable. For each run Qivot reports k of n shots with a Wilson 95% interval. For the difference (candidate minus baseline) it gives a Newcombe 95% interval.</p>
+            <div class="code" data-lang="bash"><pre><code>qivot compare 'latest~1' latest --observable bell=00,11
+qivot compare 'latest~1' latest --observable ghz=00000,11111 --observable all_zero=00000</code></pre></div>
+            <div class="code" data-lang="text"><pre><code>Observables:
+  bell = P({00, 11}): changed; baseline 0.9590, candidate 0.9410, delta -0.0180, Newcombe 95% [-0.0368, +0.0006] [statistical]</code></pre></div>
+            <div class="callout callout-warn">
+              <p class="callout-title">Bit order</p>
+              <p>Bitstrings must match the provider's counts keys exactly. In Qiskit, classical bit 0 is the <strong>rightmost</strong> character, so in a 3-bit register <code>001</code> means bit 0 is 1. A bitstring that was never observed counts as 0, and bitstrings of the wrong width are rejected.</p>
+            </div>
+          </section>
+
+          <section id="footprints">
+            <h2>Footprints</h2>
+            <p>A run's physical footprint is the set of physical qubits and operations its transpiled circuit used, read from the stored OpenQASM 3 text. Calibration is compared only for resources that appear in both runs' footprints. Qivot never compares qubit 3 in one run with qubit 5 in another. When two runs used different qubits, the comparison says so and compares only what they share. A missing calibration value is reported as unavailable, never as 0.</p>
+            <div class="code" data-lang="text"><pre><code>  physical footprint: changed (qubits, measured_qubits, initial_layout, final_layout, operations)
+  hardware (footprint-scoped): partially_comparable: physical footprints differ: relevant_hardware_changed is undetermined; calibration is compared only for physical resources present on both sides</code></pre></div>
+            <p>For each calibration parameter of the footprint, the summary says how many resources were compared and how many differ. It also gives the median and largest absolute and relative deltas, and each largest one names its resource.</p>
+          </section>
+
+          <section id="snapshots">
+            <h2>Calibration snapshots</h2>
+            <p>A snapshot is the calibration document a device publishes, stored as an immutable record next to your runs. Reading it runs nothing on the device. Capturing needs an IBM Quantum account, free or paid. Save it once in an interactive Python session, so the token stays out of your shell history:</p>
+            <div class="code" data-lang="python"><pre><code><span class="k">from</span> qiskit_ibm_runtime <span class="k">import</span> QiskitRuntimeService
+
+QiskitRuntimeService.save_account(token=<span class="s">"..."</span>, instance=<span class="s">"..."</span>, name=<span class="s">"default-ibm-quantum-platform"</span>)</code></pre></div>
+            <p>Qivot uses only saved accounts, selected by name with <code>--account</code>. It never stores or prints a token.</p>
+            <div class="code" data-lang="bash"><pre><code>qivot snapshot capture --backend ibm_fez          <span class="c"># the calibration ibm_fez publishes now</span>
+qivot snapshot backfill --backend ibm_fez --days 7 <span class="c"># documents it published in the past</span>
+qivot snapshots --backend ibm_fez
+qivot snapshot show ibm_fez:latest</code></pre></div>
+            <p>Backfill makes one request per grid time (one UTC midnight per day by default). It is bounded per invocation (<code>--max-requests</code>) and resumable: re-run the same command to continue. Backfilled history is documents by the provider's time stamp, not what a user would have seen at a given time.</p>
+            <p>Compare two snapshots for the qubits and operations one run used. The run only selects what is read:</p>
+            <div class="code" data-lang="bash"><pre><code>qivot snapshot compare 'ibm_fez:latest~1' ibm_fez:latest --footprint-run latest</code></pre></div>
+            <p>When a value is the same in both snapshots, Qivot says whether it was <em>re-measured, same value</em>, <em>not re-measured</em> (one measurement reported twice, which is not evidence it held constant), or whether its <em>measurement date is unavailable</em>.</p>
+          </section>
+
+          <section id="simulator-check">
+            <h2>Simulator check</h2>
+            <p>A fake backend's calibration is frozen when its Qiskit package is released. <code>snapshot compare-run</code> compares the calibration recorded in a fake-backend run with a live snapshot of the device the fake was built from. The pairs are <code>fake_fez</code> with <code>ibm_fez</code>, <code>fake_kingston</code> with <code>ibm_kingston</code>, and <code>fake_marrakesh</code> with <code>ibm_marrakesh</code>. Deltas are live minus fake.</p>
+            <div class="code" data-lang="bash"><pre><code>qivot snapshot capture --backend ibm_fez
+qivot snapshot compare-run latest ibm_fez:latest</code></pre></div>
+            <p>It compares calibration data, not the noise model a simulator builds from it.</p>
+          </section>
+
+          <section id="ages">
+            <h2>Calibration ages</h2>
+            <p><code>qivot snapshot ages</code> reports how old each calibration value of a run's footprint is in a snapshot: at the snapshot's first live capture, and as of a time you state. It says when the provider dated each value, not whether that matters.</p>
+            <div class="code" data-lang="bash"><pre><code>qivot snapshot ages ibm_fez:latest --footprint-run latest --as-of 2026-12-26T15:00:00Z
+qivot snapshot ages ibm_fez:latest --footprint-run latest --history-days 30 --verbose</code></pre></div>
+            <p><code>--as-of</code> needs an explicit UTC offset, such as <code>Z</code> or <code>+01:00</code>, for reproducible output. Without it, ages are as of now. Beside the ages, the report shows the intervals between distinct dates of each value in the stored snapshots of that device. Each one is labeled as an upper bound on the provider's interval, because a re-measurement between two stored snapshots is not seen. <code>--history-days N</code> reads only the last N days.</p>
+            <p>Values that are not physical measurements (<code>rz</code>, <code>gate_length</code>, <code>readout_length</code>) are listed as excluded. A run on a fake is accepted only against the device the fake was built from.</p>
+          </section>
+
+          <section id="preflight">
+            <h2>Pre-flight</h2>
+            <p>With <code>--workload</code> instead of <code>--footprint-run</code>, Qivot compiles the workload once, offline, against a target built from the snapshot's stored configuration and error rates. It reports which qubits the program would use and how old their data is. Nothing is executed or stored.</p>
+            <div class="code" data-lang="bash"><pre><code>qivot snapshot ages ibm_fez:latest --workload bell.py --seed 7 --as-of 2026-12-26T15:00:00Z</code></pre></div>
+            <div class="code" data-lang="text"><pre><code>Calibration ages for the footprint of workload bell.py:build (pre-flight for ibm_fez)
+Oldest: qubit T2, 31.2 h old as of 2026-12-26 15:00:00Z (22.9 h at capture), on qubit 3.
+Pre-flight, compiled offline and not executed: 2 qubits (2, 3); 1 two-qubit gate; transpiler seed 7 (given); optimization level 2. Another seed can choose other qubits.</code></pre></div>
+            <p class="docs-caption">Example output, shortened. The values are made up.</p>
+            <p>Without a transpiler seed, Qivot chooses one and prints it. Pre-flight makes no fidelity prediction: another seed, a later calibration or the provider's own compilation can choose other qubits. It needs the <code>ibm</code> extra, and a live snapshot, because historical lookups hold no configuration to build a target from.</p>
+          </section>
+
+          <section id="scripting">
+            <h2>Use Qivot from Python</h2>
+            <p>Qivot is a command-line tool. Scripts and notebooks drive it through its commands: <code>qivot run</code> prints only the new run ID on stdout, with messages on stderr, and <code>show</code>, <code>compare</code> and the <code>snapshot</code> commands take <code>--json</code>. This script sweeps transpiler seeds and compares each run with a baseline:</p>
+            <div class="code" data-lang="python" data-file="sweep.py"><pre><code><span class="s">"""Compare runs at several transpiler seeds against one baseline."""</span>
+
+<span class="k">import</span> json
+<span class="k">import</span> subprocess
+
+
+<span class="k">def</span> <span class="f">qivot</span>(*args: str) -> str:
+    <span class="c"># check=True raises if Qivot exits non-zero (1: not found or failed run, 2: usage error).</span>
+    <span class="k">return</span> subprocess.run([<span class="s">"qivot"</span>, *args], capture_output=<span class="k">True</span>, text=<span class="k">True</span>, check=<span class="k">True</span>).stdout
+
+
+baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, <span class="s">"--backend"</span>, <span class="s">"fake_fez"</span>, <span class="s">"--seed"</span>, <span class="s">"1"</span>).strip()
+
+<span class="k">for</span> seed <span class="k">in</span> range(<span class="n">2</span>, <span class="n">6</span>):
+    <span class="c"># A different simulator seed per run keeps the samples independent, so the floor is computed.</span>
+    candidate = qivot(
+        <span class="s">"run"</span>, <span class="s">"ghz.py"</span>, <span class="s">"--backend"</span>, <span class="s">"fake_fez"</span>,
+        <span class="s">"--seed-transpiler"</span>, str(seed), <span class="s">"--seed-simulator"</span>, str(<span class="n">100</span> + seed),
+    ).strip()
+    c = json.loads(qivot(<span class="s">"compare"</span>, baseline, candidate, <span class="s">"--json"</span>, <span class="s">"--observable"</span>, <span class="s">"ghz=000,111"</span>))
+
+    dist = c[<span class="s">"distribution"</span>]
+    floor = dist[<span class="s">"sampling_floor"</span>]
+    ghz = c[<span class="s">"observables"</span>][<span class="n">0</span>]
+    print(
+        seed,
+        c[<span class="s">"footprint"</span>][<span class="s">"status"</span>],                 <span class="c"># did the physical qubits change?</span>
+        dist[<span class="s">"tvd"</span>][<span class="s">"value"</span>],
+        floor[<span class="s">"p_value"</span>][<span class="s">"value"</span>] <span class="k">if</span> floor <span class="k">else</span> dist[<span class="s">"sampling_floor_unavailable_reason"</span>],
+        ghz[<span class="s">"difference"</span>][<span class="s">"delta"</span>][<span class="s">"value"</span>] <span class="k">if</span> ghz[<span class="s">"difference"</span>] <span class="k">else</span> ghz[<span class="s">"reasons"</span>],
+    )</code></pre></div>
+            <p>Every number in the JSON is a metric object with its <code>value</code>, <code>unit</code>, evidence <code>kind</code>, <code>method</code> and <code>method_version</code>:</p>
+            <div class="code" data-lang="json"><pre><code>{
+  <span class="s">"name"</span>: <span class="s">"tvd"</span>,
+  <span class="s">"value"</span>: <span class="n">0.12</span>,
+  <span class="s">"unit"</span>: <span class="k">null</span>,
+  <span class="s">"kind"</span>: <span class="s">"calculated"</span>,
+  <span class="s">"method"</span>: <span class="s">"total variation distance between normalized counts; empirical point estimate; no sampling uncertainty or significance test"</span>,
+  <span class="s">"method_version"</span>: <span class="s">"1"</span>,
+  <span class="s">"uncertainty"</span>: <span class="k">null</span>
+}</code></pre></div>
+            <p>The top-level keys of a comparison are <code>status</code>, <code>source</code>, <code>environment</code>, <code>logical_circuit</code>, <code>compilation</code>, <code>execution</code>, <code>backend</code>, <code>baseline_footprint</code>, <code>candidate_footprint</code>, <code>footprint</code>, <code>hardware</code>, <code>baseline_counts</code>, <code>candidate_counts</code>, <code>distribution</code>, <code>observables</code> and <code>limitations</code>, plus IDs and versions. The sampling floor holds <code>null_p50</code>, <code>null_p95</code>, <code>null_p99</code> and <code>p_value</code>.</p>
+            <div class="callout callout-note">
+              <p class="callout-title">Store per project</p>
+              <p>Set <code>QIVOT_HOME</code> to keep a script's runs in their own store, for example <code>QIVOT_HOME=./.qivot python sweep.py</code>. Runs can be compared only within one store.</p>
+            </div>
+          </section>
+
+          <section id="hub">
+            <h2>Interactive hub</h2>
+            <p>Run <code>qivot</code> with no arguments, or <code>qivot browse</code>, to open the command hub in a terminal. Use the arrow keys and Enter to run a workload, browse saved runs and snapshots, compare runs, capture a snapshot or check calibration ages. The hub asks before it runs a workload, captures calibration or exports a fixture.</p>
+            <p>In a terminal, <code>qivot compare</code> without arguments opens the run picker. The comparison shows baseline and candidate side by side and marks differing fields with <code>*</code>. Use Up/Down or Page Up/Page Down to scroll, <code>f</code> for full screen, Backspace to go back, Esc to cancel a prompt, and Ctrl-C to leave.</p>
+          </section>
+
+          <section id="commands">
+            <p class="docs-eyebrow">Reference</p>
+            <h2>Commands</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col"><code>ibm</code></th></tr></thead>
+                <tbody>
+                  <tr><td><code>qivot run WORKLOAD --backend NAME</code></td><td>Run a workload on a local simulator and record it. <code>--seed</code>, <code>--seed-transpiler</code>, <code>--seed-simulator</code>, <code>--shots</code>, <code>--optimization-level</code>, <code>--entrypoint</code>, <code>--tag</code>.</td><td>yes</td></tr>
+                  <tr><td><code>qivot runs</code></td><td>List recorded runs, newest first (<code>--limit</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot show RUN</code></td><td>Show a run (<code>--json</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot compare BASELINE CANDIDATE</code></td><td>Compare two runs (<code>--observable</code>, <code>--verbose</code>, <code>--json</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot capture --backend NAME</code></td><td>Read a device's current calibration once and store it. Uses the network.</td><td>yes</td></tr>
+                  <tr><td><code>qivot snapshot backfill --backend NAME --days N</code></td><td>Look up past calibration documents (<code>--step-hours</code>, <code>--max-requests</code>, <code>--pause</code>). Uses the network.</td><td>yes</td></tr>
+                  <tr><td><code>qivot snapshots</code></td><td>List stored snapshots (<code>--backend</code>, <code>--limit</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot show SNAPSHOT</code></td><td>Show a snapshot (<code>--json</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot compare A B --footprint-run RUN</code></td><td>Compare two snapshots for a run's footprint.</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot compare-run RUN SNAPSHOT</code></td><td>Compare a fake-backend run's frozen calibration with a live snapshot.</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot ages SNAPSHOT --footprint-run RUN</code></td><td>Calibration ages of a run's footprint (<code>--as-of</code>, <code>--history-days</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot ages SNAPSHOT --workload PATH</code></td><td>Pre-flight: the same report for one offline compilation.</td><td>yes</td></tr>
+                  <tr><td><code>qivot snapshot export SNAPSHOT --fixture PATH</code></td><td>Write a sanitized test fixture, for developers.</td><td>yes</td></tr>
+                  <tr><td><code>qivot</code>, <code>qivot browse</code></td><td>Open the interactive command hub.</td><td>no</td></tr>
+                  <tr><td><code>qivot where</code></td><td>Print the path of the store in use.</td><td>no</td></tr>
+                  <tr><td><code>qivot doctor</code></td><td>Check the installation, the saved account and the store.</td><td>no</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="selectors">
+            <h2>Selecting runs and snapshots</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Form</th><th scope="col">Selects</th></tr></thead>
+                <tbody>
+                  <tr><td><code>01M5E0T0VJBDHTTA4YJW9NXVC5</code></td><td>The run or snapshot with this ID.</td></tr>
+                  <tr><td><code>01M5E0T0</code></td><td>The one ID that starts with this prefix of 8 or more characters.</td></tr>
+                  <tr><td><code>latest</code>, <code>'latest~1'</code></td><td>Runs: the newest, the one before, and so on.</td></tr>
+                  <tr><td><code>'fake_fez:latest~1'</code></td><td>The same, among runs on one backend.</td></tr>
+                  <tr><td><code>ibm_fez:latest</code></td><td>Snapshots: the newest calibration of one device. The backend is required.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Quote a selector that contains <code>~</code>. Snapshots are ordered by the provider's calibration date. When a selector is not a full ID, the command prints <code>role: selector -&gt; ID</code> on stderr. An ambiguous selector selects nothing and lists the candidates.</p>
+          </section>
+
+          <section id="evidence">
+            <h2>Evidence labels</h2>
+            <p>Every metric says how it was obtained, so a heuristic is never presented as a cause.</p>
+            <dl class="docs-dl">
+              <dt><code>measured</code></dt><dd>Directly observed, such as counts, shots and timings.</dd>
+              <dt><code>calculated</code></dt><dd>Derived deterministically from measured or recorded data, such as TVD.</dd>
+              <dt><code>statistical</code></dt><dd>An estimate with stated uncertainty from a named test, such as the sampling floor or a Wilson interval.</dd>
+              <dt><code>heuristic</code></dt><dd>A rule of thumb without statistical guarantees.</dd>
+              <dt><code>model_prediction</code>, <code>causal_claim</code></dt><dd>Reserved. Qivot 0.2.0 makes no predictions and no causal claims.</dd>
+            </dl>
+          </section>
+
+          <section id="exit-codes">
+            <h2>Exit codes</h2>
+            <dl class="docs-dl">
+              <dt><code>0</code></dt><dd>The command did what was asked.</dd>
+              <dt><code>1</code></dt><dd>Something was not found, a selector is ambiguous, a run stopped with an error, a capture or lookup returned an error, the store is damaged, or a <code>doctor</code> check reports a problem.</dd>
+              <dt><code>2</code></dt><dd>A usage error, a workload that can't be loaded, a missing <code>ibm</code> extra, or a backend that <code>capture</code> or <code>backfill</code> doesn't accept.</dd>
+            </dl>
+          </section>
+
+          <section id="data">
+            <h2>Data and privacy</h2>
+            <ul>
+              <li><strong>Local store.</strong> Runs and snapshots live in one SQLite file: <code>~/Library/Application Support/qivot</code> on macOS, <code>%LOCALAPPDATA%\qivot</code> on Windows, and <code>$XDG_DATA_HOME/qivot</code> or <code>~/.local/share/qivot</code> elsewhere. <code>QIVOT_HOME</code> overrides it, and <code>qivot where</code> prints the file in use.</li>
+              <li><strong>No telemetry.</strong> No accounts, no hosted service, no update check. <code>snapshot capture</code> and <code>snapshot backfill</code> are the only commands that use the network, and they only read from IBM.</li>
+              <li><strong>Credentials.</strong> Only accounts saved with <code>QiskitRuntimeService.save_account</code>, by name. Credential-like values in calibration payloads are redacted before anything is stored.</li>
+              <li><strong>IBM data stays local.</strong> Calibration you capture is IBM's data under IBM's terms. Qivot never uploads it, and <code>snapshot export</code> refuses backfilled data.</li>
+            </ul>
+          </section>
+
+          <section id="limits">
+            <h2>What Qivot doesn't do</h2>
+            <ul>
+              <li><strong>It doesn't judge.</strong> It reports what differs and by how much, and never labels a run, device or change as good or bad.</li>
+              <li><strong>It doesn't explain why.</strong> A calibration difference next to a result difference is reported as two facts, not as cause and effect.</li>
+              <li><strong>It doesn't run on quantum hardware.</strong> <code>qivot run</code> executes on local simulators. Snapshots read published calibration and run nothing on a device.</li>
+              <li><strong>It isn't a compiler, a job router or a way to rent machines.</strong> It's the independent record of what happened.</li>
+            </ul>
+            <p class="docs-end">Questions or a result you can't explain? <a href="#" data-link="github">Open an issue on GitHub</a>.</p>
+          </section>
+        </article>
+      </main>
+
+      <aside class="docs-toc" aria-label="On this page">
+        <p class="docs-nav-title">On this page</p>
+        <nav data-toc></nav>
+      </aside>
+    </div>
+  </body>
+</html>

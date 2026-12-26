@@ -1,8 +1,9 @@
 // "Try it." terminal demo: click a qivot command, watch it type, then zoom onto what matters.
-// The layouts mirror the real Qivot screens: the plain `qivot run` output, the "Runs" and "Show run"
-// browser panels, and the side-by-side BASELINE │ CANDIDATE compare view with Qivot's section names
-// and field labels (src/qivot/cli/render_compare.py). The run IDs, hashes and values are made up.
-// TODO: swap in captured output from a real run once the interactive browser ships.
+// Every screen follows the plain-text output of Qivot 0.2.0 line for line: `qivot run` and
+// `qivot runs` (src/qivot/cli/app.py), `qivot show` (render_run), the `qivot compare` summary
+// (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
+// `qivot snapshot ages --workload` report (render_ages.py, tests/golden/ages/*.summary.txt).
+// Long outputs are shortened where a `⋮` line appears. The IDs, hashes and values are made up.
 
 const section = document.querySelector(".demo");
 
@@ -11,158 +12,188 @@ if (section) {
   const mobile = window.matchMedia("(max-width: 767px)");
   const TYPE_MS = 30;
   const TYPE_BUDGET_MS = 1400; // long commands type faster so no command takes more than ~1.4 s
-  const LINE_MS = 60;
+  const LINE_MS = 45;
   const ZOOM_DELAY_MS = 400;
   const HOLD_MS = 2500;
-  const ZOOM = 1.18;
+  const ZOOM = 1.12;
 
   const RUN_A = "01M53RN4JD8M0J8K8EXZZ8WBEE";
   const RUN_B = "01M540PCBN5YP8GN6K1VWXYQDA";
+  const SNAP = "01M5D2K7Q0V8T3XN4HC6W1R9BF";
+  const BACKEND = "fake_fez";
 
   // A line is a list of [text, class] segments; `hi` marks the highlighted lines.
   const t = (text, cls = "") => [text, cls];
   const plain = (text, cls = "", hi = false) => ({ parts: [t(text, cls)], hi });
-  const field = (label, value) => ({ parts: [t(`${label}:`.padEnd(13), "muted"), t(value)] });
-
-  // Box-drawn panel like the Qivot browser: ┌ Title ─┐, rows, ├─┤, footer, └─┘.
-  function panel(title, rows, footer, width) {
-    const inner = width - 4;
-    const pad = (s) => s + " ".repeat(Math.max(0, inner - [...s].length));
-    const lines = [{ parts: [t(`┌ ${title} ${"─".repeat(Math.max(0, width - title.length - 4))}┐`, "frame")] }];
-    for (const row of rows) {
-      const text = row.parts.map((p) => p[0]).join("");
-      lines.push({ parts: [t("│ ", "frame"), ...row.parts, t(" ".repeat(Math.max(0, inner - [...text].length))), t(" │", "frame")], hi: row.hi });
-    }
-    lines.push({ parts: [t(`├${"─".repeat(width - 2)}┤`, "frame")] });
-    lines.push({ parts: [t("│ ", "frame"), t(pad(footer), "muted"), t(" │", "frame")] });
-    lines.push({ parts: [t(`└${"─".repeat(width - 2)}┘`, "frame")] });
-    return lines;
-  }
+  const wrap = (line) => ({ ...line, wrap: true });
+  const muted = (text, hi = false) => plain(text, "muted", hi);
+  const more = muted("  ⋮");
 
   const COMMANDS = {
     run: {
-      typed: "qivot run examples/bell.py --backend fake_sherbrooke --seed 7",
+      typed: `qivot run bell.py --backend ${BACKEND} --seed 7 --seed-simulator 8`,
       lines: [
         plain(RUN_B, "", true),
-        { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B.slice(0, 12)}…`)], hi: true },
+        { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B}`)], hi: true },
       ],
-      callout: "Every run gets a record: the code, the settings, the hardware and the results.",
+      callout: "The run is saved for good: code, settings, circuits, hardware data and results.",
     },
     runs: {
       typed: "qivot runs",
-      lines: panel("Runs", [
-        { parts: [t("RUN ID                      CREATED (UTC)        STATUS     WORKLOAD", "muted")] },
-        { parts: [t("BACKEND                     COMMIT", "muted")] },
-        { parts: [t(`${RUN_B}  2026-10-17 04:07:35  succeeded  bell`)], hi: true },
-        { parts: [t("fake_sherbrooke             26b57305c3")], hi: true },
-        { parts: [t(`${RUN_A}  2026-10-17 01:47:06  succeeded  bell`)], hi: true },
-        { parts: [t("fake_sherbrooke             c507fae415")], hi: true },
-        { parts: [t("01M53RG3Q6KGR4B9YWPE1MGERZ  2026-10-17 01:44:21  succeeded  bell")] },
-        { parts: [t("fake_sherbrooke             c507fae415")] },
-      ], "1-3/3  ↑/↓ PgUp/PgDn scroll • Backspace returns", 70),
-      callout: "The same program, run twice. Let's see what's different.",
-    },
-    // A condensed version of the real `qivot show` output: the same sections, one line each.
-    show: {
-      typed: `qivot show ${RUN_B}`,
       lines: [
-        { parts: [t(`Run ${RUN_B}`), t("   status: ", "muted"), t("succeeded", "ok")] },
-        field("Workload", "bell · examples/bell.py · entrypoint: build"),
-        field("Provenance", "git 26b57305c3 (main) · CPython 3.13.9 · qiskit 2.5.2"),
-        field("Logical", "qubits=2 clbits=2 depth=3 size=4 two_qubit_gates=1"),
-        field("Backend", "qiskit_ibm/fake_sherbrooke · 127 qubits · simulator"),
-        field("Compilation", "optimization_level=2 · layout initial=[104, 103]"),
-        field("Execution", "shots=1000 · BackendSamplerV2"),
-        { ...field("Result", "00=480  11=480  01=20  10=20"), hi: true },
-        field("Metrics", "logical_depth=3 · transpiled_depth=6 · two_qubit_gates=1"),
+        muted("RUN ID                      CREATED (UTC)        STATUS     WORKLOAD          BACKEND             COMMIT"),
+        plain(`${RUN_B}  2026-12-26 14:07:35  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
+        plain(`${RUN_A}  2026-12-26 13:52:10  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
+        plain(`01M53RG3Q6KGR4B9YWPE1MGERZ  2026-12-26 13:44:21  failed     ghz_star_5        ${BACKEND}            c507fae415`),
       ],
-      callout: "Code, circuit, hardware and answers: everything about one run, in one place.",
+      callout: "The same program, run twice. Newest first, and failed runs are kept too.",
+    },
+    show: {
+      typed: "qivot show latest",
+      lines: [
+        muted(`run: latest -> ${RUN_B}`),
+        plain(`Run ${RUN_B}`),
+        plain("  status:     succeeded"),
+        plain("  schema:     v1 (version 0.2.0)"),
+        plain("Workload:"),
+        plain("  name: bell  entrypoint: build"),
+        plain("  source sha256: 9a3e07d14b2c58f1e6a0c77d2b95e4f03c81a6d9e2f74b0c5a18d3e6f9b27c41", "", true),
+        plain("Provenance:"),
+        plain("  git: commit=26b57305c3e18d0a4f92b6c1d7e3a5f08b4c2e91 branch=main dirty=False remote=-", "", true),
+        plain("  python: CPython 3.13.9 on macOS-15.2-arm64-arm-64bit"),
+        more,
+        plain("Backend snapshot:"),
+        plain("  source: static_fake  (frozen fake calibration data, NOT live hardware)", "", true),
+        plain("Compilation:"),
+        plain("  config: optimization_level=2 seed_transpiler=7"),
+        plain("  layout: initial=[3, 2] final=[3, 2]", "", true),
+        plain("Execution:"),
+        plain("  config: shots=1000 seed_simulator=8"),
+        plain("Result (measured, total_shots=1000):"),
+        plain("  c: 00=488, 11=471, 01=22, 10=19", "", true),
+        more,
+      ],
+      callout: "One record per run: which code, which qubits, which hardware data, which answer.",
+    },
+    // Pre-flight: compile a workload offline against a stored calibration snapshot of ibm_fez.
+    ages: {
+      typed: "qivot snapshot ages ibm_fez:latest --workload bell.py --seed 7 --as-of 2026-12-26T15:00:00Z",
+      lines: [
+        muted(`snapshot: ibm_fez:latest -> ${SNAP}`),
+        plain("Calibration ages for the footprint of workload bell.py:build (pre-flight for ibm_fez)"),
+        plain("Oldest: qubit T2, 31.2 h old as of 2026-12-26 15:00:00Z (22.9 h at capture), on qubit 3.", "", true),
+        plain("Pre-flight, compiled offline and not executed: 2 qubits (2, 3); 1 two-qubit gate;", "", true),
+        plain("  transpiler seed 7 (given); optimization level 2. Another seed can choose other qubits.", "", true),
+        plain(`snapshot ${SNAP}: ibm_fez 1.3.41, calibrated 2026-12-26 06:11:48Z`),
+        plain("  first live capture 2026-12-26 06:40:02Z (1 live capture, 0 lookups)"),
+        plain("as of 2026-12-26 15:00:00Z (given); capture to as-of 8.3 h"),
+        plain("status: complete"),
+        plain(""),
+        plain("Oldest age per parameter group (medians and interval series: --verbose):"),
+        muted("  group                   n  at capture     as of  stored interval, upper bound  held by"),
+        plain("  cz gate_error           1       6.8 h    15.1 h  not enough history (0 of 1)   cz(3,2)"),
+        plain("  qubit T1                2      21.4 h    29.7 h  not enough history (0 of 2)   qubits 2, 3"),
+        plain("  qubit T2                2      22.9 h    31.2 h  not enough history (0 of 2)   qubit 3", "", true),
+        plain("  qubit readout_error     2       1.1 h     9.4 h  not enough history (0 of 2)   qubits 2, 3"),
+        more,
+        plain("An age says when the provider dated a value, not how close the value is to the device's present"),
+        plain("  behavior."),
+      ],
+      callout: "Before anything runs: which qubits your program would use, and how old their hardware data is.",
     },
   };
 
-  // `qivot compare`: the side-by-side view. Each row is baseline │ candidate; `*` marks a changed field.
-  const COL = 37;
-  const cell = (text) => text.slice(0, COL).padEnd(COL);
-  const header = (title, status) => ({ parts: [t(`  ${title}  `), t(`[${status}]`, status === "changed" ? "changed" : "muted")] });
-  const diff = (name, a, b) => ({ parts: [t(cell(`* ${name}: ${a}`), "removed"), t(" │ ", "frame"), t(`* ${name}: ${b}`, "added")], hi: true });
-  const missing = (text) => ({ parts: [t(cell(`  ${text}`), "muted"), t(" │ ", "frame"), t(`  ${text}`, "missing")], hi: true });
+  // `qivot compare 'latest~1' latest`: the default summary. Each scenario sets the sections.
+  const sectionLine = (name, status, detail = "", hi = false) => ({
+    parts: [t(`  ${name}: `), t(status, status === "unchanged" ? "muted" : "changed"), t(detail ? ` ${detail}` : "")],
+    hi,
+    wrap: true,
+  });
+  const SECTIONS = ["source", "environment", "logical circuit", "compilation", "execution", "backend", "physical footprint", "hardware (footprint-scoped)", "result distribution"];
 
   const SCENARIOS = {
     code: {
-      sections: [
-        header("Source", "changed"),
-        diff("source sha256", "651c4bec7af8…", "9a3e07d14b2c…"),
-        diff("git commit", "26b57305c3", "c507fae415"),
-        header("Logical circuit", "changed"),
-        diff("two qubit edges", "0, 1", "1, 0"),
-        header("Environment", "unchanged"),
-        header("Compilation", "unchanged"),
-        header("Hardware (footprint-scoped)", "unchanged"),
-      ],
-      tvd: "0.5",
-      callout: "Found it. Someone changed the code, and the two-qubit gate flipped direction.",
+      status: "changed",
+      changed: {
+        source: ["changed", "(source_sha256)"],
+        "logical circuit": ["changed", "(op_counts, qasm3_sha256)"],
+        compilation: ["changed", "(transpiled.size, transpiled.op_counts, transpiled.qasm3_sha256)"],
+        execution: ["changed", "(seed_simulator)"],
+        "physical footprint": ["changed", "(operation counts)"],
+        "result distribution": ["changed"],
+      },
+      hi: ["source", "logical circuit"],
+      result: ["  tvd = 0.1125 [calculated]", "  hellinger_distance = 0.1047 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.0005 [statistical]"],
+      resultHi: [2],
+      callout: "Someone edited the code. And the gap is far bigger than luck alone would give.",
     },
     qubits: {
-      sections: [
-        header("Source", "unchanged"),
-        header("Compilation", "changed"),
-        diff("initial layout", "104, 103", "7, 8"),
-        diff("final layout", "104, 103", "7, 8"),
-        header("Physical footprint", "changed"),
-        diff("qubits", "103, 104", "7, 8"),
-        header("Hardware (footprint-scoped)", "unchanged"),
-      ],
-      tvd: "0.045",
-      callout: "Same code, different part of the chip.",
+      status: "partially_comparable",
+      changed: {
+        compilation: ["changed", "(seed_transpiler, initial_layout, final_layout, transpiled.qasm3_sha256)"],
+        execution: ["changed", "(seed_simulator)"],
+        "physical footprint": ["changed", "(qubits, measured_qubits, initial_layout, final_layout, operations)"],
+        "hardware (footprint-scoped)": ["partially_comparable:", "physical footprints differ: relevant_hardware_changed is undetermined; calibration is compared only for physical resources present on both sides"],
+        "result distribution": ["changed"],
+      },
+      hi: ["compilation", "physical footprint", "hardware (footprint-scoped)"],
+      hardwareNote: true,
+      result: ["  tvd = 0.031 [calculated]", "  hellinger_distance = 0.0362 [calculated]", "  sampling floor of tvd: p95 0.0401, Monte Carlo p = 0.204 [statistical]"],
+      resultHi: [],
+      callout: "Same code, different qubits. Qivot compares hardware data only for the qubits both runs used.",
     },
-    machine: {
-      sections: [
-        header("Source", "unchanged"),
-        header("Compilation", "unchanged"),
-        header("Backend", "changed"),
-        diff("calibrated at", "2026-10-16 09:12", "2026-10-17 03:40"),
-        header("Hardware (footprint-scoped)", "changed"),
-        diff("relevant hardware changed", "False", "True"),
-      ],
-      tvd: "0.06",
-      callout: "Your code didn't change. The hardware it ran on was recalibrated, and it got noisier.",
-    },
-    nothing: {
-      sections: [
-        header("Source", "unchanged"),
-        header("Environment", "unchanged"),
-        header("Logical circuit", "unchanged"),
-        header("Compilation", "unchanged"),
-        header("Execution", "unchanged"),
-        header("Hardware (footprint-scoped)", "unchanged"),
-      ],
-      tvd: "0.02",
-      highlightResult: true,
-      callout: "Nothing else changed. Quantum results always vary a little.",
+    chance: {
+      status: "changed",
+      changed: {
+        execution: ["changed", "(seed_simulator)"],
+        "result distribution": ["changed"],
+      },
+      hi: ["execution"],
+      result: ["  tvd = 0.017 [calculated]", "  hellinger_distance = 0.0213 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]"],
+      resultHi: [0, 2],
+      callout: "Only the random sampling differed, and the gap is well under what luck alone often produces.",
     },
     missing: {
-      sections: [
-        header("Source", "unchanged"),
-        header("Compilation", "unchanged"),
-        header("Hardware (footprint-scoped)", "unavailable"),
-        missing("unavailable: candidate calibration"),
-      ],
-      tvd: "0.025",
-      callout: "One run didn't save the machine's condition, so Qivot says it can't compare it.",
+      status: "partially_comparable",
+      changed: {
+        "logical circuit": ["changed", "(qasm3_sha256)"],
+        compilation: ["unavailable:", "candidate run has no compilation record"],
+        execution: ["unavailable:", "candidate run has no execution record"],
+        backend: ["unavailable:", "candidate run has no backend"],
+        "physical footprint": ["unavailable:", "candidate footprint unavailable: run has no compilation record"],
+        "hardware (footprint-scoped)": ["unavailable:", "candidate run has no backend snapshot"],
+        "result distribution": ["unavailable"],
+      },
+      hi: ["compilation", "execution", "result distribution"],
+      candidateBackend: "-",
+      result: ["  note: candidate run has no successful result"],
+      resultHi: [0],
+      callout: "The second run failed before it compiled. Qivot says what it can't compare instead of guessing.",
     },
   };
 
   function compareCommand(name) {
     const s = SCENARIOS[name];
+    const sections = SECTIONS.map((key) => {
+      const [status, detail] = s.changed[key] || ["unchanged"];
+      return sectionLine(key, status, detail, s.hi.includes(key));
+    });
     const lines = [
-      { parts: [t(cell(`BASELINE ${RUN_A.slice(0, 12)}`)), t(" │ ", "frame"), t(`CANDIDATE ${RUN_B.slice(0, 12)}`)] },
-      { parts: [t(`${"─".repeat(COL)}─┼─${"─".repeat(COL)}`, "frame")] },
-      ...s.sections,
-      header("Result distribution", "changed"),
-      { parts: [t(`  tvd = ${s.tvd}`)], hi: Boolean(s.highlightResult) },
-      { parts: [t("* changed  ↑/↓ PgUp/PgDn scroll  f expand/shrink", "muted")] },
+      muted(`baseline: latest~1 -> ${RUN_A}`),
+      muted(`candidate: latest -> ${RUN_B}`),
+      plain("Comparison sha256:5c0d8e21f4a9b7c3e6d1f08a2b4c9e7d3a1f6b8c0e2d4f9a7b3c5e1d8f0a2c46"),
+      plain(`  baseline:  ${RUN_A}  ${BACKEND}`),
+      plain(`  candidate: ${RUN_B}  ${s.candidateBackend || BACKEND}`),
+      { parts: [t("  status:    "), t(s.status, "changed")] },
+      plain("Sections (deltas are candidate minus baseline):"),
+      ...sections,
+      ...(s.hardwareNote ? [wrap(muted("  note: relevant hardware is the calibration of the physical resources the workload used; it is not a claim that a parameter affects the result"))] : []),
+      plain("Result distribution:"),
+      ...s.result.map((text, i) => wrap(plain(text, "", s.resultHi.includes(i)))),
+      ...(s.result.length > 1 ? [more] : []),
+      muted("Full detail: rerun with --verbose. Machine-readable: --json."),
     ];
-    return { typed: `qivot compare ${RUN_A.slice(0, 12)} ${RUN_B.slice(0, 12)}`, lines, callout: s.callout };
+    return { typed: "qivot compare 'latest~1' latest", lines, callout: s.callout };
   }
 
   const buttons = [...section.querySelectorAll("[data-cmd]")];
@@ -189,6 +220,7 @@ if (section) {
       el.append(span);
     }
     if (line.hi) el.dataset.hi = "";
+    if (line.wrap) el.classList.add("term-wrap");
     return el;
   }
 
@@ -242,6 +274,7 @@ if (section) {
     const lines = spec.lines.map(lineElement);
     for (const el of lines) {
       body.append(el);
+      body.scrollTop = body.scrollHeight; // keep the newest line in view when the output is taller than the window
       if (!reducedMotion.matches) await wait(LINE_MS, my);
     }
     const idle = promptLine();
@@ -264,8 +297,8 @@ if (section) {
   }
 
   // Guide people through the tour: once a command finishes, highlight the next one they haven't run
-  // (run → runs → show → compare), then the compare scenarios they haven't tried.
-  const ORDER = ["run", "runs", "show", "compare"];
+  // (run → runs → show → compare → ages), then the compare scenarios they haven't tried.
+  const ORDER = ["run", "runs", "show", "compare", "ages"];
   const playedCommands = new Set();
   const playedScenarios = new Set();
 

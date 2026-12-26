@@ -2,7 +2,7 @@
 // Replace the docs and discussions URLs once they exist; an empty value leaves the link unset.
 export const siteLinks = {
   github: "https://github.com/THAKKAR82/qivot",
-  docs: "https://github.com/THAKKAR82/qivot#readme",
+  docs: "./docs.html",
   discussions: "", // [DISCUSSIONS_URL]
 };
 
