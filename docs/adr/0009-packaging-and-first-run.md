@@ -1332,6 +1332,30 @@ IBM service called, `~/qivot-release/0.1.0/` not opened.
   README; the README's PyPI install line still cannot run before R1d; the size of the `ibm`
   extra (about 600 MB) is unchanged and in the backlog.
 
+### Release 0.2.0 part 2: release build and TestPyPI (2026-12-26)
+
+As reported by the user on 2026-12-26 and recorded on branch `docs/m2-alerts-design`. This
+record was written without opening `~/qivot-release/` and without any network call.
+
+- **Build.** The release files were built from `main` at
+  `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2`, whose tree
+  (`4bfd00ccd3fc3f4a7fc64e3768310d33544044ab`) equals the tree of the branch tip `2d9e416`
+  (checked with `git rev-parse` on 2026-12-26).
+  - `qivot-0.2.0-py3-none-any.whl`, SHA-256
+    `7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4`
+  - `qivot-0.2.0.tar.gz`, SHA-256
+    `4c2154d6c192bb9d94772bc9b65b9da0df26d5bcadf6da80458c4657060c4bed`
+
+  Both equal the second rehearsal's hashes, so its results carry over (section 8).
+- **Upload.** The user uploaded both files to TestPyPI on 2026-12-26.
+- **Check from TestPyPI.** The user downloaded the wheel from TestPyPI; its SHA-256 equaled
+  the recorded one, and it installed in a fresh environment. The sdist was not downloaded
+  from TestPyPI and checked.
+- **Not recorded here:** whether the archive test and `twine check --strict` were run on the
+  release files themselves (part 2's first criterion in `PLAN.md`), and the commands and exit
+  codes of the install from TestPyPI. Equal hashes mean the files are byte-identical to the
+  second rehearsal's, on which both passed.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the
