@@ -378,7 +378,8 @@ explicit migration.
 | `Attribution` and `Evidence` (method, version, confidence, uncertainty) | later |
 | Experiment grouping and repeated executions | later |
 | Organizations, projects and users | when hosted or multi-user becomes real |
-| Cost, validation and routing decisions | later |
+| Cost and validation decisions | later |
+| Routing decisions | superseded 2026-12-26: not a Qivot goal, since Qivot does not choose devices (`docs/product.md`) |
 
 ## M1 Comparison (computed, never persisted)
 

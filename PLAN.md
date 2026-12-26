@@ -1673,6 +1673,11 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Reduce the size of the `ibm` extra (added 2026-12-26 by the user): a new install resolves
   66 packages, about 600 MB, including pandas, matplotlib and plotly, which
   `qiskit-ibm-runtime` 0.50.1 requires (ADR 0009 Findings, release 0.2.0).
+- Old-goal wording outside the docs (added 2026-12-26 by the user, after the vision update):
+  replace "execution intelligence" in `pyproject.toml` (`description`) and in the docstring
+  of `src/qivot/__init__.py` at the next version bump, since the description is part of the
+  release files' metadata; and, as a separate website change, "workload routing" in
+  `site/index.html`. Neither may present device selection or routing as a Qivot goal.
 - A device filter for the hub's "Calibration ages" snapshot picker (added 2026-12-25 by the
   user after M1.6d-hub): with several hundred stored snapshots, choose a device first or
   filter the list by device. Unscheduled.

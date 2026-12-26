@@ -517,7 +517,7 @@ only for things the CLI needs to filter or sort on.
 | Blob archival (M0.5) | A new `BlobStore` port and `ContentRef` model, plus a schema version bump |
 | Compare (M1, built) | `CompareService` over two stored Runs plus a provider `CalibrationReader` |
 | Hosted storage | Another `RunRepository` implementation |
-| Probes, prediction, routing | New services consuming stored runs and snapshots. These are deliberately not designed yet. |
+| Probes, prediction | New services consuming stored runs and snapshots. These are deliberately not designed yet. (Routing was listed here until 2026-12-26; it is superseded and not a Qivot goal: Qivot does not choose devices, `docs/product.md`.) |
 | New run metrics | Append to `compute_metrics` in `services/run_service.py`. Each metric carries an `EvidenceKind`, a `method` and a `method_version`. |
 | New comparison rules | Change `ComparisonPolicy` and bump `ComparisonPolicy.version`. The field is typed as a `Literal` (currently `"qci.compare.v3"`), so a bump is a type change: `mypy --strict` then flags every equality check against the old version string as a non-overlapping comparison, and every `ComparisonPolicy(version=<old string>)` as an argument-type error, because `[tool.pydantic-mypy] init_typed = true` types model constructors. `tests/test_typed_init.py` proves the constructor case; pydantic also rejects the value at runtime. mypy cannot detect a rule change made without a bump; making the bump is the author's responsibility under `CLAUDE.md`. |
 
