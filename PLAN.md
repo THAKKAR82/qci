@@ -2,9 +2,11 @@
 
 **Current step: release 0.2.0 to TestPyPI (branch `chore/release-0.2.0`, user decision
 2026-12-26; section "Release 0.2.0" below): the version, the changelog and the README are
-set for 0.2.0; the rehearsal build and the clean-machine test on the branch come next (ADR
-0009 Findings); then, after the merge, the release files are built once from `main`,
-and the user uploads them to TestPyPI. After this release, M2 starts with alerts
+set for 0.2.0, and part 1 is done: the rehearsal build from the branch (wheel
+`15773e32…6dd944315`, sdist `a9e4a48a…6b389a481f`) passed the archive test, `twine check` and
+the extended clean-machine test on Python 3.12 and 3.13 (ADR 0009 Findings). Next, part 2,
+after the merge: the release files are built once from `main` into `~/qivot-release/0.2.0/`
+and checked against those hashes, and the user uploads them to TestPyPI. After this release, M2 starts with alerts
 (user-defined checks), design first; CUDA-Q follows M2. Current milestone: R1 (release 1:
 packaging and first-run usability), whose last step, R1d (PyPI release, by the user), is
 gated on D29(a), publishing the package on PyPI, and on the full name check, and waits only
@@ -1530,22 +1532,22 @@ Decisions recorded 2026-12-26 (user decisions; also ADR 0009, section 8):
 
 Part 1, on the branch:
 
-- [ ] These decisions are recorded in `PLAN.md` and ADR 0009, dated 2026-12-26.
-- [ ] `__version__` is `0.2.0`; `CHANGELOG.md` has a `[0.2.0] - 2026-12-26` entry with an
+- [x] These decisions are recorded in `PLAN.md` and ADR 0009, dated 2026-12-26.
+- [x] `__version__` is `0.2.0`; `CHANGELOG.md` has a `[0.2.0] - 2026-12-26` entry with an
       empty `Unreleased` section above it; the README names version 0.2.0 and no
       "unreleased" label remains.
-- [ ] Rehearsal (ADR 0009 section 8): the two files are built once from a fresh clone of the
+- [x] Rehearsal (ADR 0009 section 8): the two files are built once from a fresh clone of the
       committed branch tip with the pinned build environment, both hashes are recorded, and
       the archive test, `twine check --strict` and the full clean-machine test (steps 1 to 3)
       pass on Python 3.12 and 3.13, from the wheel and from the sdist.
-- [ ] The clean-machine test is extended to the features of 0.2.0: the interactive menu opens
+- [x] The clean-machine test is extended to the features of 0.2.0: the interactive menu opens
       in a terminal, moves with the arrow keys and quits; `qivot snapshot ages` works for a
       stored run and for a workload file, in a temporary store seeded from the committed
       `ibm_fez` fixture; a core-only install gives a clear message where the `ibm` extra is
       needed.
-- [ ] A store created by the 0.1.0 wheel opens in 0.2.0 with its bytes unchanged.
-- [ ] The two files contain no IBM calibration data.
-- [ ] All gates and the neutral-wording check pass; every problem a new user would hit is
+- [x] A store created by the 0.1.0 wheel opens in 0.2.0 with its bytes unchanged.
+- [x] The two files contain no IBM calibration data.
+- [x] All gates and the neutral-wording check pass; every problem a new user would hit is
       reported.
 
 Part 2, after the merge (by Claude Code at the user's request; the upload is the user's):

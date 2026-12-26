@@ -1129,6 +1129,110 @@ uploaded by the agent and no IBM service was called.
   `https://pypi.org/pypi/qivot/json` and `https://pypi.org/simple/qivot/` returned 404: no project named `qivot` on PyPI then.
   No search of PyPI for a distribution shipping a top-level `qivot` package was made.
 
+### Release 0.2.0 rehearsal (2026-12-26)
+
+Run by Claude Code at the user's request, on branch `chore/release-0.2.0`; offline except for
+package downloads from PyPI. Nothing was uploaded, no IBM service was called, and
+`~/qivot-release/0.1.0/` was not opened. Same machine as R1c (macOS 26.7.3, arm64; Homebrew
+Python 3.12.16 and 3.13.18).
+
+- **Build.** A fresh `git clone` of the branch at `eb5cb5d` (version 0.2.0, the dated
+  changelog entry), `git status --ignored` clean before and after, into a temporary
+  directory outside the checkout. A new build environment made exactly as in section 8, under
+  `env -i` with an empty `HOME`: build 1.6.1, hatchling 1.33.0, and what pip resolved for
+  them, packaging 26.4, pathspec 1.1.1, pluggy 1.7.0, pyproject_hooks 1.3.3, tomlkit 0.15.3
+  (a hatchling dependency, not listed in the R1c records) and trove-classifiers 2026.9.21.13;
+  pip 26.2.2. Once:
+  - `qivot-0.2.0-py3-none-any.whl`, 179251 bytes, SHA-256
+    `15773e32b1e2b53500e17f5915fcbcba4221d77e102b4471ffefd7b6dd944315`
+  - `qivot-0.2.0.tar.gz`, 147028 bytes, SHA-256
+    `a9e4a48ab0be73d4dffe9392e4e93193aad55fa2c31488d87f815c6b389a481f`
+
+  A second fresh clone of the branch, built the same way, gave byte-identical files. (It was
+  meant to be a clone of `d7fe531`: the checkout command had a wrong commit prefix, and the
+  script, a `set -e` chain joined with `&&`, did not halt, the failure mode of the R1c release
+  build. The part 2 build checks each step's exit status and halts.)
+- **Archive test** over those exact files (`QIVOT_DIST_DIR`): 9 tests, all green.
+  `twine check --strict` (twine 7.0.0): exit 0 for both, no warnings.
+- **No IBM calibration data.** Besides the archive test, both files were scanned for the
+  1684 float values with at least 8 significant digits and the 260 timestamps in the committed
+  `ibm_fez` fixture's provider payload: none occurs. Neither file holds SQLite content, the
+  fixture's `backend_version`, or a member outside `src/qivot/` and the fixed files. The
+  strings `last_update_date`, `$datetime` and `FIXTURE-SNAPSHOT` occur only as field names
+  and constants in source code.
+- **Clean-machine test, steps 1 to 3 and the 0.2.0 steps 5 to 7** (section 8), on Python
+  3.12 and 3.13, from the wheel and, separately, from the sdist: four sessions, each in zsh
+  under `env -i`, with `HOME` a new empty directory, `PYTHONPATH`, `QIVOT_HOME` and `QCI_HOME`
+  unset, a working directory outside the checkout, and `python3` resolving to the interpreter
+  under test. The quickstart's offline lines were taken from `README.md` inside the built sdist
+  and run as written, except the install line, which named the local file. In every session,
+  each of the 39 recorded steps exited 0 except three, as intended: the core-only `qivot run`
+  (2, `error: this command needs the ibm extra: pip install 'qivot[ibm]'`, store SHA-256
+  unchanged), `qivot browse` without a terminal (1, with its note), and the core-only
+  `qivot snapshot ages --workload` (2, the same extra message).
+  - Quickstart: `qivot where` named `<HOME>/Library/Application Support/qivot/qci.db`;
+    `qivot doctor` exited 0 with `ok` for the `ibm` extra (qiskit 2.6.3, qiskit-ibm-runtime
+    0.50.1, qiskit-aer 0.18.4) and the saved account as a `note`; the counts were the same as
+    in every R1c session (baseline `00` 510, `01` 10, `10` 3, `11` 477; candidate 513, 2, 7,
+    478). The sampling-floor percentiles and Monte Carlo p differ slightly between sessions
+    (p95 0.045 to 0.048), since run IDs, and so comparison IDs and resampling seeds, differ.
+  - `qivot` was imported from `site-packages`, with no checkout path on `sys.path`;
+    `direct_url.json` recorded the wheel hash above in the wheel sessions and the sdist hash
+    in the sdist sessions. In the sdist sessions, the wheel pip built from the sdist had the
+    wheel hash above. No environment held a `.pth` file; with the `hidden` flag set on every
+    entry of `site-packages`, `qivot runs` exited 0 and `python -v` skipped no `.pth` file.
+  - Core-only (step 3): `qiskit`, `qiskit_ibm_runtime` and `qiskit_aer` were not importable;
+    `qivot doctor` exited 0 and named the commands that need the extra, `snapshot ages
+    --workload` among them; `qivot runs` and `qivot compare 'latest~1' latest` read the store.
+  - Interactive hub (step 5), the installed `qivot` with no arguments in a pseudo-terminal
+    with real key bytes, in both environments: the main menu opened (6 entries), Down, Down
+    and Up moved the selection from 1/6 to 2/6, 3/6 and back to 2/6, and Esc quit with exit
+    0, the terminal attributes restored, the cursor shown again and no traceback.
+  - Calibration ages (step 6), in a temporary store (`QIVOT_HOME`) seeded with the committed
+    fixture through the installed package's own repository, plus one `fake_fez` run (seed 7):
+    `qivot snapshot ages ibm_fez:latest --footprint-run latest --as-of 2026-10-11T01:12:12Z`
+    exited 0 (status complete, footprint qubits 4 and 5, 8 parameter groups), and so did
+    `--workload bell.py --seed-transpiler 7` with the same `--as-of` (qubits 142 and 143,
+    seed given), each with `--json` too; without a seed, Qivot chose one and printed it.
+  - Core-only (step 7): `snapshot ages --footprint-run` exited 0 and its JSON was
+    byte-identical to the `ibm` environment's; `--workload` exited 2 with the extra message.
+    In the hub, "Run workload" for `bell.py` on `fake_fez`, confirmed, showed the same
+    message in its output panel, and the hub stayed open and quit with exit 0. The ages
+    store's SHA-256 was the same before and after every core-only command.
+  - A new install resolved 66 packages for `qivot[ibm]` (about 606 MB in the virtual
+    environment; the core-only environment about 101 MB).
+- **A store created by 0.1.0 (step 8).** The 0.1.0 files were rebuilt from `d7fe531`
+  (`d7fe53190c053bbb8b3bdf96ce8c9764ba039873`, checked out by full ID) with the same build
+  environment: SHA-256 `015b27a0…06847cf8` and `643db890…e728a6`, equal to the recorded ones.
+  On Python 3.12 and on 3.13, with an empty `HOME`, the 0.1.0 wheel with the `ibm` extra made
+  the quickstart's two runs and stored the fixture snapshot through its own repository; then
+  0.2.0 ran `qivot where`, `doctor` (runs: healthy, schema version 1, 2 runs; snapshots:
+  healthy, schema version 2, 1 snapshot), `runs`, `show latest` (text and JSON), `compare`,
+  `snapshots`, `snapshot show`, `snapshot compare-run`, `snapshot ages` for the run and for
+  the workload, and the hub (open, arrows, Esc): all exit 0. `qivot compare --json` was
+  byte-identical between 0.1.0 and 0.2.0. The store directory held only `qci.db` before and
+  after, with the same SHA-256. A copy written by 0.2.0 (one more run) was read back by 0.1.0
+  (`runs`, `doctor`, `compare`, exit 0).
+- **Found for a new user, not changed here:**
+  - The install commands in the README name PyPI, where `qivot` is not published, so they
+    cannot run until R1d. A TestPyPI user needs the method of section 8 step 4;
+    `--extra-index-url` has the dependency risk recorded there.
+  - `snapshot ages`, the main new command, needs a stored snapshot, and a snapshot needs an
+    IBM Quantum account (`snapshot capture`); packages hold no calibration data (D29), so a
+    new user without an account cannot try it, and the README quickstart does not show it.
+  - In the hub, "Run workload" in a core-only install asks for the workload, the backend,
+    three seeds, shots, the optimization level, the entrypoint, tags and a confirmation
+    before it reports that the `ibm` extra is missing.
+  - The hub's "Run workload" proposes `fake_sherbrooke` as the backend, while the README uses
+    `fake_fez`. `snapshot compare-run` and `snapshot ages --footprint-run` accept fake runs
+    only for `fake_fez`, `fake_kingston` and `fake_marrakesh` (README), so a run made with the
+    hub's default cannot be used with them.
+  - The `ibm` extra installs about 600 MB, including pandas, matplotlib and plotly, which
+    `qiskit-ibm-runtime` 0.50.1 requires.
+  - The build environment pins only `build` and `hatchling`; their dependencies are resolved
+    anew for each build, so a release of one of them between the rehearsal and the release
+    build could change the files. The hash comparison of section 8 detects that.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the
