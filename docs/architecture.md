@@ -109,7 +109,7 @@ nothing persisted), but the rest of the file's behavior is not contained:
 
 - A workload that never returns (an endless loop, a blocking read, a long sleep) blocks Qivot
   until the user presses Ctrl-C, which stops the command (in the hub, it closes the hub).
-  Nothing is persisted, because loading has not finished.
+  Nothing is persisted, since loading has not finished.
 - A workload that calls `os._exit()`, or that makes the interpreter abort, ends the Qivot
   process at once: no error is printed, nothing is persisted, the exit code is the one the
   workload chose, and in the hub the terminal settings are not restored (`reset` or `stty
