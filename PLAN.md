@@ -12,7 +12,9 @@ user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below)
 check by the user passed 2026-12-25, ADR 0011 Findings). M1.6d (pre-flight, with amendment f)
 is done (branch `feat/m1.6d-preflight`; live check by the user passed 2026-12-25, ADR 0011
 Findings). M1.6d-hub (snapshot ages in the interactive hub) is done (branch
-`feat/m1.6d-hub`; manual check by the user passed 2026-12-25). Next: M1.6e.** Release 0.1.0 is frozen
+`feat/m1.6d-hub`; manual check by the user passed 2026-12-25). Current: M1.6e (pre-run
+estimate design): [ADR 0012](docs/adr/0012-modeled-no-error-probability.md) is proposed on the
+branch `docs/m1.6e-estimate-design` and awaits the user's review.** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1236,7 +1238,11 @@ Sub-steps, each reviewed separately (order confirmed by the user on 2026-12-25):
   per-snapshot menu, for a stored run and for a workload file, reusing the existing command,
   with real-terminal tests (criteria updated from the user's approval prompt, 2026-12-25).
 - **M1.6e: success estimate design.** Its own ADR, design only. Validation against real runs
-  is the first paid hardware execution and needs its own approval.
+  is the first paid hardware execution and needs its own approval. Designed in
+  [ADR 0012](docs/adr/0012-modeled-no-error-probability.md) (proposed 2026-12-26) as the
+  "modeled no-error probability". The ADR proposes three later sub-steps, none approved yet:
+  M1.6f (core and offline validation, no command), M1.6g (hardware validation, with the user's
+  separate approval) and M1.6h (the command, only if M1.6g's keep/drop rule keeps the method).
 
 ### M1.6a acceptance criteria
 
@@ -1449,18 +1455,39 @@ user's approval prompt of 2026-12-25, which takes precedence over the proposal.
 - [x] Manual check by the user in a real terminal. (Passed 2026-12-25, recorded 2026-12-26 on
       the branch `docs/m1.6e-estimate-design`.)
 
-### M1.6e acceptance criteria (proposed)
+### M1.6e acceptance criteria (updated 2026-12-26 from the user's step prompt)
 
-- [ ] A new ADR (status proposed) designs the success estimate as a labeled
-      `MODEL_PREDICTION`, with its method, assumptions and validation plan, keeps it separate
-      from the ages report, and lists the approval needed for any paid hardware use. No code.
+Branch `docs/m1.6e-estimate-design`. Design only: no source or test changes for M1.6e.
+
+- [x] ADR 0012 (status proposed) decides, with alternatives and reasons: (1) the exact
+      quantity and a name that does not oversell it (not the probability of a correct answer,
+      not a predicted TVD); (2) the model's gate, readout and idle terms, how decoherence is
+      not counted twice, and what is left out (crosstalk, leakage, drift and others);
+      (3) inputs, with repeated gates counted every time, and the handling of missing values,
+      error values of 1, configured durations, dynamic circuits and old-looking dates, with no
+      gap filled silently; (4) uncertainty, with no invented error bars and what is shown
+      instead; (5) output labeled `MODEL_PREDICTION`, separate from the ages report, with
+      assumptions always visible and no good/bad label, threshold or seed advice;
+      (6) validation in two stages, offline against a simulator built from the same snapshot
+      (stated as an arithmetic check, not a hardware check), then on hardware with the user's
+      separate approval, with circuits, measures and the keep/drop rule fixed before any
+      data; (7) the comparison with counting two-qubit gates, recommending dropping the
+      estimate if it is not more informative; (8) whether to build it at all, with both sides
+      and a recommendation.
+- [x] A plain-English section with one worked example using made-up numbers.
+- [x] Open questions, each with a recommendation.
+- [x] Published evaluations cited only from pages that were read, each marked as full text,
+      summary or abstract.
+- [x] All gates and the neutral-wording check pass, with raw output in the report.
+- [ ] Review and acceptance of ADR 0012 by the user, with answers to its open questions.
 
 ## Deferred backlog (unplanned order)
 
 None of these is scheduled. M0.5 stays unscheduled. The rest have no planned order:
 
 - M0.5: archival and richer measurement (details below).
-- Estimated success probability as a labeled `MODEL_PREDICTION` (now sketched in M1.6).
+- Estimated success probability as a labeled `MODEL_PREDICTION` (now designed in M1.6e,
+  ADR 0012, proposed).
 - Device-wide gate-set and qubit-count differences between a fake and its live device
   (removed from M1.4b at the ADR 0007 review, 2026-10-16).
 - Summarize footprint differences by magnitude (relative and absolute), not only counts;
