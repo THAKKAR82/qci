@@ -1594,25 +1594,37 @@ design, not separate steps; the design decides what of them M2 builds. Alerts re
 differences against conditions the user states and follow rule 8 of `CLAUDE.md`.
 
 **Design (M2-design, branch `docs/m2-alerts-design`):**
-[ADR 0013](docs/adr/0013-alerts-user-defined-checks.md), status **proposed** (2026-12-26),
-awaiting the user's review and answers to its open questions Q1 to Q11. In short, as
-proposed: a read-only, offline command `qivot check FILE` evaluates conditions the user
-writes in a version-controlled TOML file (`qivot.checks.1`, read with `tomllib`) against
-stored records, and reports per check "condition met", "condition not met" or "could not be
-evaluated", with exit codes 3, 0 and 4 (2 for usage, 1 for store errors). Calibration
-conditions (a value or an age on a stored run's footprint) come first; an observable is
-checked against a fixed group of baseline runs by the rank of the candidate, with the user's
-shift and false-alarm rate. Outcomes are not stored. `qivot test --baseline` is dropped.
+[ADR 0013](docs/adr/0013-alerts-user-defined-checks.md), status **proposed** (2026-12-26;
+revised the same day after the user's first review), awaiting acceptance and answers to its
+open questions Q1, Q4 to Q7, Q10 (in part) and Q11. In short, as proposed: a read-only,
+offline command `qivot check FILE` evaluates conditions the user writes in a
+version-controlled TOML file (`qivot.checks.1`, read with `tomllib`) against stored records,
+and reports per check "condition met", "condition not met" or "could not be evaluated", with
+exit codes 3, 0 and 4 (2 for usage, 1 for store errors), the count and names of each outcome
+in the first lines of the text and in the JSON `summary`. Calibration conditions (a value or
+an age on a stored run's footprint) come first. An observable is checked against a fixed
+group of n baseline runs: the condition is met when all k candidate runs (k a required key)
+lie beyond every group run and beyond the user's shift, which has a chance of 1/C(n + k, k)
+with nothing changed; candidate runs must be a stated minimum time apart (or `"no_limit"`,
+written out). Outcomes are not stored.
+
+User decisions of 2026-12-26 (first review; ADR 0013 stays proposed): the rank method,
+extended to k candidate runs, with the normal prediction bound kept as a recorded
+alternative; a candidate with a different logical circuit is not checkable in M2 (backlog
+item below); exit codes 3 and 4 accepted, with the counts and names of checks that could not
+be evaluated in the first lines and in JSON; a run missing from the store gives "could not
+be evaluated", exit 4, naming the ID; `qivot test --baseline` is dropped.
 
 Proposed sub-steps (ADR 0013, "Build plan"), **not started**; none may start before the user
 accepts the ADR, and each needs its own approval:
 
 - **M2a: `qivot check` with calibration conditions** (value and age), the file format, the
   command, the outcomes and exit codes. Not started.
-- **M2b: the rank method and its offline validation, no command** (validation scripts
-  committed before they run; acceptance limits fixed in the ADR). Not started.
+- **M2b: the rank method for k candidate runs and its offline validation, no command**
+  (validation scripts committed before they run; acceptance limits fixed in the ADR,
+  including shared device conditions between candidate runs). Not started.
 - **M2c: observable checks in `qivot check`**, with the end-to-end check through the store.
-  Not started; only after M2b's V1 and V1-control are accepted.
+  Not started; only after M2b's V1, V1-control and V6 control are accepted.
 
 ### M2-design acceptance criteria (from the user's step prompt, 2026-12-26)
 
@@ -1629,6 +1641,11 @@ accepts the ADR, and each needs its own approval:
       own.
 - [x] No changes to `src/`, `tests/` or `scripts/`, and no new dependency; all gates and the
       neutral-wording check pass, with raw output in the report.
+- [x] Revision after the user's first review (2026-12-26): k candidate runs (the rate
+      1/C(n + k, k), its derivation, ties, the trade-off table, other rules for k runs, the
+      minimum spacing key and the shared-conditions limit, candidate selection and reuse, the
+      shared-seed guard over all n + k runs), the user's decisions recorded, and the
+      examples and validation plan updated.
 - [ ] Review and acceptance of ADR 0013 by the user, with answers to its open questions. Until
       then the inputs below stay as they are.
 
@@ -1673,6 +1690,11 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Reduce the size of the `ibm` extra (added 2026-12-26 by the user): a new install resolves
   66 packages, about 600 MB, including pandas, matplotlib and plotly, which
   `qiskit-ibm-runtime` 0.50.1 requires (ADR 0009 Findings, release 0.2.0).
+- Compare a rewritten circuit with a baseline group (added 2026-12-26 by user decision on
+  ADR 0013 Q2): a candidate whose logical circuit differs from the group's, for example a
+  refactored or re-decomposed circuit with the same observable, is not checkable in M2. A
+  later design would state what makes the observable comparable across circuits and how
+  the user declares it. Not scheduled.
 - Old-goal wording outside the docs (added 2026-12-26 by the user, after the vision update):
   replace "execution intelligence" in `pyproject.toml` (`description`) and in the docstring
   of `src/qivot/__init__.py` at the next version bump, since the description is part of the
