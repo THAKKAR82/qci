@@ -12,7 +12,7 @@ user) is done (2026-12-25, branch `feat/cli-interactive-browser`; section below)
 check by the user passed 2026-12-25, ADR 0011 Findings). M1.6d (pre-flight, with amendment f)
 is done (branch `feat/m1.6d-preflight`; live check by the user passed 2026-12-25, ADR 0011
 Findings). M1.6d-hub (snapshot ages in the interactive hub) is done (branch
-`feat/m1.6d-hub`; the user's manual check is pending). Next: M1.6e.** Release 0.1.0 is frozen
+`feat/m1.6d-hub`; manual check by the user passed 2026-12-25). Next: M1.6e.** Release 0.1.0 is frozen
 (user decision, 2026-12-25): R1d uploads the two files in `~/qivot-release/0.1.0/` and tags
 `d7fe531`, whatever `main` contains; `main` is at `0.2.0.dev0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
@@ -1446,6 +1446,8 @@ user's approval prompt of 2026-12-25, which takes precedence over the proposal.
       gates and the neutral-wording check pass.
 - [x] `CHANGELOG.md` (Unreleased), `README.md`, `CLAUDE.md` and `PLAN.md` describe the new hub
       entries.
+- [x] Manual check by the user in a real terminal. (Passed 2026-12-25, recorded 2026-12-26 on
+      the branch `docs/m1.6e-estimate-design`.)
 
 ### M1.6e acceptance criteria (proposed)
 
