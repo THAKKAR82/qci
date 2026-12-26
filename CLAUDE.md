@@ -1,6 +1,9 @@
 # CLAUDE.md — working agreement for Qivot
 
-Qivot is a vendor-neutral reliability and execution-intelligence layer for quantum computing.
+Qivot is a vendor-neutral reliability layer for quantum computing. Its direction: every quantum
+result should come with proof of how it was made and whether it can be trusted. Today it
+provides records and comparisons, not proof that a result is correct, and it does not choose
+devices (`docs/product.md`).
 V1 is "Quantum CI": instrument quantum runs, persist immutable records, and compare them.
 Read `PLAN.md` for the current milestone and `docs/architecture.md` before changing structure.
 
