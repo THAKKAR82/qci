@@ -608,26 +608,58 @@ def test_a_workload_that_does_not_load_shows_the_command_error(
     assert "has no callable 'build'" in result.stderr
 
 
-def test_without_the_ibm_extra_the_command_message_is_shown(
+def test_without_the_ibm_extra_a_new_circuit_shows_the_message_before_any_prompt(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cli, "missing_sdk_modules", lambda: ["qiskit"])
-    hub = Hub(monkeypatch).drive(
-        [
-            *MAIN_AGES,
-            *NEW_CIRCUIT,
-            *typed(str(GHZ_STAR)),
-            ENTER,
-            ENTER,
-            ENTER,
-            ENTER,
-            *typed(AS_OF),
-            ENTER,
-            *typed("y"),
-            "q",
-        ]
-    )
+    before = store_digest(home)
+    hub = Hub(monkeypatch).drive([*MAIN_AGES, *NEW_CIRCUIT, "q"])
     assert hub.outputs == [("Calibration ages (pre-flight)", f"error: {EXTRA_MESSAGE}\n")]
+    assert hub.prompts == []
+    assert store_digest(home) == before
+
+
+def test_without_the_ibm_extra_a_stored_run_still_shows_its_ages(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "missing_sdk_modules", lambda: ["qiskit"])
+    hub = Hub(monkeypatch).drive([*MAIN_AGES, *STORED_RUN, ENTER, ENTER, *typed(AS_OF), ENTER, "q"])
+    expected = direct(LIVE_ID, "--footprint-run", RUN_ID, "--as-of", AS_OF)
+    assert hub.outputs == [("Calibration ages", expected)]
+
+
+@pytest.mark.parametrize(
+    ("action", "title"),
+    [
+        ("run workload", "Run result"),
+        ("capture snapshot", "Snapshot capture"),
+        ("export fixture", "Snapshot export"),
+    ],
+)
+def test_without_the_ibm_extra_each_action_that_needs_it_stops_before_any_prompt(
+    home: Path, monkeypatch: pytest.MonkeyPatch, action: str, title: str
+) -> None:
+    keys = {
+        "run workload": [ENTER],
+        "capture snapshot": [DOWN] * 5 + [ENTER],
+        "export fixture": [*open_snapshot_menu(LIVE_ID), DOWN, DOWN, ENTER, "q"],
+    }[action]
+    monkeypatch.setattr(cli, "missing_sdk_modules", lambda: ["qiskit"])
+    before = store_digest(home)
+    hub = Hub(monkeypatch).drive([*keys, "q"])
+    assert hub.outputs == [(title, f"error: {EXTRA_MESSAGE}\n")]
+    assert hub.prompts == []
+    assert not hub.shown(cli.AGES_PICKER_TITLE)
+    assert store_digest(home) == before
+
+
+def test_with_the_ibm_extra_run_workload_asks_for_the_file_and_suggests_fake_fez(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hub = Hub(monkeypatch).drive([ENTER, *typed("bell.py"), ESC, "q"])
+    assert hub.prompts[:2] == ["Workload Python file", "Backend"]
+    assert hub.outputs == []
+    assert hub.shown("Backend [fake_fez]")
 
 
 def test_a_run_from_another_device_shows_the_command_report(

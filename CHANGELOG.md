@@ -82,6 +82,12 @@ rules, record schemas and JSON output are unchanged.
 
 ### Changed
 
+- In the interactive hub, an action that needs the `ibm` extra ("Run workload", "Capture
+  snapshot", "Export fixture", and "A new circuit" under "Calibration ages") shows the extra's
+  install message as soon as it is chosen, before any prompt, when the extra is missing. "Run
+  workload" suggests `fake_fez` as the backend (before, `fake_sherbrooke`), so its run can be
+  used with `qivot snapshot ages` and `qivot snapshot compare-run`; `qivot run --help` and the
+  message for an unknown backend name `fake_fez` too.
 - Version 0.2.0. Release 0.1.0 stays frozen at commit `d7fe531` and the two files recorded
   for it, which were published on TestPyPI only; the first PyPI release will be 0.2.0 or
   later (ADR 0009, section 8, clarifications of 2026-12-25 and 2026-12-26).
