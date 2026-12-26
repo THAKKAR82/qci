@@ -579,3 +579,33 @@ def test_limitation_5_is_emitted_in_order(home: Path) -> None:
     )
     assert LIMITATIONS[5].startswith("Relevant hardware means")
     assert LIMITATIONS[6] == "This report is never stored."
+
+
+def test_every_summary_line_fits_in_100_columns(home: Path) -> None:
+    as_of = mixed_store(home)
+    for args in ([], ["--history-days", "3"]):
+        summary = text_of("--as-of", iso(as_of), *args)
+        assert all(len(line) <= 100 for line in summary.splitlines()), max(
+            summary.splitlines(), key=len
+        )
+        assert "\u00a0" not in summary
+        assert "(cz 5, measure 5, rz 5, sx 5)" in summary.replace("\n  ", " ")
+
+
+def test_the_window_hint_appears_exactly_without_history_days(home: Path) -> None:
+    hint = (
+        "Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N "
+        "to choose a window."
+    )
+    as_of = mixed_store(home)
+    without = text_of("--as-of", iso(as_of))
+    assert without.replace("\n  ", " ").count(hint) == 1
+    flat = without.replace("\n  ", " ")
+    assert flat.index("a re-measurement between two stored snapshots is not seen") < flat.index(
+        hint
+    )
+    for days in ("1", "3", "400"):
+        assert "uneven spacing" not in text_of("--as-of", iso(as_of), "--history-days", days)
+    for args in ([], ["--history-days", "3"]):
+        result = invoke(LIVE_ID, "--footprint-run", RUN_ID, "--as-of", iso(as_of), "--json", *args)
+        assert "uneven spacing" not in result.stdout

@@ -7,6 +7,7 @@ range of the group's median stored intervals in one column labeled as an upper b
 and seconds as in the JSON. Every age and interval carries its unit.
 """
 
+import textwrap
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -36,6 +37,15 @@ INTERVAL_NOTE = (
     "the provider's interval.",
 )
 NOT_SEEN = "a re-measurement between two stored snapshots is not seen"
+WINDOW_HINT = (
+    "Snapshots stored at uneven spacing can lengthen these intervals; use --history-days N to "
+    "choose a window."
+)
+"""Printed whenever --history-days is not given, whatever the spacing: no threshold."""
+WIDTH = 100
+NBSP = "\u00a0"
+"""Keeps a name and its count on one line when wrapping; printed as a space."""
+"""Every summary line outside the table is wrapped at this width."""
 DAYS_FROM_SECONDS = 48 * 3600
 AGE_NOTE = (
     "An age says when the provider dated a value, not how close the value is to the device's "
@@ -137,7 +147,7 @@ def _footprint_line(report: FootprintAgeReport) -> str:
     counts: dict[str, int] = {}
     for op in fp.operations:
         counts[op.name] = counts.get(op.name, 0) + 1
-    ops = ", ".join(f"{name} {n}" for name, n in sorted(counts.items()))
+    ops = ", ".join(f"{name}{NBSP}{n}" for name, n in sorted(counts.items()))
     qubits = ", ".join(str(q) for q in fp.qubits)
     return (
         f"footprint: {_plural(len(fp.qubits), 'qubit')} ({qubits}); "
@@ -290,7 +300,27 @@ def _history_lines(report: FootprintAgeReport) -> list[str]:
     lines = [window_line(report.history_window)]
     if report.history_coverage is not None:
         lines += _coverage_lines(report.history_coverage)
+    if report.history_window.days is None:
+        lines.append(WINDOW_HINT)
     return lines
+
+
+def wrap(line: str) -> list[str]:
+    """``line`` wrapped at ``WIDTH``, continuation lines indented two more spaces. Words,
+    IDs and hyphenated names are never split."""
+    if len(line) <= WIDTH:
+        return [line.replace(NBSP, " ")]
+    indent = line[: len(line) - len(line.lstrip(" "))]
+    return [
+        part.replace(NBSP, " ")
+        for part in textwrap.wrap(
+            line,
+            width=WIDTH,
+            subsequent_indent=indent + "  ",
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+    ]
 
 
 def _excluded_label(entries: Sequence[ExcludedEntry]) -> str:
@@ -338,11 +368,22 @@ def _oldest_overall(report: FootprintAgeReport) -> list[str]:
 
 
 def render_ages_summary(report: FootprintAgeReport) -> str:
-    lines = _header(report)
+    """The default text. The table keeps its rows whole; every other line is wrapped at
+    ``WIDTH`` columns."""
+    lines = [part for line in _header(report) for part in wrap(line)]
     if report.groups:
         lines += ["", "Oldest age per parameter group (medians and interval series: --verbose):"]
         lines += _table(report.groups)
-        lines += INTERVAL_NOTE
+        rest = list(INTERVAL_NOTE)
+    else:
+        rest = []
+    lines += [part for line in _rest(report, rest) for part in wrap(line)]
+    return "\n".join(lines)
+
+
+def _rest(report: FootprintAgeReport, lines: list[str]) -> list[str]:
+    """The summary lines after the table."""
+    if report.groups:
         gaps = [f"  {group_label(g)}: {'; '.join(_gaps(g))}" for g in report.groups if _gaps(g)]
         if gaps:
             lines += ["without an age or not reported:", *gaps]
@@ -355,7 +396,7 @@ def render_ages_summary(report: FootprintAgeReport) -> str:
     if report.status in (AgeReportStatus.COMPLETE, AgeReportStatus.PARTIAL):
         lines.append(AGE_NOTE)
     lines.append(FOOTER)
-    return "\n".join(lines)
+    return lines
 
 
 def _unavailable(u: UnavailableResource) -> str:

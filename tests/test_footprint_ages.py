@@ -33,6 +33,7 @@ from qivot.cli.render_ages import (
     held_by,
     render_ages,
     render_ages_summary,
+    wrap,
 )
 from qivot.compare import ages as ages_module
 from qivot.compare.ages import (
@@ -767,7 +768,7 @@ def test_text_summary_table_units_and_short_notes() -> None:
     assert "qubits 141, 143" in summary
     assert summary.count("note: ") == 1
     assert "note: qubits chosen when compiling for fake_fez, the fake of ibm_fez" in summary
-    assert AGE_NOTE in summary and LIMITATIONS[1] not in summary
+    assert "\n".join(wrap(AGE_NOTE)) in summary and LIMITATIONS[1] not in summary
     assert summary.endswith("Full detail: rerun with --verbose. Machine-readable: --json.")
     assert len(summary.splitlines()) <= 30
 
@@ -785,7 +786,7 @@ def test_one_exclusion_line_matches_the_reasons() -> None:
     assert all("measured value" in e.reason or "virtual gate" in e.reason for e in named)
     whole = [e for e in r.excluded if e.parameter is None]
     assert {e.source for e in whole} == {"qiskit_ibm calibration reader"}
-    assert len(line.splitlines()) == 1 and line in render_ages_summary(r)
+    assert len(line.splitlines()) == 1 and "\n".join(wrap(line)) in render_ages_summary(r)
 
 
 def test_ages_from_48_hours_are_days() -> None:
