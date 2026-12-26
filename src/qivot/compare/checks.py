@@ -13,6 +13,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from qivot.compare.ages import NO_ENTRIES
 from qivot.core.hashing import hash_json
@@ -39,6 +40,7 @@ from qivot.domain.checks import (
     CheckSummary,
     NoLimit,
     OutcomeCount,
+    ReportedExtreme,
     ResourceReading,
 )
 from qivot.domain.comparison import FootprintStatus, OperationRef, ResourceKind
@@ -204,6 +206,7 @@ def _footprint(report: FootprintAgeReport) -> CheckFootprint:
         qubits=sorted(set(report.footprint.qubits)),
         operations=[OperationRef(name=n, qubits=q) for n, q in ops],
         mapped_device=source.device_mapping.device if source.device_mapping else None,
+        mapping_source=source.device_mapping.source if source.device_mapping else None,
         presence_checked=report.presence_checked,
     )
 
@@ -354,10 +357,70 @@ def _readings(
     return readings
 
 
+ResourceState = Literal["beyond", "within", "unusable"]
+
+
+def resource_states(readings: Sequence[ResourceReading]) -> dict[tuple[int, ...], ResourceState]:
+    """Per distinct resource: ``beyond`` if any entry is beyond the limit; otherwise
+    ``within`` if every entry is usable; otherwise ``unusable``."""
+    states: dict[tuple[int, ...], ResourceState] = {}
+    for r in readings:
+        old = states.get(r.qubits)
+        new: ResourceState = (
+            "beyond" if r.beyond_limit else "within" if r.beyond_limit is False else "unusable"
+        )
+        if old == "beyond" or (old == "unusable" and new == "within"):
+            continue
+        states[r.qubits] = new
+    return states
+
+
+def reported_extreme(
+    check: CalibrationCheck, readings: Sequence[ResourceReading]
+) -> ReportedExtreme | None:
+    """The largest value (any_above), smallest value (any_below) or oldest age over the usable
+    entries, with every resource holding it; None when no entry is usable."""
+    usable = [r for r in readings if r.beyond_limit is not None]
+    if not usable:
+        return None
+    covers: Literal["all_matching_resources", "resources_with_usable_value"] = (
+        "all_matching_resources" if len(usable) == len(readings) else "resources_with_usable_value"
+    )
+    covered = len({r.qubits for r in usable})
+    if isinstance(check, CalibrationValueCheck):
+        values = [(float(r.value), r) for r in usable if isinstance(r.value, float | int)]
+        pick = max if check.when == "any_above" else min
+        target = pick(v for v, _ in values)
+        return ReportedExtreme(
+            which="largest_value" if check.when == "any_above" else "smallest_value",
+            value=target,
+            unit=check.unit,
+            age_at_as_of=None,
+            measured_at=None,
+            resources=sorted({r.qubits for v, r in values if v == target}),
+            covers=covers,
+            resources_covered=covered,
+        )
+    aged = [(r.age_at_as_of, r) for r in usable if r.age_at_as_of is not None]
+    oldest = max(m.value for m, _ in aged)
+    holders = [(m, r) for m, r in aged if m.value == oldest]
+    return ReportedExtreme(
+        which="oldest_age",
+        value=None,
+        unit=None,
+        age_at_as_of=holders[0][0],
+        measured_at=holders[0][1].measured_at,
+        resources=sorted({r.qubits for _, r in holders}),
+        covers=covers,
+        resources_covered=covered,
+    )
+
+
 @dataclass(frozen=True)
 class Evaluation:
     outcome: CheckOutcome
     footprint: CheckFootprint | None
+    watched: list[tuple[int, ...]]
     readings: list[ResourceReading]
     reasons: list[str]
     available: list[str]
@@ -373,15 +436,15 @@ def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
         report.status is AgeReportStatus.UNAVAILABLE and report.reason != NO_ENTRIES
     ):
         footprint = _footprint(report) if usable_footprint else None
-        return Evaluation(not_evaluated, footprint, [], [str(report.reason)], [], report.notes)
+        return Evaluation(not_evaluated, footprint, [], [], [str(report.reason)], [], report.notes)
     footprint = _footprint(report)
     kind = ResourceKind.QUBIT if check.operation is None else ResourceKind.OPERATION
     target = "qubit" if check.operation is None else f"operation {check.operation}"
+    resources = _resources(report, kind, check.operation)
     excluded = _excluded(report, kind, check.operation, check.parameter)
     if excluded is not None:
         reason = f"{target} {check.parameter} is excluded: {excluded}"
-        return Evaluation(not_evaluated, footprint, [], [reason], [], report.notes)
-    resources = _resources(report, kind, check.operation)
+        return Evaluation(not_evaluated, footprint, resources, [], [reason], [], report.notes)
     groups = [
         g
         for g in report.groups
@@ -400,27 +463,29 @@ def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
         return Evaluation(
             not_evaluated,
             footprint,
+            resources,
             [],
             [f"{reason} (asked for: {asked})"],
             _available(report),
             report.notes,
         )
     readings = _readings(check, report, groups[0], kind)
-    unusable = [r for r in readings if r.beyond_limit is None]
     if any(r.beyond_limit for r in readings):
         outcome = CheckOutcome.MET
         reasons: list[str] = []
-    elif not unusable:
+    elif all(r.beyond_limit is not None for r in readings):
         outcome = CheckOutcome.NOT_MET
         reasons = []
     else:
         outcome = not_evaluated
         what = "value" if isinstance(check, CalibrationValueCheck) else "age"
+        states = resource_states(readings)
+        unusable = sum(1 for s in states.values() if s == "unusable")
         reasons = [
-            f"{len(unusable)} of {len(readings)} matching resources have no usable {what}, and "
-            f"no known {what} is beyond the limit"
+            f"{unusable} of {len(states)} matching resources have an entry without a usable "
+            f"{what}, and no known {what} is beyond the limit"
         ]
-    return Evaluation(outcome, footprint, readings, reasons, [], report.notes)
+    return Evaluation(outcome, footprint, resources, readings, reasons, [], report.notes)
 
 
 def result(
@@ -429,12 +494,14 @@ def result(
     *,
     snapshot: CheckSnapshot | None = None,
     footprint: CheckFootprint | None = None,
+    watched: Sequence[tuple[int, ...]] = (),
     readings: Sequence[ResourceReading] = (),
     reasons: Sequence[str] = (),
     available: Sequence[str] = (),
     notes: Sequence[str] = (),
 ) -> CheckResult:
     value = isinstance(check, CalibrationValueCheck)
+    states = resource_states(readings)
     return CheckResult(
         name=check.name,
         kind=check.kind,
@@ -453,10 +520,12 @@ def result(
         snapshot_max_age_hours=check.snapshot_max_age_hours,
         snapshot=snapshot,
         footprint=footprint,
-        matching_resources=len(readings),
-        beyond_limit=sum(1 for r in readings if r.beyond_limit),
-        within_limit=sum(1 for r in readings if r.beyond_limit is False),
-        without_usable=sum(1 for r in readings if r.beyond_limit is None),
+        watched_resources=sorted(watched),
+        matching_resources=len(states),
+        beyond_limit=sum(1 for s in states.values() if s == "beyond"),
+        within_limit=sum(1 for s in states.values() if s == "within"),
+        without_usable=sum(1 for s in states.values() if s == "unusable"),
+        extreme=reported_extreme(check, readings),
         readings=list(readings),
         reasons=list(reasons),
         available=list(available),

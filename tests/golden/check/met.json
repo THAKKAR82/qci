@@ -123,12 +123,38 @@
           }
         ],
         "mapped_device": null,
+        "mapping_source": null,
         "presence_checked": false
       },
+      "watched_resources": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ],
       "matching_resources": 2,
       "beyond_limit": 1,
       "within_limit": 1,
       "without_usable": 0,
+      "extreme": {
+        "which": "largest_value",
+        "value": 0.006,
+        "unit": "",
+        "age_at_as_of": null,
+        "measured_at": null,
+        "resources": [
+          [
+            1,
+            2
+          ]
+        ],
+        "covers": "all_matching_resources",
+        "resources_covered": 2
+      },
       "readings": [
         {
           "resource_kind": "operation",
@@ -273,12 +299,38 @@
           }
         ],
         "mapped_device": null,
+        "mapping_source": null,
         "presence_checked": false
       },
+      "watched_resources": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
       "matching_resources": 3,
       "beyond_limit": 0,
       "within_limit": 3,
       "without_usable": 0,
+      "extreme": {
+        "which": "smallest_value",
+        "value": 95.0,
+        "unit": "us",
+        "age_at_as_of": null,
+        "measured_at": null,
+        "resources": [
+          [
+            1
+          ]
+        ],
+        "covers": "all_matching_resources",
+        "resources_covered": 3
+      },
       "readings": [
         {
           "resource_kind": "qubit",
@@ -442,12 +494,46 @@
           }
         ],
         "mapped_device": null,
+        "mapping_source": null,
         "presence_checked": false
       },
+      "watched_resources": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ]
+      ],
       "matching_resources": 3,
       "beyond_limit": 0,
       "within_limit": 3,
       "without_usable": 0,
+      "extreme": {
+        "which": "oldest_age",
+        "value": null,
+        "unit": null,
+        "age_at_as_of": {
+          "name": "age_at_as_of",
+          "value": 39600.0,
+          "unit": "s",
+          "kind": "calculated",
+          "method": "as_of minus measured_at",
+          "method_version": "1",
+          "uncertainty": null
+        },
+        "measured_at": "2027-01-11T20:00:00Z",
+        "resources": [
+          [
+            2
+          ]
+        ],
+        "covers": "all_matching_resources",
+        "resources_covered": 3
+      },
       "readings": [
         {
           "resource_kind": "qubit",

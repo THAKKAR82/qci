@@ -134,6 +134,7 @@ class CheckService:
             e.outcome,
             snapshot=snapshot,
             footprint=e.footprint,
+            watched=e.watched,
             readings=e.readings,
             reasons=e.reasons,
             available=e.available,

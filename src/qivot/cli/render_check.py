@@ -17,6 +17,7 @@ from qivot.domain.checks import (
     CheckResult,
     CheckSnapshot,
     OutcomeCount,
+    ReportedExtreme,
     ResourceReading,
 )
 from qivot.domain.comparison import ResourceKind
@@ -26,6 +27,8 @@ OUTCOME_TEXT = {
     CheckOutcome.NOT_MET: "condition not met",
     CheckOutcome.NOT_EVALUATED: "could not be evaluated",
 }
+SHOWN = 12
+"""Resources listed in the default text before "and N more"; --verbose lists every one."""
 FOOTER = "This outcome is not stored. Full detail and limitations: --verbose or --json."
 
 
@@ -71,12 +74,56 @@ def _footprint_line(fp: CheckFootprint, verbose: bool) -> str:
     else:
         ops = ", ".join(f"{name}{NBSP}{n}" for name, n in sorted(counts.items()))
     qubits = ", ".join(str(q) for q in fp.qubits)
-    backend = f" on {fp.backend_name}" if fp.backend_name else ""
-    mapped = f" (a fake listed against {fp.mapped_device})" if fp.mapped_device else ""
+    backend = f", backend {fp.backend_name}" if fp.backend_name else ", no backend recorded"
+    if fp.mapped_device:
+        backend += f", mapped to {fp.mapped_device} ({fp.mapping_source})"
     return (
-        f"  Footprint of run {fp.run_id}{backend}{mapped}: {_plural(len(fp.qubits), 'qubit')} "
+        f"  Footprint of run {fp.run_id}{backend}: {_plural(len(fp.qubits), 'qubit')} "
         f"({qubits}); {_plural(len(fp.operations), 'operation')} on distinct qubits ({ops})"
     )
+
+
+def _capped(items: Sequence[str], verbose: bool, sep: str = " ") -> str:
+    """Every item with --verbose; otherwise the first ``SHOWN``, and how many more."""
+    if verbose or len(items) <= SHOWN:
+        return sep.join(items)
+    more = len(items) - SHOWN
+    return f"{sep.join(items[:SHOWN])}, and {more} more (--verbose lists every one)"
+
+
+def _watched_line(c: CheckResult, verbose: bool) -> str:
+    if c.operation is None:
+        qubits = _capped([str(q[0]) for q in c.watched_resources], verbose, ", ")
+        return f"  Watched: {c.parameter} of qubits {qubits}"
+    pairs = _capped(["(" + ",".join(map(str, q)) + ")" for q in c.watched_resources], verbose)
+    return f"  Watched: {c.parameter} of {c.operation} on {pairs}"
+
+
+def _holders(c: CheckResult, e: ReportedExtreme, verbose: bool) -> str:
+    kind = ResourceKind.QUBIT if c.operation is None else ResourceKind.OPERATION
+    return _capped([resource_label(kind, c.operation, q) for q in e.resources], verbose, ", ")
+
+
+def _extreme_line(c: CheckResult, verbose: bool) -> str | None:
+    e = c.extreme
+    if e is None:
+        return None
+    what = "age" if e.which == "oldest_age" else "value"
+    label = {"largest_value": "Largest", "smallest_value": "Smallest", "oldest_age": "Oldest"}[
+        e.which
+    ]
+    if e.covers == "all_matching_resources":
+        head = f"{label} {what}"
+    else:
+        head = (
+            f"{label} usable {what} (over the {e.resources_covered} of "
+            f"{c.matching_resources} matching resources with a usable {what})"
+        )
+    if e.age_at_as_of is not None and e.measured_at is not None:
+        figure = f"{_nb(duration(e.age_at_as_of.value))}, dated {stamp(e.measured_at)}"
+    else:
+        figure = f"{number(e.value or 0.0)} {unit_label(e.unit)}"
+    return f"  {head}: {figure}, at {_holders(c, e, verbose)}"
 
 
 def _snapshot_line(s: CheckSnapshot) -> str:
@@ -146,6 +193,8 @@ def _check_lines(c: CheckResult, verbose: bool) -> list[str]:
     lines = [f"{c.name}: {OUTCOME_TEXT[c.outcome]}", f"  Condition: {c.condition}"]
     if c.footprint is not None:
         lines.append(_footprint_line(c.footprint, verbose))
+    if c.watched_resources:
+        lines.append(_watched_line(c, verbose))
     if c.snapshot is not None:
         lines.append(_snapshot_line(c.snapshot))
     for reason in c.reasons:
@@ -154,28 +203,34 @@ def _check_lines(c: CheckResult, verbose: bool) -> list[str]:
         lines.append("  Available for this footprint:")
         lines += [f"    {a}" for a in c.available]
     if c.readings:
-        beyond = [r for r in c.readings if r.beyond_limit]
-        unusable = [r for r in c.readings if r.beyond_limit is None]
-        within = [r for r in c.readings if r.beyond_limit is False]
-        n = len(c.readings)
         lines.append(
-            f"  Matching resources: {n}; {_beyond_word(c)}: {len(beyond)}; "
-            f"{_within_word(c)}: {len(within)}; without a usable "
-            f"{'value' if c.kind == 'calibration_value' else 'age'}: {len(unusable)}"
+            f"  Matching resources: {c.matching_resources}; {_beyond_word(c)}: {c.beyond_limit}; "
+            f"{_within_word(c)}: {c.within_limit}; not usable: {c.without_usable}"
         )
+        extreme = _extreme_line(c, verbose)
+        if extreme is not None:
+            lines.append(extreme)
         if verbose:
             lines.append("  Every matching resource:")
             lines += [_reading_line(c, r) for r in c.readings]
         else:
-            if beyond:
+            beyond = [r for r in c.readings if r.beyond_limit]
+            unusable = [r for r in c.readings if r.beyond_limit is None]
+            if len(beyond) > 1:
                 lines.append(f"  {_beyond_word(c).capitalize()}:")
-                lines += [f"    {_brief(c, r)}" for r in beyond]
+                lines += _capped_lines([f"    {_brief(c, r)}" for r in beyond])
             if unusable:
                 lines.append("  Without a usable value or age:")
-                lines += [f"    {_label(r)}: {r.unusable_reason}" for r in unusable]
+                lines += _capped_lines([f"    {_label(r)}: {r.unusable_reason}" for r in unusable])
     if verbose:
         lines += [f"  Note: {note}" for note in c.notes]
     return lines
+
+
+def _capped_lines(lines: list[str]) -> list[str]:
+    if len(lines) <= SHOWN:
+        return lines
+    return [*lines[:SHOWN], f"    and {len(lines) - SHOWN} more (--verbose lists every one)"]
 
 
 def _wrapped(lines: Sequence[str]) -> list[str]:

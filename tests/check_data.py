@@ -359,3 +359,39 @@ def _table(base: dict[str, Any], keys: dict[str, Any]) -> str:
 
 def check_file(*tables: str) -> str:
     return 'schema = "qivot.checks.1"\n\n' + "\n".join(tables)
+
+
+def widen(n: int) -> Edit:
+    """An edit giving the made-up device ``n`` qubits: qubit ``q`` from 3 on has T1 of
+    ``100 + q`` us dated ``q`` hours before 2027-01-11T22:00Z, and cz on (q-1, q) has
+    gate_error ``0.001 + q / 10000``."""
+
+    def edit(p: dict[str, Any]) -> None:
+        day = datetime(2027, 1, 11, 22, 0, tzinfo=UTC)
+        for q in range(3, n):
+            p["qubits"].append(
+                [
+                    _param("T1", 100.0 + q, "us", day - timedelta(hours=q)),
+                    _param("readout_error", 0.01, "", CALIBRATED_AT),
+                ]
+            )
+            p["gates"].append(
+                {
+                    "gate": "cz",
+                    "name": f"cz{q - 1}_{q}",
+                    "qubits": [q - 1, q],
+                    "parameters": [
+                        _param("gate_error", 0.001 + q / 10000, "", CALIBRATED_AT),
+                    ],
+                }
+            )
+
+    return edit
+
+
+def chain_qasm(n: int) -> str:
+    """A transpiled circuit with cz on (q-1, q) for q from 1 to n-1, measuring every qubit."""
+    lines = ["OPENQASM 3.0;", 'include "stdgates.inc";', f"bit[{n}] c;"]
+    lines += [f"cz ${q - 1}, ${q};" for q in range(1, n)]
+    lines += [f"c[{q}] = measure ${q};" for q in range(n)]
+    return "\n".join(lines) + "\n"

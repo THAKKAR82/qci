@@ -50,6 +50,8 @@ WORDS = re.compile(
     re.IGNORECASE,
 )
 """ADR 0013 section h: the rule 8 words plus the check-specific ones."""
+JUDGING = re.compile(r"\b(close|closest|near|nearest|nearly|safe|safely)\b", re.IGNORECASE)
+"""A value is stated as a number, never called close, near or safe."""
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,7 @@ def assert_neutral(text: str, output: str) -> None:
     for written in _user_strings(text):
         output = output.replace(written, "")
     assert not WORDS.findall(output), WORDS.findall(output)
+    assert not JUDGING.findall(output), JUDGING.findall(output)
 
 
 def check(text: str, *args: str) -> Out:
@@ -468,7 +471,7 @@ def test_a_met_value_check_lists_the_resources_beyond_the_limit(home: Path) -> N
 
 def test_the_footprint_and_its_run_are_printed_for_every_evaluated_check(home: Path) -> None:
     out = check(CHECK_FILE, "--as-of", AS_OF_TEXT)
-    assert out.stdout.count(f"Footprint of run {RUN_ID} on {DEVICE}: 3 qubits (0, 1, 2)") == 3
+    assert out.stdout.count(f"Footprint of run {RUN_ID}, backend {DEVICE}: 3 qubits (0, 1, 2)") == 3
 
 
 def test_a_unit_mismatch_shows_both_units(home: Path) -> None:
@@ -500,7 +503,8 @@ def test_a_text_value_is_unusable_and_never_converted(store: Path) -> None:
         == "text value 'n/a'; a text value is never converted"
     )
     assert result["reasons"] == [
-        "1 of 3 matching resources have no usable value, and no known value is beyond the limit"
+        "1 of 3 matching resources have an entry without a usable value, and no known value is "
+        "beyond the limit"
     ]
 
 
@@ -754,3 +758,257 @@ def test_the_command_works_without_the_ibm_extra(home: Path, tmp_path: Path) -> 
     without = qivot(*args, home=sdk_home, store=home, blocked=True)
     assert with_sdks.returncode == without.returncode == 3, without.stderr
     assert with_sdks.stdout == without.stdout
+
+
+# --- the numbers behind every evaluated check ----------------------------------------------------
+
+
+def block(stdout: str, name: str) -> str:
+    """The text of one check, from its outcome line to the blank line after it."""
+    start = stdout.index(f"\n{name}: ") + 1
+    end = stdout.find("\n\n", start)
+    return stdout[start:end]
+
+
+def unwrapped(text: str) -> str:
+    """``text`` with wrapped continuation lines joined. Valid only for lines whose next line
+    is not a four-space list item."""
+    return re.sub(r"\n {4}(?! *(qubit|cz|sx)\()", " ", text)
+
+
+def t1_table(**keys: Any) -> str:
+    base: dict[str, Any] = {"operation": None, "parameter": "T1", "unit": "us"}
+    return value_check("x", **{**base, **keys})
+
+
+def test_not_met_prints_the_largest_value_and_its_resource(home: Path) -> None:
+    text = check_file(value_check("x", limit=0.01))
+    lines = block(check(text, "--as-of", AS_OF_TEXT).stdout, "x").splitlines()
+    assert lines[0] == "x: condition not met"
+    assert '  Largest value: 0.006 "" (no unit), at cz(1,2)' in lines
+    assert "  Watched: gate_error of cz on (0,1) (1,2)" in lines
+    assert check_json(text).check("x")["extreme"] == {
+        "which": "largest_value",
+        "value": 0.006,
+        "unit": "",
+        "age_at_as_of": None,
+        "measured_at": None,
+        "resources": [[1, 2]],
+        "covers": "all_matching_resources",
+        "resources_covered": 2,
+    }
+
+
+def test_any_below_prints_the_smallest_value(home: Path) -> None:
+    text = check_file(t1_table(when="any_below", limit=50))
+    out = block(check(text, "--as-of", AS_OF_TEXT).stdout, "x")
+    assert '  Smallest value: 95.0 "us", at qubit 1' in out.splitlines()
+    assert "  Watched: T1 of qubits 0, 1, 2" in out.splitlines()
+    extreme = check_json(text).check("x")["extreme"]
+    assert (extreme["which"], extreme["value"], extreme["resources"]) == (
+        "smallest_value",
+        95.0,
+        [[1]],
+    )
+
+
+def tie_cz(p: dict[str, Any]) -> None:
+    d.gate_param(p, "cz", [0, 1], "gate_error")["value"] = 0.006
+
+
+def test_every_resource_holding_a_tied_value_is_listed(store: Path) -> None:
+    with_snapshot(store, tie_cz)
+    text = check_file(value_check("x", limit=0.01))
+    out = block(check(text, "--as-of", AS_OF_TEXT).stdout, "x")
+    assert '  Largest value: 0.006 "" (no unit), at cz(0,1), cz(1,2)' in out.splitlines()
+    assert check_json(text).check("x")["extreme"]["resources"] == [[0, 1], [1, 2]]
+
+
+def test_met_lists_every_resource_beyond_the_limit(store: Path) -> None:
+    with_snapshot(store, tie_cz)
+    out = block(check(check_file(value_check("x")), "--as-of", AS_OF_TEXT).stdout, "x")
+    assert out.splitlines()[-4:] == [
+        '  Largest value: 0.006 "" (no unit), at cz(0,1), cz(1,2)',
+        "  Above 0.005:",
+        '    cz(0,1) 0.006 "" (no unit)',
+        '    cz(1,2) 0.006 "" (no unit)',
+    ]
+
+
+def test_met_with_one_resource_states_its_value_once(home: Path) -> None:
+    out = block(check(check_file(value_check("x")), "--as-of", AS_OF_TEXT).stdout, "x")
+    assert out.splitlines()[-2:] == [
+        "  Matching resources: 2; above 0.005: 1; not above 0.005: 1; not usable: 0",
+        '  Largest value: 0.006 "" (no unit), at cz(1,2)',
+    ]
+    assert out.count("0.006") == 1
+
+
+def test_an_age_check_prints_the_oldest_age_with_its_date(home: Path) -> None:
+    text = check_file(age_check("x"))
+    out = block(check(text, "--as-of", AS_OF_TEXT).stdout, "x")
+    assert "  Oldest age: 11 h, dated 2027-01-11T20:00:00Z, at qubit 2" in out.splitlines()
+    extreme = check_json(text).check("x")["extreme"]
+    assert extreme["which"] == "oldest_age"
+    assert extreme["measured_at"] == "2027-01-11T20:00:00Z"
+    assert extreme["age_at_as_of"]["value"] == 11 * 3600
+    assert extreme["age_at_as_of"]["kind"] == "calculated"
+    assert extreme["resources"] == [[2]]
+
+
+def test_tied_oldest_ages_list_every_resource(store: Path) -> None:
+    def edit(p: dict[str, Any]) -> None:
+        d.qubit_param(p, 1, "T1")["date"] = {"$datetime": "2027-01-11T20:00:00+00:00"}
+
+    with_snapshot(store, edit)
+    out = block(check(check_file(age_check("x")), "--as-of", AS_OF_TEXT).stdout, "x")
+    assert "  Oldest age: 11 h, dated 2027-01-11T20:00:00Z, at qubit 1, qubit 2" in out.splitlines()
+
+
+def test_a_partly_usable_footprint_labels_the_figure_as_covering_usable_resources(
+    store: Path,
+) -> None:
+    def edit(p: dict[str, Any]) -> None:
+        text_t1_on_qubit_0(p)
+        del d.qubit_param(p, 2, "T1")["date"]
+
+    with_snapshot(store, edit)
+    text = check_file(t1_table(when="any_below", limit=50), age_check("a"))
+    stdout = check(text, "--as-of", AS_OF_TEXT).stdout
+    value = unwrapped(block(stdout, "x"))
+    assert value.startswith("x: could not be evaluated")
+    assert (
+        "  Smallest usable value (over the 2 of 3 matching resources with a usable value): "
+        '95.0 "us", at qubit 1'
+    ) in value
+    age = unwrapped(block(stdout, "a"))
+    assert (
+        "  Oldest usable age (over the 2 of 3 matching resources with a usable age): 10 h, "
+        "dated 2027-01-11T21:00:00Z, at qubit 1"
+    ) in age
+    extreme = check_json(text).check("x")["extreme"]
+    assert (extreme["covers"], extreme["resources_covered"]) == ("resources_with_usable_value", 2)
+
+
+def test_no_figure_when_no_value_is_usable(home: Path) -> None:
+    result = check_json(check_file(t1_table(unit="ns", limit=1))).check("x")
+    assert result["extreme"] is None
+    out = block(check(check_file(t1_table(unit="ns", limit=1)), "--as-of", AS_OF_TEXT).stdout, "x")
+    assert "Largest" not in out
+
+
+def test_verbose_lists_every_matching_resource_with_its_value_and_age(home: Path) -> None:
+    out = check(
+        check_file(t1_table(when="any_below", limit=50)), "--as-of", AS_OF_TEXT, "--verbose"
+    )
+    lines = block(out.stdout, "x").splitlines()
+    assert lines[-4:] == [
+        "  Every matching resource:",
+        '    qubit 0: 120.0 "us"; dated 2027-01-11T22:00:00Z, 9 h before as of; not below 50',
+        '    qubit 1: 95.0 "us"; dated 2027-01-11T21:00:00Z, 10 h before as of; not below 50',
+        '    qubit 2: 140.0 "us"; dated 2027-01-11T20:00:00Z, 11 h before as of; not below 50',
+    ]
+
+
+# --- duplicate provider entries ------------------------------------------------------------------
+
+
+def duplicate_t1_on_qubit_1(p: dict[str, Any]) -> None:
+    """Qubit 1 reports T1 twice: 95 us, and a text value."""
+    p["qubits"][1].append({**d.qubit_param(p, 1, "T1"), "value": "n/a"})
+
+
+@pytest.mark.parametrize(
+    "limit, outcome, counts",
+    [
+        (50, "not_evaluated", (3, 0, 2, 1)),
+        (100, "met", (3, 1, 2, 0)),
+    ],
+)
+def test_one_usable_and_one_unusable_entry_for_one_resource(
+    store: Path, limit: int, outcome: str, counts: tuple[int, int, int, int]
+) -> None:
+    """Counts are of distinct resources. "Not met" needs every entry usable; an entry beyond
+    the limit gives "met"."""
+    with_snapshot(store, duplicate_t1_on_qubit_1)
+    out = all_outputs(check_file(t1_table(when="any_below", limit=limit)))
+    result = out.check("x")
+    assert result["outcome"] == outcome
+    assert len(result["readings"]) == 4
+    assert (
+        result["matching_resources"],
+        result["beyond_limit"],
+        result["within_limit"],
+        result["without_usable"],
+    ) == counts
+    assert result["watched_resources"] == [[0], [1], [2]]
+    assert result["extreme"]["resources"] == [[1]]
+    assert result["extreme"]["covers"] == "resources_with_usable_value"
+    assert result["extreme"]["resources_covered"] == 3
+
+
+# --- more than 12 matching resources ------------------------------------------------------------
+
+
+@pytest.fixture
+def wide(store: Path) -> Path:
+    """15 qubits and cz on (q-1, q) for q from 1 to 14: 14 cz resources."""
+    d.save_runs(store, d.run(qasm=d.chain_qasm(15)))
+    d.save_snapshot(store, d.snapshot(SNAPSHOT_ID, d.widen(15)), d.live(SNAPSHOT_ID, LIVE_AT))
+    return store
+
+
+def test_more_than_12_resources_show_the_first_12_and_a_count(wide: Path) -> None:
+    text = check_file(value_check("cz", limit=0.01), t1_table(when="any_below", limit=50))
+    stdout = check(text, "--as-of", AS_OF_TEXT).stdout
+    pairs = " ".join(f"({q - 1},{q})" for q in range(1, 13))
+    assert (
+        f"  Watched: gate_error of cz on {pairs}, and 2 more (--verbose lists every one)\n"
+        in unwrapped(block(stdout, "cz"))
+    )
+    qubits = ", ".join(str(q) for q in range(12))
+    assert (
+        f"  Watched: T1 of qubits {qubits}, and 3 more (--verbose lists every one)\n"
+        in unwrapped(block(stdout, "x"))
+    )
+    verbose = check(text, "--as-of", AS_OF_TEXT, "--verbose").stdout
+    every = " ".join(f"({q - 1},{q})" for q in range(1, 15))
+    assert f"  Watched: gate_error of cz on {every}" in verbose.replace("\n    ", " ")
+    assert len(re.findall(r"^    cz\(\d+,\d+\): ", verbose, flags=re.MULTILINE)) == 14
+    result = check_json(text).check("cz")
+    assert len(result["watched_resources"]) == 14
+    assert result["extreme"]["resources"] == [[1, 2]]
+
+
+def test_a_long_list_of_unusable_resources_is_capped(store: Path) -> None:
+    d.save_runs(store, d.run(qasm=d.chain_qasm(15)))
+    d.save_snapshot(store, d.snapshot(SNAPSHOT_ID, d.widen(15)), d.live(SNAPSHOT_ID, LIVE_AT))
+    out = block(check(check_file(t1_table(unit="ns", limit=1)), "--as-of", AS_OF_TEXT).stdout, "x")
+    assert "    and 3 more (--verbose lists every one)" in out.splitlines()
+
+
+# --- the footprint's backend --------------------------------------------------------------------
+
+
+def test_a_fake_footprint_names_its_backend_and_mapped_device(home: Path) -> None:
+    from qivot.cli.render_check import render_check
+    from qivot.domain.checks import CheckReport
+
+    report = CheckReport.model_validate_json(check_json(check_file(value_check("x"))).stdout)
+    result = report.checks[0]
+    assert result.footprint is not None
+    footprint = result.footprint.model_copy(
+        update={
+            "backend_name": "fake_example",
+            "mapped_device": DEVICE,
+            "mapping_source": "qiskit_ibm FAKE_DEVICE_SOURCES",
+        }
+    )
+    text = render_check(
+        report.model_copy(update={"checks": [result.model_copy(update={"footprint": footprint})]})
+    )
+    assert (
+        f"  Footprint of run {RUN_ID}, backend fake_example, mapped to {DEVICE} (qiskit_ibm "
+        "FAKE_DEVICE_SOURCES): 3 qubits (0, 1, 2); 8 operations on distinct qubits (cz 2, "
+        "measure 3, rz 1, sx 2)"
+    ) in text.replace("\n    ", " ")

@@ -7,31 +7,35 @@ As of 2027-01-12T07:00:00Z (given)
 cz-error: condition met
   Condition: any cz gate_error of the footprint above 0.005, in unit "" (no unit); snapshot: the
     newest live capture of ibm_example at most 26 h before as of
-  Footprint of run 01JEXAMPLEF00T000000000001 on ibm_example: 3 qubits (0, 1, 2); 8 operations on
-    distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Footprint of run 01JEXAMPLEF00T000000000001, backend ibm_example: 3 qubits (0, 1, 2); 8 operations
+    on distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Watched: gate_error of cz on (0,1) (1,2)
   Snapshot 01JEXAMPLESNAP000000000001 of ibm_example: newest live capture 2027-01-12T06:55:00Z,
     5 min before as of (limit 26 h)
-  Matching resources: 2; above 0.005: 1; not above 0.005: 1; without a usable value: 0
-  Above 0.005:
-    cz(1,2) 0.006 "" (no unit)
+  Matching resources: 2; above 0.005: 1; not above 0.005: 1; not usable: 0
+  Largest value: 0.006 "" (no unit), at cz(1,2)
 
 t1-low: condition not met
   Condition: any qubit T1 of the footprint below 50, in unit "us"; snapshot: the newest live capture
     of ibm_example at most 26 h before as of
-  Footprint of run 01JEXAMPLEF00T000000000001 on ibm_example: 3 qubits (0, 1, 2); 8 operations on
-    distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Footprint of run 01JEXAMPLEF00T000000000001, backend ibm_example: 3 qubits (0, 1, 2); 8 operations
+    on distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Watched: T1 of qubits 0, 1, 2
   Snapshot 01JEXAMPLESNAP000000000001 of ibm_example: newest live capture 2027-01-12T06:55:00Z,
     5 min before as of (limit 26 h)
-  Matching resources: 3; below 50: 0; not below 50: 3; without a usable value: 0
+  Matching resources: 3; below 50: 0; not below 50: 3; not usable: 0
+  Smallest value: 95.0 "us", at qubit 1
 
 t1-age: condition not met
   Condition: any qubit T1 of the footprint dated more than 48 h before as of; snapshot: the newest
     live capture of ibm_example, at any age
-  Footprint of run 01JEXAMPLEF00T000000000001 on ibm_example: 3 qubits (0, 1, 2); 8 operations on
-    distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Footprint of run 01JEXAMPLEF00T000000000001, backend ibm_example: 3 qubits (0, 1, 2); 8 operations
+    on distinct qubits (cz 2, measure 3, rz 1, sx 2)
+  Watched: T1 of qubits 0, 1, 2
   Snapshot 01JEXAMPLESNAP000000000001 of ibm_example: newest live capture 2027-01-12T06:55:00Z,
     5 min before as of (no limit)
   Matching resources: 3; dated more than 48 h before as of: 0; dated at most 48 h before as of: 3;
-    without a usable age: 0
+    not usable: 0
+  Oldest age: 11 h, dated 2027-01-11T20:00:00Z, at qubit 2
 
 This outcome is not stored. Full detail and limitations: --verbose or --json.

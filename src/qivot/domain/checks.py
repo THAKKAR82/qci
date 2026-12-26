@@ -336,6 +336,8 @@ class CheckFootprint(DomainModel):
     """Distinct operations on ordered qubits, sorted."""
     mapped_device: str | None
     """Set when the run is on a fake listed against the device."""
+    mapping_source: str | None
+    """The explicit list that maps the fake to the device, when ``mapped_device`` is set."""
     presence_checked: bool
 
 
@@ -353,6 +355,29 @@ class ResourceReading(DomainModel):
     beyond_limit: bool | None
     """None when the resource has no usable value (or age), with ``unusable_reason``."""
     unusable_reason: str | None
+
+
+class ReportedExtreme(DomainModel):
+    """The largest value (``any_above``), the smallest value (``any_below``) or the oldest age
+    among the matching resources with a usable value or age, and every resource holding it.
+    Printed for every check that has a usable value or age, whatever its outcome."""
+
+    which: Literal["largest_value", "smallest_value", "oldest_age"]
+    value: float | None
+    """For a value check: the provider's value as given."""
+    unit: str | None
+    """For a value check: the unit, which equals the file's."""
+    age_at_as_of: Metric | None
+    """For an age check: the oldest ``age_at_as_of``."""
+    measured_at: AwareDatetime | None
+    """For an age check: the provider's date of the oldest value."""
+    resources: list[tuple[int, ...]]
+    """The qubits of every matching resource holding it, sorted."""
+    covers: Literal["all_matching_resources", "resources_with_usable_value"]
+    """``resources_with_usable_value`` when some matching resource has no usable value or age:
+    the figure then covers only the resources that have one."""
+    resources_covered: NonNegativeInt
+    """Distinct matching resources with at least one usable value or age."""
 
 
 class CheckResult(DomainModel):
@@ -374,11 +399,22 @@ class CheckResult(DomainModel):
     snapshot_max_age_hours: int | NoLimit
     snapshot: CheckSnapshot | None
     footprint: CheckFootprint | None
+    watched_resources: list[tuple[int, ...]] = Field(default_factory=list)
+    """The qubits of every footprint resource matching the check's operation (or the
+    footprint's qubits), sorted: the hardware the check watches."""
     matching_resources: NonNegativeInt
+    """Distinct matching resources. The counts below are of distinct resources too."""
     beyond_limit: NonNegativeInt
+    """Resources with at least one entry beyond the limit."""
     within_limit: NonNegativeInt
+    """Resources whose every entry is usable and none beyond the limit."""
     without_usable: NonNegativeInt
+    """Resources with no entry beyond the limit and at least one entry without a usable
+    value (or age)."""
+    extreme: ReportedExtreme | None = None
+    """None when no matching resource has a usable value or age."""
     readings: list[ResourceReading] = Field(default_factory=list)
+    """One per provider entry: a resource reported twice has two readings."""
     reasons: list[str] = Field(default_factory=list)
     """Why the check could not be evaluated; empty otherwise."""
     available: list[str] = Field(default_factory=list)
