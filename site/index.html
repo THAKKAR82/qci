@@ -22,7 +22,7 @@
           <span>qivot</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="#" data-link="docs">Docs</a>
+          <a href="./docs.html">Docs</a>
           <a href="#example">Example</a>
           <a href="#direction">Roadmap</a>
         </nav>
@@ -32,7 +32,7 @@
         </div>
       </div>
       <nav class="nav-sheet" id="nav-sheet" aria-label="Main navigation" hidden>
-        <a href="#" data-link="docs">Docs</a>
+        <a href="./docs.html">Docs</a>
         <a href="#example">Example</a>
         <a href="#direction">Roadmap</a>
       </nav>
@@ -67,13 +67,14 @@
           <p class="hero-description">Qivot keeps a record of every run, so you can compare them and find out.</p>
           <p class="hero-what">Qivot is a free, open-source command-line tool for Qiskit.</p>
           <div class="install">
-            <div class="install-command" tabindex="0" role="region" aria-label="Install command"><code><span class="install-prompt" aria-hidden="true">$ </span>pip install [PACKAGE]</code></div>
-            <button class="copy-button" type="button" data-copy="pip install [PACKAGE]"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><span data-copy-label>Copy</span></button>
+            <div class="install-command" tabindex="0" role="region" aria-label="Install command"><code><span class="install-prompt" aria-hidden="true">$ </span>python -m pip install &quot;qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4&quot;</code></div>
+            <button class="copy-button" type="button" data-copy="python -m pip install &quot;qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4&quot;"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><span data-copy-label>Copy</span></button>
             <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
           </div>
+          <p class="install-note">Test release 0.2.0 from TestPyPI, checked against its SHA-256. Dependencies come from PyPI. Python 3.12 or 3.13. <a href="./docs.html#install">Install guide</a></p>
           <div class="hero-links">
             <a class="hero-link" href="#" data-link="github">View on GitHub <span aria-hidden="true">→</span></a>
-            <a class="hero-link" href="#" data-link="docs">Read the docs <span aria-hidden="true">→</span></a>
+            <a class="hero-link" href="./docs.html">Read the docs <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
@@ -207,7 +208,7 @@
         <div class="demo-inner shell">
           <header class="demo-head">
             <h2 id="demo-title">Try it.</h2>
-            <p class="demo-sub">Four commands. Click one.</p>
+            <p class="demo-sub">Five commands. Click one.</p>
             <p class="demo-note">The command-line tool is called qivot.</p>
           </header>
 
@@ -218,13 +219,13 @@
                 <button type="button" class="demo-cmd" data-cmd="runs" aria-pressed="false"><code>qivot runs</code><span>See them all</span></button>
                 <button type="button" class="demo-cmd" data-cmd="show" aria-pressed="false"><code>qivot show</code><span>Look inside one</span></button>
                 <button type="button" class="demo-cmd" data-cmd="compare" aria-pressed="false"><code>qivot compare</code><span>Ask what changed</span></button>
+                <button type="button" class="demo-cmd" data-cmd="ages" aria-pressed="false"><code>qivot snapshot ages</code><span>Check before you run</span></button>
               </div>
               <div class="demo-scenarios" role="group" aria-label="Compare scenario" hidden>
                 <button type="button" class="demo-chip" data-scenario="code" aria-pressed="true">Code edited</button>
                 <button type="button" class="demo-chip" data-scenario="qubits" aria-pressed="false">Different qubits</button>
-                <button type="button" class="demo-chip" data-scenario="machine" aria-pressed="false">Machine drifted</button>
-                <button type="button" class="demo-chip" data-scenario="nothing" aria-pressed="false">Nothing else</button>
-                <button type="button" class="demo-chip" data-scenario="missing" aria-pressed="false">Missing info</button>
+                <button type="button" class="demo-chip" data-scenario="chance" aria-pressed="false">Just chance</button>
+                <button type="button" class="demo-chip" data-scenario="missing" aria-pressed="false">Run failed</button>
               </div>
             </div>
 
@@ -240,27 +241,27 @@
               </div>
               <div class="term-callout" hidden><span class="term-callout-dot" aria-hidden="true"></span><p data-callout-text></p></div>
               <p class="visually-hidden" aria-live="polite" data-term-live></p>
-              <p class="demo-caption">Example output with made-up data.</p>
+              <p class="demo-caption">Real Qivot 0.2.0 output formats, shortened where you see ⋮. The IDs and values are made up.</p>
             </div>
           </div>
 
           <div class="demo-foot">
             <div class="install">
-              <div class="install-command" tabindex="0" role="region" aria-label="Install command"><code><span class="install-prompt" aria-hidden="true">$ </span>pip install [PACKAGE]</code></div>
-              <button class="copy-button" type="button" data-copy="pip install [PACKAGE]"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><span data-copy-label>Copy</span></button>
+              <div class="install-command" tabindex="0" role="region" aria-label="Install command"><code><span class="install-prompt" aria-hidden="true">$ </span>python -m pip install &quot;qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4&quot;</code></div>
+              <button class="copy-button" type="button" data-copy="python -m pip install &quot;qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4&quot;"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><span data-copy-label>Copy</span></button>
             </div>
-            <a class="demo-docs" href="#" data-link="docs">Read the docs <span aria-hidden="true">→</span></a>
+            <a class="demo-docs" href="./docs.html">Read the docs <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
 
       <section class="direction-section" id="direction">
         <div class="shell direction-layout">
-          <div class="direction-copy"><p class="section-label">Trust and direction</p><h2>Clear about what the evidence can say.</h2><p>Qivot records classical metadata and final results without inserting measurements into your workload. Distribution distances describe an observed difference; they do not by themselves establish statistical significance, performance degradation or causality. Qivot has a provider-neutral core; Qiskit is its first implementation.</p></div>
+          <div class="direction-copy"><p class="section-label">Trust and direction</p><h2>Never more than the evidence supports.</h2><p>Every number says how it was obtained: measured, calculated or statistical. "Changed" never quietly becomes "worse", and Qivot never presents a correlation as a cause. When the data can't support a number, it says so instead. It works with IBM through Qiskit today, and its core is built to add other providers.</p></div>
           <div class="direction-stages">
-            <div class="direction-stage stage-now"><span>Today · prototype</span><h3>Record and compare</h3><p>Local Qiskit runs on fake backends, stored in SQLite.</p></div>
-            <div class="direction-stage"><span>Next · research</span><h3>Assess meaningful change</h3><p>Explore statistical evidence, objectives and practical thresholds.</p></div>
-            <div class="direction-stage"><span>Later · direction</span><h3>Explain and route</h3><p>Attribution and workload routing are longer-term research directions.</p></div>
+            <div class="direction-stage stage-now"><span>Today · built</span><h3>Record and compare</h3><p>Run records, comparisons with the luck check, live and past IBM calibration, simulator checks, data ages and pre-flight. Runs on local simulators of IBM devices.</p></div>
+            <div class="direction-stage"><span>Next</span><h3>Alerts and automatic checks</h3><p>You set the limits, and Qivot flags what crosses them. New versions get checked against a trusted group of past runs, not one lucky run. NVIDIA CUDA-Q support.</p></div>
+            <div class="direction-stage"><span>Later</span><h3>Shared proof</h3><p>Signed records that travel with a result, so others can check it. Controlled re-runs to separate the program, the compiler and the machine.</p></div>
           </div>
         </div>
       </section>

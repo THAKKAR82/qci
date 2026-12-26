@@ -94,6 +94,8 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .install-command { flex: 1; min-width: 0; display: flex; align-items: center; height: 100%; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; }
 .install-command code { color: var(--ink); font: 400 15px/1.4 var(--mono); }
 .install-prompt { color: var(--ink-2); user-select: none; }
+.install-note { max-width: 400px; margin: 10px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.install-note a { color: var(--ink); text-underline-offset: 3px; }
 .copy-button { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 44px; margin-right: 4px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 15px var(--sans); }
 .copy-button svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .copy-button:hover { color: var(--ink); }
@@ -402,7 +404,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .term-title { color: #9da1a8; font-size: 13px; }
 /* Fixed height so the page never jumps; the body scrolls sideways on narrow screens. */
 .term-viewport { height: 380px; overflow: hidden; }
-.term-body { height: 100%; padding: 16px; overflow-x: auto; color: var(--term-text); font: 400 12px/1.6 var(--mono); white-space: pre; transition: opacity .15s ease, transform .4s ease; }
+.term-body { height: 100%; padding: 16px; overflow: auto; scrollbar-width: none; color: var(--term-text); font: 400 12px/1.6 var(--mono); white-space: pre; transition: opacity .15s ease, transform .4s ease; }
 .term-body.is-clearing { opacity: 0; }
 .term-line { width: max-content; min-width: 100%; padding-inline: 4px; border-radius: 4px; transition: opacity .3s ease, background-color .3s ease; }
 .term-body.has-highlight .term-line:not([data-hi]) { opacity: .3; }
@@ -430,14 +432,16 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 
 @media (min-width: 768px) {
   .demo-head { margin-bottom: 40px; text-align: center; }
-  .demo-grid { grid-template-columns: 4fr 8fr; align-items: center; gap: 48px; }
+  .demo-grid { grid-template-columns: 3fr 9fr; align-items: center; gap: 40px; }
   .demo-command-list { flex-direction: column; overflow: visible; padding: 0; }
   .demo-cmd { width: 100%; height: 64px; padding: 0 16px; }
   .demo-cmd code { font-size: 17px; }
   .demo-cmd span { display: block; }
   .demo-scenarios { flex-wrap: wrap; overflow: visible; margin-top: 12px; padding: 0; }
-  .term-viewport { height: 390px; }
-  .term-body { padding: 24px; font-size: 14px; }
+  .term-viewport { height: 520px; }
+  .term-body { padding: 20px 24px; font-size: 11.5px; line-height: 1.55; }
+  /* Prose lines wrap like a real terminal, with a hanging indent; tables stay on one line. */
+  .term-line.term-wrap { width: auto; white-space: pre-wrap; padding-left: calc(4px + 4ch); text-indent: -4ch; }
 }
 @media (prefers-reduced-motion: reduce) {
   .term-body, .term-line, .term-callout { transition: none; }
