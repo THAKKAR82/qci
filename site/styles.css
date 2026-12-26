@@ -260,7 +260,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 
 /* The problem: three beats, mobile first. */
 .problem { padding-block: var(--section-pad); border-top: 1px solid var(--line); }
-.problem-inner { display: grid; gap: clamp(72px, 12vh, 120px); }
+.problem-inner { display: grid; gap: clamp(48px, 8vh, 72px); }
 .problem-title { max-width: 18ch; margin: 0; font-size: var(--fs-section); }
 .problem .beat:first-child .section-head { margin-bottom: 24px; }
 .beat-body { max-width: 52ch; margin: 0; color: var(--body); font-size: var(--fs-body); line-height: 1.45; }
@@ -341,13 +341,14 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 /* Problem section on wide screens: use the width. Beat 1 puts the paragraph beside the headline;
    beat 2 puts the question beside the table. Phones keep the stacked layout. */
 @media (min-width: 900px) {
-  .problem-inner { gap: clamp(64px, 10vh, 112px); }
+  .problem-inner { gap: clamp(48px, 7vh, 72px); }
   /* Both beats share the page's 5/7 split, so the paragraph starts where the table does. */
   .problem .beat:first-child { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; column-gap: clamp(40px, 5vw, 96px); }
   .problem .beat:first-child .section-head { margin: 0; }
   .problem .beat:first-child .beat-body { padding-bottom: .3em; }
   .problem .beat:nth-child(2) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "statement table" "statement close"; align-items: center; column-gap: clamp(40px, 5vw, 96px); }
-  .suspects-statement { grid-area: statement; max-width: 14ch; margin: 0; align-self: center; }
+  /* Pinned level with the table's first row, under the column headings, not floating mid-table. */
+  .suspects-statement { grid-area: statement; max-width: 14ch; margin: 0; align-self: start; padding-top: var(--table-head, 52px); }
   .suspects-table { grid-area: table; }
   .suspects-close { grid-area: close; margin-top: 40px; }
 }
