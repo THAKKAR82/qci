@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f5f2" />
-    <meta name="description" content="Qivot documentation: install Qivot, record quantum runs, compare them, check calibration ages and use Qivot from Python scripts." />
+    <meta name="description" content="Qivot documentation: install Qivot, record quantum runs, compare them, check calibration ages and drive Qivot from Python." />
     <title>Docs | Qivot</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,9 +23,10 @@
           <span>qivot</span><span class="docs-badge">docs</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
-          <a href="./docs.html" aria-current="page">Docs</a>
-          <a href="./#example">Example</a>
+          <a href="./#features">Features</a>
+          <a href="./#example">Demo</a>
           <a href="./#direction">Roadmap</a>
+          <a href="./docs.html" aria-current="page">Docs</a>
         </nav>
         <div class="header-actions">
           <a class="nav-github" href="#" data-link="github">GitHub</a>
@@ -80,7 +81,7 @@
             <p class="docs-eyebrow">Get started</p>
             <h1>Qivot documentation</h1>
             <p class="docs-lede">Qivot records exactly what happened when a quantum workload ran, and reports precisely what differs between two runs.</p>
-            <p>Quantum results move for many reasons at once: the code, the compiler's choices, the physical qubits, the device's calibration, and plain sampling noise. Qivot keeps an immutable record of every run and compares two records section by section. You see what changed, and by how much, before you decide what it means.</p>
+            <p>A quantum result can shift for several reasons at once: the code, the compiler's choices, the physical qubits, the device's calibration or plain sampling noise. Qivot keeps an immutable record of every run and compares two records section by section, so you see what changed, and by how much, before you decide what it means.</p>
             <div class="docs-cards">
               <a class="docs-card" href="#quickstart"><strong>Quickstart</strong><span>Record and compare two runs in about five minutes.</span></a>
               <a class="docs-card" href="#compare"><strong>Compare runs</strong><span>Read a comparison, section by section.</span></a>
@@ -108,7 +109,7 @@ source qivot-env/bin/activate        <span class="c"># Windows: qivot-env\Script
             </div>
             <p>The core install has no provider SDK. It lists, shows and compares runs and snapshots that are already in your store:</p>
             <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4"</code></pre></div>
-            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Once Qivot is on PyPI, the install will be <code>python -m pip install 'qivot[ibm]'</code>.</p>
+            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Once Qivot is on PyPI, the command becomes <code>python -m pip install 'qivot[ibm]'</code>.</p>
             <p>Check the installation and see where your runs will be stored:</p>
             <div class="code" data-lang="bash"><pre><code>qivot doctor
 qivot where</code></pre></div>
@@ -173,7 +174,7 @@ qivot run ghz.py --backend fake_fez --seed 7 --entrypoint build_five</code></pre
             <p><code>qivot run WORKLOAD --backend NAME</code> executes the workload on a local simulator, prints the new run's ID and stores an immutable record of:</p>
             <ul>
               <li>the workload's source hash, and the git commit, branch and dirty state of its directory;</li>
-              <li>the Python version, the platform, and the versions of Qivot and the provider packages;</li>
+              <li>the Python version, the platform and the versions of Qivot and the provider packages;</li>
               <li>the logical and transpiled circuits, including their OpenQASM 3 text;</li>
               <li>the transpiler settings, seed and qubit layout;</li>
               <li>the backend's identity and calibration, with the provider's raw payload kept verbatim;</li>
@@ -222,7 +223,7 @@ Result distribution:
 Full detail: rerun with --verbose. Machine-readable: --json.</code></pre></div>
             <p class="docs-caption">Example output. The IDs and values are made up.</p>
             <p>The default output is a short summary: each section's status, the names of the fields that differ, the key statistics and the calibration magnitudes. <code>--verbose</code> adds the full detail and every limitation of the comparison. <code>--json</code> prints the complete comparison. Comparisons are computed when you ask for them and are never stored.</p>
-            <p>Each section is <code>unchanged</code>, <code>changed</code>, <code>partially_comparable</code> or <code>unavailable</code>, and the last two always say why. Two terms need care:</p>
+            <p>Each section is <code>unchanged</code>, <code>changed</code>, <code>partially_comparable</code> or <code>unavailable</code>; the last two always state why. Two terms need care:</p>
             <ul>
               <li><strong>A changed result distribution</strong> means the observed, sampled distributions differ. It does not mean the underlying probability distribution changed.</li>
               <li><strong>Relevant hardware</strong> means the calibration of the physical resources the workload used. It does not mean those parameters are known to affect the result.</li>
@@ -230,12 +231,12 @@ Full detail: rerun with --verbose. Machine-readable: --json.</code></pre></div>
           </section>
 
           <section id="sampling-floor">
-            <h2>The luck check: sampling floor</h2>
+            <h2>The luck check (sampling floor)</h2>
             <p>Flip 1,000 coins twice and you won't get exactly 500 heads both times. Two samples from one distribution almost never give identical counts, so their total variation distance (TVD) is rarely 0. The sampling floor estimates how large TVD would be from sampling alone.</p>
             <p>Qivot pools both runs' counts as one shared distribution and draws 2,000 pairs of samples of the observed sizes from it. It then reports the 50th, 95th and 99th percentiles of their TVD, plus a Monte Carlo p-value: (1 + the number of resampled TVDs at least as large as the observed one) / 2001. The resampling is seeded from the comparison, so the numbers are reproducible.</p>
             <div class="code" data-lang="text"><pre><code>  tvd = 0.017 [calculated]
   sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]</code></pre></div>
-            <p>Here the observed TVD is below what sampling alone reaches 95% of the time. That is evidence about these two samples, not a verdict and not a cause.</p>
+            <p>Here the observed TVD (0.017) sits well below the 95th percentile of the sampling-only distribution (0.0398): chance alone often produces a gap this size. That is evidence about these two samples. It is not a verdict, and it names no cause.</p>
             <div class="callout callout-note">
               <p class="callout-title">Same simulator seed, no floor</p>
               <p>When both runs were simulated with the same simulator seed, their samples are not independent, so Qivot doesn't compute the floor, and the output says why. Give the runs different <code>--seed-simulator</code> values. The Hellinger distance is reported without a floor.</p>
@@ -449,7 +450,7 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
               <li><strong>It doesn't run on quantum hardware.</strong> <code>qivot run</code> executes on local simulators. Snapshots read published calibration and run nothing on a device.</li>
               <li><strong>It isn't a compiler, a job router or a way to rent machines.</strong> It's the independent record of what happened.</li>
             </ul>
-            <p class="docs-end">Questions or a result you can't explain? <a href="#" data-link="github">Open an issue on GitHub</a>.</p>
+            <p class="docs-end">A question, or a result you can't explain? <a href="#" data-link="contact">Open an issue on GitHub</a>.</p>
           </section>
         </article>
       </main>

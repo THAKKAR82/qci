@@ -36,7 +36,7 @@ if (section) {
         plain(RUN_B, "", true),
         { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B}`)], hi: true },
       ],
-      callout: "The run is saved for good: code, settings, circuits, hardware data and results.",
+      callout: "Saved for good: code, settings, circuits, calibration and results.",
     },
     runs: {
       typed: "qivot runs",
@@ -73,7 +73,7 @@ if (section) {
         plain("  c: 00=488, 11=471, 01=22, 10=19", "", true),
         more,
       ],
-      callout: "One record per run: which code, which qubits, which hardware data, which answer.",
+      callout: "One record per run: which code, which qubits, which calibration, which answer.",
     },
     // Pre-flight: compile a workload offline against a stored calibration snapshot of ibm_fez.
     ages: {
@@ -99,7 +99,7 @@ if (section) {
         plain("An age says when the provider dated a value, not how close the value is to the device's present"),
         plain("  behavior."),
       ],
-      callout: "Before anything runs: which qubits your program would use, and how old their hardware data is.",
+      callout: "Before anything runs: which qubits your program would use, and how old their calibration is.",
     },
   };
 
@@ -125,7 +125,7 @@ if (section) {
       hi: ["source", "logical circuit"],
       result: ["  tvd = 0.1125 [calculated]", "  hellinger_distance = 0.1047 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.0005 [statistical]"],
       resultHi: [2],
-      callout: "Someone edited the code. And the gap is far bigger than luck alone would give.",
+      callout: "The code was edited, and the gap is far larger than chance alone would produce.",
     },
     qubits: {
       status: "partially_comparable",
@@ -151,7 +151,7 @@ if (section) {
       hi: ["execution"],
       result: ["  tvd = 0.017 [calculated]", "  hellinger_distance = 0.0213 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]"],
       resultHi: [0, 2],
-      callout: "Only the random sampling differed, and the gap is well under what luck alone often produces.",
+      callout: "Only the sampling seed differed, and the gap is well within what chance alone produces.",
     },
     missing: {
       status: "partially_comparable",

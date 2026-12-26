@@ -1,7 +1,5 @@
 import { githubStars, siteLinks } from "./site-config.js";
 import "./bloch-sphere.js";
-import "./qubits.js";
-import "./quotes.js";
 import "./terminal.js";
 
 // The star count stays hidden until a real number is configured.
@@ -42,42 +40,9 @@ desktopNav.addEventListener("change", (event) => {
   if (event.matches) setMenu(false);
 });
 
-const copyStatus = document.querySelector("[data-copy-status]");
-
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const field = document.createElement("textarea");
-    field.value = text;
-    field.setAttribute("readonly", "");
-    field.style.position = "fixed";
-    field.style.opacity = "0";
-    document.body.append(field);
-    field.select();
-    document.execCommand("copy");
-    field.remove();
-  }
-}
-
-// "Copy" buttons in the install boxes show "Copied" for 1.5 s.
-for (const button of document.querySelectorAll(".copy-button")) {
-  let reset;
-  button.addEventListener("click", async () => {
-    await copyText(button.dataset.copy);
-    clearTimeout(reset);
-    button.querySelector("[data-copy-label]").textContent = "Copied";
-    copyStatus.textContent = `Copied: ${button.dataset.copy}`;
-    reset = setTimeout(() => {
-      button.querySelector("[data-copy-label]").textContent = "Copy";
-      copyStatus.textContent = "";
-    }, 1500);
-  });
-}
-
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// Explainers ("What's this?" on the sphere, "Who is this?" on the portrait).
+// Explainer: "What's this?" on the sphere.
 // Popover on desktop: hover (150 ms delay) or keyboard focus opens it, a click pins it, and it
 // closes 200 ms after the pointer leaves, on Escape, on blur or on an outside click.
 // Under 768px it becomes a bottom sheet with a backdrop, a close button and swipe-down to close.
@@ -226,12 +191,6 @@ setupExplainer({
   backdrop: document.querySelector(".sphere-help-backdrop"),
   placement: "above",
   onLink: () => document.querySelector("#problem").scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth" }),
-});
-setupExplainer({
-  trigger: document.querySelector(".who-trigger"),
-  panel: document.querySelector("#who-help"),
-  backdrop: document.querySelector(".who-help-backdrop"),
-  placement: "below",
 });
 
 // One-time hint under the sphere: first load of the session only.
