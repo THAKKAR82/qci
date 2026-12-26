@@ -10,7 +10,7 @@ immutable, inspectable record of each run (source, environment, circuits, compil
 backend calibration and counts) and compares two records section by section, so you can see
 what changed, and by how much, before you decide what it means.
 
-Qivot is at version 0.1.0 and runs on Python 3.12 and 3.13. Today it supports IBM Quantum
+Qivot is at version 0.2.0 and runs on Python 3.12 and 3.13. Today it supports IBM Quantum
 through Qiskit: workloads run on local simulators of IBM devices, and calibration is read from
 the devices themselves. Its core is provider-neutral.
 
@@ -31,11 +31,11 @@ already in your store, and runs `qivot where` and `qivot doctor`:
 python -m pip install qivot
 ```
 
-`qivot run`, `qivot snapshot capture`, `qivot snapshot backfill` and `qivot snapshot export` need
-the extra. Without it they exit with code 2 and print the install command. The `ibm` extra
-installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the version whose behavior Qivot
-verifies) and `qiskit-aer`. The distribution, the command and the Python package are all
-named `qivot`. Qivot was called QCI before version 0.1.0 was released.
+`qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export` and
+`qivot snapshot ages --workload` need the extra. Without it they exit with code 2 and print the
+install command. The `ibm` extra installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the
+version whose behavior Qivot verifies) and `qiskit-aer`. The distribution, the command and the
+Python package are all named `qivot`. Qivot was called QCI before version 0.1.0 was released.
 
 ## Quickstart (about five minutes)
 
@@ -203,22 +203,21 @@ record in the same store as your runs. Snapshots are read-only: nothing runs on 
   (`fake_fez` with `ibm_fez`, `fake_kingston` with `ibm_kingston`, `fake_marrakesh` with
   `ibm_marrakesh`). Deltas are live minus fake. It compares calibration data, not the noise
   model a simulator builds from it.
-- `qivot snapshot ages SNAPSHOT --footprint-run RUN` (not yet released; on `main` since
-  0.2.0.dev0) reports how old each calibration value of the run's footprint is in that
-  snapshot: at the snapshot's first live capture, and as of a time you state with `--as-of`
-  (default: now). It says when the provider dated each value, not whether that matters.
-  Values that are not physical measurements (`rz`, `gate_length`, `readout_length`) are listed
-  as excluded. A run on a fake is accepted only against the device the fake was built from.
-  Beside the ages, it shows the intervals between distinct dates of each value seen in the
-  snapshots of that device in your store, each labeled as an upper bound on the provider's
-  interval (a re-measurement between two stored snapshots is not seen). `--history-days N`
-  reads only snapshots calibrated in the N days before the as-of time; the window used is
-  always shown. With `--workload PATH` instead of `--footprint-run` (pre-flight, needs the
-  `ibm` extra), the footprint comes from compiling the workload once, offline, against a
-  target built from the snapshot's own stored configuration and error rates; nothing is
-  executed or stored. The report gives the qubits chosen, the transpiler seed (chosen and
-  printed when you give none) and the optimization level. Another seed, a later calibration or
-  the provider's own compilation can choose other qubits.
+- `qivot snapshot ages SNAPSHOT --footprint-run RUN` (since 0.2.0) reports how old each
+  calibration value of the run's footprint is in that snapshot: at the snapshot's first live
+  capture, and as of a time you state with `--as-of` (default: now). It says when the provider
+  dated each value, not whether that matters. Values that are not physical measurements (`rz`,
+  `gate_length`, `readout_length`) are listed as excluded. A run on a fake is accepted only
+  against the device the fake was built from. Beside the ages, it shows the intervals between
+  distinct dates of each value seen in the snapshots of that device in your store, each labeled
+  as an upper bound on the provider's interval (a re-measurement between two stored snapshots
+  is not seen). `--history-days N` reads only snapshots calibrated in the N days before the
+  as-of time; the window used is always shown. With `--workload PATH` instead of
+  `--footprint-run` (pre-flight, needs the `ibm` extra), the footprint comes from compiling the
+  workload once, offline, against a target built from the snapshot's own stored configuration
+  and error rates; nothing is executed or stored. The report gives the qubits chosen, the
+  transpiler seed (chosen and printed when you give none) and the optimization level. Another
+  seed, a later calibration or the provider's own compilation can choose other qubits.
 
 Fakes and simulators cannot be captured, a parameter whose unit differs between the two sides
 is not compared, and units are never converted.
@@ -248,10 +247,10 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
 | `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
-| `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot, beside stored intervals (`--as-of TIME`, `--history-days N`, `--verbose`, `--json`). Unreleased, on `main`. | no |
-| `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Unreleased, on `main`. | yes |
+| `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot, beside stored intervals (`--as-of TIME`, `--history-days N`, `--verbose`, `--json`). Since 0.2.0. | no |
+| `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Since 0.2.0. | yes |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
-| `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Unreleased, on `main`. | no |
+| `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Since 0.2.0. | no |
 | `qivot where` | Print the path of the store file in use. | no |
 | `qivot doctor` | Check the installation, the saved account and the store. | no |
 
