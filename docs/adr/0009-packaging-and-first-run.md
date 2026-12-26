@@ -1351,10 +1351,11 @@ record was written without opening `~/qivot-release/` and without any network ca
 - **Check from TestPyPI.** The user downloaded the wheel from TestPyPI; its SHA-256 equaled
   the recorded one, and it installed in a fresh environment. The sdist was not downloaded
   from TestPyPI and checked.
-- **Not recorded here:** whether the archive test and `twine check --strict` were run on the
-  release files themselves (part 2's first criterion in `PLAN.md`), and the commands and exit
-  codes of the install from TestPyPI. Equal hashes mean the files are byte-identical to the
-  second rehearsal's, on which both passed.
+- **Checks on the release files themselves** (part 2's first criterion in `PLAN.md`), as
+  recorded in the part 2 report: the archive test over the two files in
+  `~/qivot-release/0.2.0/`, 9 passed; `twine check --strict`, exit 0 for both files, with no
+  warnings. (Corrected 2026-12-26: the first version of this entry said these checks were
+  not recorded.)
 
 ## Consequences
 

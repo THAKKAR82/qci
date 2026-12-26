@@ -1578,9 +1578,9 @@ Part 2, after the merge (by Claude Code at the user's request; the upload is the
       rehearsal's; the archive test and `twine check --strict` pass on those files.
       (Recorded 2026-12-26 from the user's report: built from `main` at
       `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2`, whose tree equals the branch tip's; wheel
-      `7f4b00de…07af5b4` and sdist `4c2154d6…060c4bed`, equal to the second rehearsal's, so
-      the files are byte-identical to those the archive test and `twine check --strict`
-      passed on. A run of both on the release files themselves is not recorded. ADR 0009
+      `7f4b00de…07af5b4` and sdist `4c2154d6…060c4bed`, equal to the second rehearsal's. On
+      the release files themselves, as recorded in the part 2 report: the archive test, 9
+      passed; `twine check --strict`, exit 0 for both files, no warnings. ADR 0009
       Findings.)
 - [x] The user uploads both files to TestPyPI. (2026-12-26, by the user. The user downloaded
       the wheel from TestPyPI, its hash matched, and it installed in a fresh environment. The
