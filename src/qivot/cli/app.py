@@ -1221,6 +1221,84 @@ def _preflight_ages(
     return report
 
 
+CHECK_EXIT_MET = 3
+CHECK_EXIT_NOT_EVALUATED = 4
+
+
+@app.command()
+def check(
+    file: Annotated[
+        str,
+        typer.Argument(help="The check file (TOML, schema qivot.checks.1).", show_default=False),
+    ],
+    as_of: Annotated[
+        str | None,
+        typer.Option(
+            "--as-of",
+            help="Evaluate as of this time, with an explicit UTC offset (default: now, to the "
+            "second).",
+        ),
+    ] = None,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
+    verbose: Annotated[
+        bool, typer.Option("--verbose", help="Add every matching resource and the limitations.")
+    ] = False,
+) -> None:
+    """Evaluate the conditions written in FILE against stored records (ADR 0013).
+
+    Each check prints "condition met", "condition not met" or "could not be evaluated". Exit
+    code 3: at least one condition met; 0: every check evaluated and none met; 4: none met and
+    at least one could not be evaluated; 2: usage error; 1: store error. Offline and
+    read-only; nothing is stored, and Qivot sends no notification: act on the exit code.
+    """
+    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
+    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+    from qivot.cli.render_check import render_check
+    from qivot.core.hashing import HASH_PREFIX, sha256_hex
+    from qivot.domain.checks import CheckFileError, CheckOutcome, parse_check_file
+    from qivot.services.check_service import CheckService
+    from qivot.services.footprint_age_service import default_as_of
+
+    when = parse_as_of(as_of)
+    try:
+        data = Path(file).read_bytes()
+    except OSError as exc:
+        typer.echo(f"error: cannot read check file {file}: {exc.strerror or exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    try:
+        checks = parse_check_file(data)
+    except CheckFileError as exc:
+        typer.echo(f"error: check file {file} is not valid:", err=True)
+        for line in exc.errors:
+            typer.echo(f"  {line}", err=True)
+        raise typer.Exit(code=2) from exc
+    runs = _repository(read_only=True)
+    try:
+        snapshots_repo = _snapshot_repository(read_only=True)
+    except typer.Exit:
+        runs.close()
+        raise
+    try:
+        report = CheckService(runs, snapshots_repo, {PROVIDER_ID: footprint_age_support()}).check(
+            checks,
+            file,
+            HASH_PREFIX + sha256_hex(data),
+            default_as_of() if when is None else when,
+            "now" if when is None else "given",
+        )
+    finally:
+        snapshots_repo.close()
+        runs.close()
+    typer.echo(
+        report.model_dump_json(indent=2) if as_json else render_check(report, verbose=verbose)
+    )
+    outcomes = {c.outcome for c in report.checks}
+    if CheckOutcome.MET in outcomes:
+        raise typer.Exit(code=CHECK_EXIT_MET)
+    if CheckOutcome.NOT_EVALUATED in outcomes:
+        raise typer.Exit(code=CHECK_EXIT_NOT_EVALUATED)
+
+
 @app.command()
 def where() -> None:
     """Print the path of the qci.db file that commands use. Opens nothing.

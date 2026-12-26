@@ -55,7 +55,9 @@ def test_importing_neutral_layers_does_not_load_qiskit() -> None:
         "qivot.services.snapshot_compare_service, qivot.cli.render_snapshot_compare, "
         "qivot.compare.run_snapshot, qivot.services.run_snapshot_compare_service, "
         "qivot.cli.render_run_snapshot_compare, qivot.services.backfill_service, "
-        "qivot.adapters.qiskit_ibm.historical, qivot.adapters.qiskit_ibm.extra; "
+        "qivot.adapters.qiskit_ibm.historical, qivot.adapters.qiskit_ibm.extra, "
+        "qivot.domain.checks, qivot.compare.checks, qivot.services.check_service, "
+        "qivot.cli.render_check; "
         "print(sorted(m for m in sys.modules if m.split('.')[0] in "
         f"{PROVIDER_SDKS!r}))"
     )

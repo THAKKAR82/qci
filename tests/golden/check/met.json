@@ -1,0 +1,527 @@
+{
+  "schema_version": 1,
+  "check_report_id": "sha256:f5d1b90b64689fa9a557fd74bb3d0259419886b032d6ae983fb10b89fe53b932",
+  "policy_version": "qivot.check.v1",
+  "file": {
+    "path": "checks.toml",
+    "sha256": "sha256:9cce178ef07f7920d26d035e686146f3803f3db4519b0a62ad27e2c495977dba",
+    "file_schema": "qivot.checks.1"
+  },
+  "as_of": "2027-01-12T07:00:00Z",
+  "as_of_source": "given",
+  "summary": {
+    "met": {
+      "count": 1,
+      "checks": [
+        "cz-error"
+      ]
+    },
+    "not_met": {
+      "count": 2,
+      "checks": [
+        "t1-low",
+        "t1-age"
+      ]
+    },
+    "not_evaluated": {
+      "count": 0,
+      "checks": []
+    }
+  },
+  "checks": [
+    {
+      "name": "cz-error",
+      "kind": "calibration_value",
+      "method": "qivot.check.calibration_value",
+      "method_version": "1",
+      "outcome": "met",
+      "condition": "any cz gate_error of the footprint above 0.005, in unit \"\" (no unit); snapshot: the newest live capture of ibm_example at most 26 h before as of",
+      "device": "ibm_example",
+      "footprint_run": "01JEXAMPLEF00T000000000001",
+      "operation": "cz",
+      "parameter": "gate_error",
+      "unit": "",
+      "when": "any_above",
+      "limit": 0.005,
+      "older_than_hours": null,
+      "snapshot_max_age_hours": 26,
+      "snapshot": {
+        "snapshot_id": "01JEXAMPLESNAP000000000001",
+        "provider": "qiskit_ibm",
+        "backend_name": "ibm_example",
+        "calibrated_at": "2027-01-12T05:00:00Z",
+        "newest_live_capture_at": "2027-01-12T06:55:00Z",
+        "capture_to_as_of": {
+          "name": "capture_to_as_of",
+          "value": 300.0,
+          "unit": "s",
+          "kind": "calculated",
+          "method": "qivot.check.snapshot_choice",
+          "method_version": "1",
+          "uncertainty": null
+        },
+        "max_age_hours": 26
+      },
+      "footprint": {
+        "run_id": "01JEXAMPLEF00T000000000001",
+        "backend_name": "ibm_example",
+        "qubits": [
+          0,
+          1,
+          2
+        ],
+        "operations": [
+          {
+            "name": "cz",
+            "qubits": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "cz",
+            "qubits": [
+              1,
+              2
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              1
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              2
+            ]
+          },
+          {
+            "name": "rz",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              1
+            ]
+          }
+        ],
+        "mapped_device": null,
+        "presence_checked": false
+      },
+      "matching_resources": 2,
+      "beyond_limit": 1,
+      "within_limit": 1,
+      "without_usable": 0,
+      "readings": [
+        {
+          "resource_kind": "operation",
+          "operation": "cz",
+          "qubits": [
+            0,
+            1
+          ],
+          "value": 0.004,
+          "unit": null,
+          "measured_at": "2027-01-12T02:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 18000.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        },
+        {
+          "resource_kind": "operation",
+          "operation": "cz",
+          "qubits": [
+            1,
+            2
+          ],
+          "value": 0.006,
+          "unit": null,
+          "measured_at": "2027-01-12T02:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 18000.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": true,
+          "unusable_reason": null
+        }
+      ],
+      "reasons": [],
+      "available": [],
+      "notes": []
+    },
+    {
+      "name": "t1-low",
+      "kind": "calibration_value",
+      "method": "qivot.check.calibration_value",
+      "method_version": "1",
+      "outcome": "not_met",
+      "condition": "any qubit T1 of the footprint below 50, in unit \"us\"; snapshot: the newest live capture of ibm_example at most 26 h before as of",
+      "device": "ibm_example",
+      "footprint_run": "01JEXAMPLEF00T000000000001",
+      "operation": null,
+      "parameter": "T1",
+      "unit": "us",
+      "when": "any_below",
+      "limit": 50,
+      "older_than_hours": null,
+      "snapshot_max_age_hours": 26,
+      "snapshot": {
+        "snapshot_id": "01JEXAMPLESNAP000000000001",
+        "provider": "qiskit_ibm",
+        "backend_name": "ibm_example",
+        "calibrated_at": "2027-01-12T05:00:00Z",
+        "newest_live_capture_at": "2027-01-12T06:55:00Z",
+        "capture_to_as_of": {
+          "name": "capture_to_as_of",
+          "value": 300.0,
+          "unit": "s",
+          "kind": "calculated",
+          "method": "qivot.check.snapshot_choice",
+          "method_version": "1",
+          "uncertainty": null
+        },
+        "max_age_hours": 26
+      },
+      "footprint": {
+        "run_id": "01JEXAMPLEF00T000000000001",
+        "backend_name": "ibm_example",
+        "qubits": [
+          0,
+          1,
+          2
+        ],
+        "operations": [
+          {
+            "name": "cz",
+            "qubits": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "cz",
+            "qubits": [
+              1,
+              2
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              1
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              2
+            ]
+          },
+          {
+            "name": "rz",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              1
+            ]
+          }
+        ],
+        "mapped_device": null,
+        "presence_checked": false
+      },
+      "matching_resources": 3,
+      "beyond_limit": 0,
+      "within_limit": 3,
+      "without_usable": 0,
+      "readings": [
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            0
+          ],
+          "value": 120.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T22:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 32400.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        },
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            1
+          ],
+          "value": 95.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T21:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 36000.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        },
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            2
+          ],
+          "value": 140.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T20:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 39600.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        }
+      ],
+      "reasons": [],
+      "available": [],
+      "notes": []
+    },
+    {
+      "name": "t1-age",
+      "kind": "calibration_age",
+      "method": "qivot.check.calibration_age",
+      "method_version": "1",
+      "outcome": "not_met",
+      "condition": "any qubit T1 of the footprint dated more than 48 h before as of; snapshot: the newest live capture of ibm_example, at any age",
+      "device": "ibm_example",
+      "footprint_run": "01JEXAMPLEF00T000000000001",
+      "operation": null,
+      "parameter": "T1",
+      "unit": null,
+      "when": null,
+      "limit": null,
+      "older_than_hours": 48,
+      "snapshot_max_age_hours": "no_limit",
+      "snapshot": {
+        "snapshot_id": "01JEXAMPLESNAP000000000001",
+        "provider": "qiskit_ibm",
+        "backend_name": "ibm_example",
+        "calibrated_at": "2027-01-12T05:00:00Z",
+        "newest_live_capture_at": "2027-01-12T06:55:00Z",
+        "capture_to_as_of": {
+          "name": "capture_to_as_of",
+          "value": 300.0,
+          "unit": "s",
+          "kind": "calculated",
+          "method": "qivot.check.snapshot_choice",
+          "method_version": "1",
+          "uncertainty": null
+        },
+        "max_age_hours": "no_limit"
+      },
+      "footprint": {
+        "run_id": "01JEXAMPLEF00T000000000001",
+        "backend_name": "ibm_example",
+        "qubits": [
+          0,
+          1,
+          2
+        ],
+        "operations": [
+          {
+            "name": "cz",
+            "qubits": [
+              0,
+              1
+            ]
+          },
+          {
+            "name": "cz",
+            "qubits": [
+              1,
+              2
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              1
+            ]
+          },
+          {
+            "name": "measure",
+            "qubits": [
+              2
+            ]
+          },
+          {
+            "name": "rz",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              0
+            ]
+          },
+          {
+            "name": "sx",
+            "qubits": [
+              1
+            ]
+          }
+        ],
+        "mapped_device": null,
+        "presence_checked": false
+      },
+      "matching_resources": 3,
+      "beyond_limit": 0,
+      "within_limit": 3,
+      "without_usable": 0,
+      "readings": [
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            0
+          ],
+          "value": 120.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T22:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 32400.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        },
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            1
+          ],
+          "value": 95.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T21:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 36000.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        },
+        {
+          "resource_kind": "qubit",
+          "operation": null,
+          "qubits": [
+            2
+          ],
+          "value": 140.0,
+          "unit": "us",
+          "measured_at": "2027-01-11T20:00:00Z",
+          "age_at_as_of": {
+            "name": "age_at_as_of",
+            "value": 39600.0,
+            "unit": "s",
+            "kind": "calculated",
+            "method": "as_of minus measured_at",
+            "method_version": "1",
+            "uncertainty": null
+          },
+          "beyond_limit": false,
+          "unusable_reason": null
+        }
+      ],
+      "reasons": [],
+      "available": [],
+      "notes": []
+    }
+  ],
+  "limitations": [
+    "A check reports whether the condition written in the file was met by stored records. It does not say why a value differs, and it does not judge a result.",
+    "Calibration values and dates are the provider's, compared with the limit as given, with no unit conversion. A reported value can cross a limit between re-measurements while the device does not change in the same way.",
+    "This outcome is not stored.",
+    "A calibration check watches the physical qubits and gates of the run named as its footprint run. A later compilation of the workload that uses other qubits is not followed."
+  ]
+}
